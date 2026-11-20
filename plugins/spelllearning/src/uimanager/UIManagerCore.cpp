@@ -4,6 +4,9 @@
 #include "PapyrusAPI.h"
 #include "RisaMenu.h"
 #include "ThreadUtils.h"
+#include "HudNotify.h"
+
+#include <fstream>
 
 // =============================================================================
 // SINGLETON
@@ -38,23 +41,49 @@ std::filesystem::path UIManager::GetTreeLoadOrderFilePath()
 // INITIALIZATION
 // =============================================================================
 
+namespace
+{
+    // config.json "panelHost": "prismaui" (default) or "magelight"; read before the view exists
+    std::string ChosenHostId()
+    {
+        std::error_code ec;
+        const auto path = GetUnifiedConfigPath();
+        if (!std::filesystem::exists(path, ec)) return "prismaui";
+        std::ifstream file(path, std::ios::binary);
+        const std::string text((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
+        const auto config = nlohmann::json::parse(text, nullptr, false);
+        if (config.is_discarded() || !config.is_object()) return "prismaui";
+        const auto value = SafeJsonValue<std::string>(config, "panelHost", "prismaui");
+        if (value == "prismaui" || value == "magelight") return value;
+        logger::warn("UIManager: config.json panelHost '{}' is not prismaui or magelight - PrismaUI is asked first", value);
+        return "prismaui";
+    }
+
+    std::unique_ptr<PanelHost> MakeHost(const std::string& id)
+    {
+        return id == "magelight" ? MakeMagelightHost() : MakePrismaHost();
+    }
+}
+
 bool UIManager::Initialize()
 {
     if (m_isInitialized) {
         return true;
     }
 
-    logger::info("UIManager: Initializing PrismaUI connection...");
-
-    // Request the PrismaUI API
-    m_prismaUI = PRISMA_UI_API::RequestPluginAPI<PRISMA_UI_API::IVPrismaUI1>();
-
-    if (!m_prismaUI) {
-        logger::error("UIManager: Failed to get PrismaUI API - is PrismaUI.dll loaded?");
+    // The chosen host, else the other one (one installed: that one)
+    const auto chosen = ChosenHostId();
+    const auto other = chosen == "magelight" ? std::string("prismaui") : std::string("magelight");
+    logger::info("UIManager: panel host - {} chosen", chosen);
+    m_host = MakeHost(chosen);
+    if (!m_host) {
+        m_host = MakeHost(other);
+        if (m_host) logger::warn("UIManager: {} is not there - the panel uses {}", chosen, m_host->Name());
+    }
+    if (!m_host) {
+        logger::error("UIManager: neither PrismaUI nor Magelight UI answered - no panel");
         return false;
     }
-
-    logger::info("UIManager: PrismaUI API obtained");
 
     // =========================================================================
     // Create Single Panel View (contains Scanner, Tree Rules, and Spell Tree tabs)
@@ -63,89 +92,83 @@ bool UIManager::Initialize()
     // bring it in line with the saved settings first (UIManagerLocale.cpp)
     WritePanelLocaleFromSavedConfig();
 
-    //m_view = m_prismaUI->CreateViewAccelerated("SpellLearning/SpellLearningPanel/index.html", OnDomReady);
-    m_view = m_prismaUI->CreateView("SpellLearning/SpellLearningPanel/index.html", OnDomReady);
-
-    if (!m_prismaUI->IsValid(m_view)) {
-        logger::error("UIManager: Failed to create Panel view");
+    if (!m_host->Create()) {
+        logger::error("UIManager: Failed to create Panel view on {}", m_host->Name());
+        m_host.reset();
         return false;
     }
+    logger::info("UIManager: Panel view created on {}", m_host->Name());
 
-    logger::info("UIManager: Panel view created");
-
-    // Register JS callbacks - Scanner tab
-    m_prismaUI->RegisterJSListener(m_view, "ScanSpells", OnScanSpells);
-    m_prismaUI->RegisterJSListener(m_view, "SaveOutput", OnSaveOutput);
-    m_prismaUI->RegisterJSListener(m_view, "LoadPrompt", OnLoadPrompt);
-
-    // Register JS callbacks - Tree tab
-    m_prismaUI->RegisterJSListener(m_view, "LoadSpellTree", OnLoadSpellTree);
-    m_prismaUI->RegisterJSListener(m_view, "GetSpellInfo", OnGetSpellInfo);
-    m_prismaUI->RegisterJSListener(m_view, "GetSpellInfoBatch", OnGetSpellInfoBatch);
-    m_prismaUI->RegisterJSListener(m_view, "GetSpellIcon", OnGetSpellIcon);
-    m_prismaUI->RegisterJSListener(m_view, "SaveSpellTree", OnSaveSpellTree);
-
-    // Register JS callbacks - Progression system
-    m_prismaUI->RegisterJSListener(m_view, "SetLearningTarget", OnSetLearningTarget);
-    m_prismaUI->RegisterJSListener(m_view, "ClearLearningTarget", OnClearLearningTarget);
-    m_prismaUI->RegisterJSListener(m_view, "UnlockSpell", OnUnlockSpell);
-    m_prismaUI->RegisterJSListener(m_view, "GetProgress", OnGetProgress);
-    m_prismaUI->RegisterJSListener(m_view, "CheatUnlockSpell", OnCheatUnlockSpell);
-    m_prismaUI->RegisterJSListener(m_view, "RelockSpell", OnRelockSpell);
-    m_prismaUI->RegisterJSListener(m_view, "GetPlayerKnownSpells", OnGetPlayerKnownSpells);
-    m_prismaUI->RegisterJSListener(m_view, "SetSpellXP", OnSetSpellXP);
-    m_prismaUI->RegisterJSListener(m_view, "SetRequiredXP", OnSetRequiredXP);
-    m_prismaUI->RegisterJSListener(m_view, "SetTreePrerequisites", OnSetTreePrerequisites);
-
-    // Register JS callbacks - Settings (unified config)
-    m_prismaUI->RegisterJSListener(m_view, "LoadUnifiedConfig", OnLoadUnifiedConfig);
-    m_prismaUI->RegisterJSListener(m_view, "SaveUnifiedConfig", OnSaveUnifiedConfig);
-    m_prismaUI->RegisterJSListener(m_view, "SetPauseGameOnFocus", OnSetPauseGameOnFocus);
-
-    // Register JS callbacks - Clipboard
-    m_prismaUI->RegisterJSListener(m_view, "GetClipboard", OnGetClipboard);
-
-    // Register JS callbacks - panel log lines
-    m_prismaUI->RegisterJSListener(m_view, "LogMessage", OnLogMessage);
-    m_prismaUI->RegisterJSListener(m_view, "AutoBuildEvent", OnAutoBuildEvent);
-    m_prismaUI->RegisterJSListener(m_view, "SaveBuiltSpellTree", OnSaveBuiltSpellTree);
-    m_prismaUI->RegisterJSListener(m_view, "SaveImportedSpellTree", OnSaveImportedSpellTree);
-
-    // Register JS callbacks - Procedural tree generation (C++ native)
-    m_prismaUI->RegisterJSListener(m_view, "ProceduralTreeGenerate", OnProceduralTreeGenerate);
-
-    // Register JS callbacks - Pre Req Master NLP scoring (C++ native)
-    m_prismaUI->RegisterJSListener(m_view, "PreReqMasterScore", OnPreReqMasterScore);
-
-    // Register JS callbacks - Tree declutter before save (C++ native)
-    m_prismaUI->RegisterJSListener(m_view, "DeclutterTree", OnDeclutterTree);
-    m_prismaUI->RegisterJSListener(m_view, "DeclutterCancel", OnDeclutterCancel);
-
-    // Register JS callbacks - Preset file I/O
-    m_prismaUI->RegisterJSListener(m_view, "SavePreset", OnSavePreset);
-    m_prismaUI->RegisterJSListener(m_view, "DeletePreset", OnDeletePreset);
-    m_prismaUI->RegisterJSListener(m_view, "RenamePreset", OnRenamePreset);
-    m_prismaUI->RegisterJSListener(m_view, "LoadPresets", OnLoadPresets);
-
-    // Register JS callbacks - Panel control
-    m_prismaUI->RegisterJSListener(m_view, "HidePanel", OnHidePanel);
-
-    // Register console message callback (API v2+)
-    if ((m_prismaUIv2 = PRISMA_UI_API::RequestPluginAPI<PRISMA_UI_API::IVPrismaUI2>())) {
-        m_prismaUIv2->RegisterConsoleCallback(m_view, OnConsoleMessage);
-        logger::info("UIManager: Console callback registered");
-    } else {
-        logger::warn("UIManager: PrismaUI v2 API not available - console callback not registered");
-    }
-
+    RegisterListeners();
     logger::info("UIManager: JS listeners registered");
 
-    m_prismaUI->Hide(m_view);
     m_isPanelVisible = false;
-
+    m_pageGetsEscape = m_host->PageGetsEscape();
     m_isInitialized = true;
+    RefreshPanelHotkey();
     logger::info("UIManager: Initialization complete");
     return true;
+}
+
+void UIManager::RegisterListeners()
+{
+    auto& host = *m_host;
+    // Scanner tab
+    host.RegisterListener("ScanSpells", OnScanSpells);
+    host.RegisterListener("SaveOutput", OnSaveOutput);
+    host.RegisterListener("LoadPrompt", OnLoadPrompt);
+
+    // Tree tab
+    host.RegisterListener("LoadSpellTree", OnLoadSpellTree);
+    host.RegisterListener("GetSpellInfo", OnGetSpellInfo);
+    host.RegisterListener("GetSpellInfoBatch", OnGetSpellInfoBatch);
+    host.RegisterListener("GetSpellIcon", OnGetSpellIcon);
+    host.RegisterListener("SaveSpellTree", OnSaveSpellTree);
+
+    // Progression system
+    host.RegisterListener("SetLearningTarget", OnSetLearningTarget);
+    host.RegisterListener("ClearLearningTarget", OnClearLearningTarget);
+    host.RegisterListener("UnlockSpell", OnUnlockSpell);
+    host.RegisterListener("GetProgress", OnGetProgress);
+    host.RegisterListener("CheatUnlockSpell", OnCheatUnlockSpell);
+    host.RegisterListener("RelockSpell", OnRelockSpell);
+    host.RegisterListener("GetPlayerKnownSpells", OnGetPlayerKnownSpells);
+    host.RegisterListener("SetSpellXP", OnSetSpellXP);
+    host.RegisterListener("SetRequiredXP", OnSetRequiredXP);
+    host.RegisterListener("SetTreePrerequisites", OnSetTreePrerequisites);
+
+    // Settings (unified config)
+    host.RegisterListener("LoadUnifiedConfig", OnLoadUnifiedConfig);
+    host.RegisterListener("SaveUnifiedConfig", OnSaveUnifiedConfig);
+    host.RegisterListener("SetPauseGameOnFocus", OnSetPauseGameOnFocus);
+
+    // Clipboard
+    host.RegisterListener("GetClipboard", OnGetClipboard);
+
+    // Panel log lines
+    host.RegisterListener("LogMessage", OnLogMessage);
+    host.RegisterListener("AutoBuildEvent", OnAutoBuildEvent);
+    host.RegisterListener("SaveBuiltSpellTree", OnSaveBuiltSpellTree);
+    host.RegisterListener("SaveImportedSpellTree", OnSaveImportedSpellTree);
+
+    // Procedural tree generation (C++ native)
+    host.RegisterListener("ProceduralTreeGenerate", OnProceduralTreeGenerate);
+
+    // Pre Req Master NLP scoring (C++ native)
+    host.RegisterListener("PreReqMasterScore", OnPreReqMasterScore);
+
+    // Tree declutter before save (C++ native)
+    host.RegisterListener("DeclutterTree", OnDeclutterTree);
+    host.RegisterListener("DeclutterCancel", OnDeclutterCancel);
+
+    // Preset file I/O
+    host.RegisterListener("SavePreset", OnSavePreset);
+    host.RegisterListener("DeletePreset", OnDeletePreset);
+    host.RegisterListener("RenamePreset", OnRenamePreset);
+    host.RegisterListener("LoadPresets", OnLoadPresets);
+
+    // Panel control
+    host.RegisterListener("HidePanel", OnHidePanel);
 }
 
 // =============================================================================
@@ -158,74 +181,157 @@ void UIManager::OnEscapePressed()
     CallView("onNativeEscape", "");
 }
 
+// Every open and close goes through the open state (PanelOpenState.h) under m_openMutex;
+// the host calls and the panel's own side run after the lock is let go (they call into
+// the page and other mods, which may call back in)
+
 void UIManager::TogglePanel()
 {
-    if (m_isPanelVisible) {
-        HidePanel();
-    } else {
-        ShowPanel();
+    if (!ViewReady()) {
+        logger::warn("UIManager: Cannot toggle panel - not initialized");
+        return;
     }
+    std::uint32_t actions = 0;
+    {
+        const std::scoped_lock lock(m_openMutex);
+        const auto step = PanelOpen::Toggle(m_openState, m_host->AsyncOpen());
+        logger::info("UIManager: toggle - {} -> {}", PanelOpen::Name(m_openState), PanelOpen::Name(step.next));
+        m_openState = step.next;
+        m_isPanelVisible = step.next != PanelOpen::State::kClosed;
+        actions = step.actions;
+    }
+    ApplyOpenActions(actions);
 }
 
 void UIManager::ShowPanel()
 {
-    if (!m_prismaUI || !m_prismaUI->IsValid(m_view)) {
+    if (!ViewReady()) {
         logger::warn("UIManager: Cannot show panel - not initialized");
         return;
     }
-
-    if (m_isPanelVisible) {
-        return;
+    std::uint32_t actions = 0;
+    {
+        const std::scoped_lock lock(m_openMutex);
+        const auto step = PanelOpen::RequestOpen(m_openState, m_host->AsyncOpen());
+        if (step.actions == PanelOpen::kNone) return;
+        logger::info("UIManager: Showing Panel (pauseGame={}, {})", m_pauseGameOnFocus, m_host->Name());
+        m_openState = step.next;
+        m_isPanelVisible = true;
+        actions = step.actions;
     }
-
-    logger::info("UIManager: Showing Panel (pauseGame={})", m_pauseGameOnFocus);
-
-    m_prismaUI->Show(m_view);
-    m_prismaUI->Focus(m_view, m_pauseGameOnFocus);
-    m_isPanelVisible = true;
-    m_hasFocus = true;
-
-    logger::info("UIManager: Show + Focus applied (hasFocus={})", m_prismaUI->HasFocus(m_view));
-
-    // Notify JS that panel is now visible - triggers refresh of known spells
-    CallView("onPanelShowing", "");
-    NotifySpellResearchStatus();
-
-    // Send ModEvent for other mods listening
-    PapyrusAPI::SendMenuOpenedEvent();
+    ApplyOpenActions(actions);
 }
 
 void UIManager::HidePanel()
 {
-    if (!m_prismaUI || !m_prismaUI->IsValid(m_view)) {
+    if (!ViewReady()) {
         logger::warn("UIManager: Cannot hide panel - not initialized");
         return;
     }
-
-    if (!m_isPanelVisible) {
-        return;
+    std::uint32_t actions = 0;
+    {
+        const std::scoped_lock lock(m_openMutex);
+        const auto step = PanelOpen::RequestClose(m_openState);
+        if (step.actions == PanelOpen::kNone) return;
+        logger::info("UIManager: Hiding Panel ({})", PanelOpen::Name(m_openState));
+        m_openState = step.next;
+        m_isPanelVisible = false;
+        actions = step.actions;
     }
+    ApplyOpenActions(actions);
+}
 
-    logger::info("UIManager: Hiding Panel");
+void UIManager::OnHostEntered()
+{
+    std::uint32_t actions = 0;
+    {
+        const std::scoped_lock lock(m_openMutex);
+        const auto step = PanelOpen::HostEntered(m_openState);
+        logger::info("UIManager: {} opened the panel ({} -> {})", m_host ? m_host->Name() : "the host",
+            PanelOpen::Name(m_openState), PanelOpen::Name(step.next));
+        m_openState = step.next;
+        m_isPanelVisible = true;
+        actions = step.actions;
+    }
+    ApplyOpenActions(actions);
+}
 
-    m_prismaUI->Unfocus(m_view);
-    m_prismaUI->Hide(m_view);
-    m_isPanelVisible = false;
-    m_hasFocus = false;
+void UIManager::OnHostExited(const char* why)
+{
+    std::uint32_t actions = 0;
+    {
+        const std::scoped_lock lock(m_openMutex);
+        const auto step = PanelOpen::HostExited(m_openState);
+        if (m_openState != PanelOpen::State::kClosed) {
+            logger::info("UIManager: the host closed the panel ({}; {} -> {})", why ? why : "", PanelOpen::Name(m_openState),
+                PanelOpen::Name(step.next));
+        }
+        m_openState = step.next;
+        m_isPanelVisible = false;
+        actions = step.actions;
+    }
+    ApplyOpenActions(actions);
+}
 
-    // Notify JS
-    CallView("onPanelHiding", "");
+void UIManager::OnHostRefused(const char* why)
+{
+    std::uint32_t actions = 0;
+    {
+        const std::scoped_lock lock(m_openMutex);
+        const auto step = PanelOpen::HostRefused(m_openState);
+        logger::warn("UIManager: {} would not open the panel: {}", m_host ? m_host->Name() : "the host", why ? why : "");
+        m_openState = step.next;
+        m_isPanelVisible = step.next != PanelOpen::State::kClosed;
+        actions = step.actions;
+    }
+    ApplyOpenActions(actions);
+}
 
-    // Send ModEvent for other mods listening
-    PapyrusAPI::SendMenuClosedEvent();
-
-    // A hotkey changed in the settings re-registers with Risa only now
-    RisaMenu::OnPanelClosed();
+void UIManager::ApplyOpenActions(std::uint32_t actions)
+{
+    if (!m_host) return;
+    if (actions & PanelOpen::kHostOpen) {
+        if (!m_host->Open(m_pauseGameOnFocus)) {
+            // Refused at once (Busy, a failed call): the open state goes back to closed
+            const std::string why = m_host->LastRefusal();
+            OnHostRefused(why.c_str());
+            return;
+        }
+        m_hasFocus = true;
+    }
+    if (actions & PanelOpen::kHostCancel) {
+        m_host->CancelOpen();
+    }
+    if (actions & PanelOpen::kHostClose) {
+        m_host->Close();
+    }
+    if (actions & (PanelOpen::kHostClose | PanelOpen::kHostCancel | PanelOpen::kCleanUp)) {
+        m_hasFocus = false;
+    }
+    if (actions & PanelOpen::kAnnounce) {
+        // Notify JS that panel is now visible - triggers refresh of known spells
+        CallView("onPanelShowing", "");
+        NotifySpellResearchStatus();
+        // Send ModEvent for other mods listening
+        PapyrusAPI::SendMenuOpenedEvent();
+    }
+    if (actions & PanelOpen::kCleanUp) {
+        CallView("onPanelHiding", "");
+        PapyrusAPI::SendMenuClosedEvent();
+        // A hotkey changed in the settings re-registers with Risa only now
+        RisaMenu::OnPanelClosed();
+    }
+    if (actions & PanelOpen::kSayRefused) {
+        // From the input thread too (the panel key): the corner message on the game thread
+        AddTaskToGameThread("PanelHostBusy", []() {
+            HudNotify::Show("hud.panelHostBusy", "The spell panel cannot open now: another window holds the screen");
+        });
+    }
 }
 
 void UIManager::EnsureFocusReleased()
 {
-    if (!m_prismaUI || !m_prismaUI->IsValid(m_view)) {
+    if (!ViewReady()) {
         return;
     }
 
@@ -236,20 +342,43 @@ void UIManager::EnsureFocusReleased()
     }
 
     logger::info("UIManager: Ensuring focus is released");
-    m_prismaUI->Unfocus(m_view);
+    m_host->ReleaseFocus();
     m_hasFocus = false;
+}
+
+void UIManager::SetPauseGameOnFocus(bool pause)
+{
+    const bool changed = m_pauseGameOnFocus != pause;
+    m_pauseGameOnFocus = pause;
+    if (changed) RefreshPanelHotkey();
+}
+
+void UIManager::SetPanelHotkey(std::uint32_t dxScancode)
+{
+    m_panelHotkey = dxScancode;
+    RefreshPanelHotkey();
+}
+
+void UIManager::RefreshPanelHotkey()
+{
+    if (!m_host || !m_isInitialized) return;
+    // While Risa holds the panel the key is Risa's (RisaMenu.h): the host binds none
+    const std::uint32_t key = RisaMenu::NativeHotkeyEnabled() ? m_panelHotkey : 0;
+    m_hostOwnsKey = m_host->BindPanelKey(key, m_pauseGameOnFocus);
 }
 
 // =============================================================================
 // PRISMAUI DOM READY CALLBACK
 // =============================================================================
 
-void UIManager::OnDomReady(PrismaView view)
+// Every page load (the first, and on Magelight a page its memory guard released and loaded
+// again): the bridge, then the page's own ready flow; an open panel is told it shows
+void UIManager::OnHostDomReady()
 {
     logger::info("UIManager: Panel DOM ready - setting up JS bridge");
 
     auto* instance = GetSingleton();
-    if (!instance->m_prismaUI) {
+    if (!instance->m_host) {
         return;
     }
 
@@ -272,10 +401,16 @@ void UIManager::OnDomReady(PrismaView view)
         console.log('[SpellLearning] C++ bridge ready');
     )";
 
-    instance->m_prismaUI->Invoke(view, setupScript, nullptr);
+    instance->m_host->Invoke(setupScript);
 
     // Notify JS that we're ready; the argument is the version for the corner tag
-    instance->m_prismaUI->InteropCall(view, "onPrismaReady", PluginVersionText().c_str());
+    instance->m_host->InteropCall("onPrismaReady", PluginVersionText().c_str());
+
+    // A page loaded again while the panel is open starts hidden: tell it it shows
+    if (instance->m_isPanelVisible) {
+        instance->CallView("onPanelShowing", "");
+        instance->NotifySpellResearchStatus();
+    }
 }
 
 // =============================================================================
@@ -344,22 +479,23 @@ void UIManager::OnLogMessage(const char* argument)
 // CONSOLE MESSAGE CALLBACK
 // =============================================================================
 
-void UIManager::OnConsoleMessage(PrismaView view, PRISMA_UI_API::ConsoleMessageLevel level, const char* message)
+void UIManager::OnHostConsole(int level, const char* message)
 {
+    if (!message) return;
     switch (level) {
-        case PRISMA_UI_API::ConsoleMessageLevel::Error:
+        case kConsoleError:
             logger::error("[JS]: {}", message);
             break;
-        case PRISMA_UI_API::ConsoleMessageLevel::Warning:
+        case kConsoleWarning:
             logger::warn("[JS]: {}", message);
             break;
-        case PRISMA_UI_API::ConsoleMessageLevel::Debug:
+        case kConsoleDebug:
             if (!PanelInfoLogging()) break;
-            logger::debug("[JS] View {}: {}", view, message);
+            logger::debug("[JS]: {}", message);
             break;
         default:
             if (!PanelInfoLogging()) break;
-            logger::info("[JS] View {}: {}", view, message);
+            logger::info("[JS]: {}", message);
             break;
     }
 }

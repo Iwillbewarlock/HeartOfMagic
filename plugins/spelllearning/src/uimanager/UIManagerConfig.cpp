@@ -435,7 +435,7 @@ void UIManager::OnLoadUnifiedConfig([[maybe_unused]] const char* argument)
 
     AddTaskToGameThread("LoadUnifiedConfig", []() {
         auto* instance = GetSingleton();
-        if (!instance || !instance->m_prismaUI) return;
+        if (!instance || !instance->HasHost()) return;
 
         auto path = GetUnifiedConfigPath();
 

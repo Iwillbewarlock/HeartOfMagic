@@ -351,6 +351,7 @@ function initializeSettings() {
     // NOTIFICATION SETTINGS (XP Alerts, weakened spell alerts)
     // =========================================================================
     if (typeof NotificationSetting !== 'undefined') NotificationSetting.init();
+    if (typeof PanelHostSetting !== 'undefined') PanelHostSetting.init();
     // Spell Research practice and memory (shown with the Spell Research line)
     if (typeof SpellResearchMemorySetting !== 'undefined') SpellResearchMemorySetting.init();
     // Mastery ranks' switch (masterySetting.js)
@@ -851,6 +852,7 @@ function saveUnifiedConfig() {
     // Known higher spells (reverse unlock): what they open, XP share, own gain rates
     if (typeof ReverseUnlockSetting !== 'undefined') ReverseUnlockSetting.saveTo(unifiedConfig);
     if (typeof NotificationSetting !== 'undefined') NotificationSetting.saveTo(unifiedConfig);
+    if (typeof PanelHostSetting !== 'undefined') PanelHostSetting.saveTo(unifiedConfig);
     if (typeof SpellResearchMemorySetting !== 'undefined') SpellResearchMemorySetting.saveTo(unifiedConfig);
     if (typeof MasterySetting !== 'undefined') MasterySetting.saveTo(unifiedConfig);
     if (typeof PanelOpenSetting !== 'undefined') PanelOpenSetting.saveTo(unifiedConfig);
@@ -1276,6 +1278,7 @@ window.onUnifiedConfigLoaded = function(dataStr) {
         
         // Notification settings (XP Alerts, weakened spell alerts)
         if (typeof NotificationSetting !== 'undefined') NotificationSetting.loadFrom(data);
+        if (typeof PanelHostSetting !== 'undefined') PanelHostSetting.loadFrom(data);
         if (typeof SpellResearchMemorySetting !== 'undefined') SpellResearchMemorySetting.loadFrom(data);
         if (typeof MasterySetting !== 'undefined') MasterySetting.loadFrom(data);
         if (typeof TreeToolsScale !== 'undefined') TreeToolsScale.loadFrom(data);

@@ -23,7 +23,7 @@ void UIManager::OnLoadSpellTree([[maybe_unused]] const char* argument)
 
     AddTaskToGameThread("LoadSpellTree", []() {
         auto* instance = GetSingleton();
-        if (!instance || !instance->m_prismaUI) return;
+        if (!instance || !instance->HasHost()) return;
 
         auto treePath = GetTreeFilePath();
 
@@ -120,7 +120,7 @@ void UIManager::OnGetSpellInfo(const char* argument)
 
     AddTaskToGameThread("GetSpellInfo", [argStr]() {
         auto* instance = GetSingleton();
-        if (!instance || !instance->m_prismaUI) return;
+        if (!instance || !instance->HasHost()) return;
 
         // Get spell info from SpellScanner
         std::string spellInfo = SpellScanner::GetSpellInfoByFormId(argStr);
@@ -145,7 +145,7 @@ void UIManager::OnGetSpellIcon(const char* argument)
 
     AddTaskToGameThread("GetSpellIcon", [key]() {
         auto* instance = GetSingleton();
-        if (!instance || !instance->m_prismaUI || !instance->m_prismaUI->IsValid(instance->m_view)) return;
+        if (!instance || !instance->ViewReady()) return;
 
         nlohmann::json reply;
         reply["key"] = key;
@@ -165,7 +165,7 @@ void UIManager::OnGetSpellInfoBatch(const char* argument)
 
     AddTaskToGameThread("GetSpellInfoBatch", [argStr]() {
         auto* instance = GetSingleton();
-        if (!instance || !instance->m_prismaUI) return;
+        if (!instance || !instance->HasHost()) return;
 
         try {
             const auto started = std::chrono::steady_clock::now();
@@ -313,7 +313,7 @@ void UIManager::SaveSpellTreeFromPanel(const char* argument, TreeSaveKind kind)
     AddTaskToGameThread("SaveSpellTree", [argStr = std::move(payload.treeText), seen = std::move(payload.seen), kind,
                                              graftStamp]() {
         auto* instance = GetSingleton();
-        if (!instance || !instance->m_prismaUI) return;
+        if (!instance || !instance->HasHost()) return;
 
         // What the save does to spell_tree_loadorder.json besides the tree file
         const auto updateRecord = [&]() {
@@ -427,7 +427,7 @@ void UIManager::OnProceduralTreeGenerate(const char* argument)
 
     AddTaskToGameThread("ProceduralTreeGenerate", [argStr]() {
         auto* instance = GetSingleton();
-        if (!instance || !instance->m_prismaUI) return;
+        if (!instance || !instance->HasHost()) return;
 
         // Guard against concurrent tree builds
         bool expected = false;
@@ -525,7 +525,7 @@ void UIManager::OnProceduralTreeGenerate(const char* argument)
                         if (!inst) return;
                         inst->m_treeBuildInProgress = false;
 
-                        if (!inst->m_prismaUI) return;
+                        if (!inst->HasHost()) return;
                         const auto sendStarted = std::chrono::steady_clock::now();
                         inst->CallView("onProceduralTreeComplete", payload.c_str());
                         logger::info("UIManager: tree build reply ({} bytes) sent to the panel in {:.0f} ms", payload.size(),
@@ -537,7 +537,7 @@ void UIManager::OnProceduralTreeGenerate(const char* argument)
                         auto* inst = GetSingleton();
                         if (!inst) return;
                         inst->m_treeBuildInProgress = false;
-                        if (!inst->m_prismaUI) return;
+                        if (!inst->HasHost()) return;
                         nlohmann::json response;
                         response["success"] = false;
                         response["error"] = error;
@@ -549,7 +549,7 @@ void UIManager::OnProceduralTreeGenerate(const char* argument)
                         auto* inst = GetSingleton();
                         if (!inst) return;
                         inst->m_treeBuildInProgress = false;
-                        if (!inst->m_prismaUI) return;
+                        if (!inst->HasHost()) return;
                         nlohmann::json response;
                         response["success"] = false;
                         response["error"] = "Unknown internal error during tree build";

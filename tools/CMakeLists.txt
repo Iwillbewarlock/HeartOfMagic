@@ -470,6 +470,23 @@ target_include_directories(sr-reclassify-check PRIVATE
 )
 
 # =============================================================================
+# panel-open-state-check  -  offline check of the panel's open state
+# =============================================================================
+# uimanager/PanelOpenState.h: PrismaUI opens at once; Magelight waits for the host,
+# withdraws an open closed early, says a refusal, follows the host's own open and close;
+# four threads under a mutex keep every announce matched by a clean-up.
+
+add_executable(panel-open-state-check
+    panel-open-state-check.cpp
+)
+
+target_compile_features(panel-open-state-check PRIVATE cxx_std_23)
+
+target_include_directories(panel-open-state-check PRIVATE
+    ${SL_INCLUDE_DIR}
+)
+
+# =============================================================================
 # The magic menu's harnesses (magic-menu-*: the core, the Heart of Magic block and
 # the Spell Research block), in their own file; included here, so they share this
 # directory's settings (SL_INCLUDE_DIR, the output folder build/tools/Release)

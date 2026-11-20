@@ -1037,6 +1037,17 @@
                                         <!-- Built-in presets plus presets/design/*.json (modules/designPresets.js) -->
                                     </select>
                                 </div>
+                                <!-- Which UI framework draws the panel (modules/panelHostSetting.js); read at game start -->
+                                <div class="setting-row" id="panelHostRow">
+                                    <div class="setting-info">
+                                        <span class="setting-label" data-i18n="settings.ui.panelHost">Panel Framework</span>
+                                        <span class="setting-desc" data-i18n="settings.ui.panelHostDesc">Which installed UI framework draws this panel. Takes effect after restarting the game; if the chosen one is not installed, the other is used.</span>
+                                    </div>
+                                    <select id="panelHostSelect" class="setting-select">
+                                        <option value="prismaui">PrismaUI</option>
+                                        <option value="magelight">Magelight UI</option>
+                                    </select>
+                                </div>
                                 <div class="setting-row">
                                     <div class="setting-info">
                                         <span class="setting-label" data-i18n="settings.ui.learningColor">Learning Color</span>
@@ -2211,6 +2222,7 @@
     <script src="modules/languageSetting.js"></script>
     <script src="modules/reverseUnlockSetting.js"></script>
     <script src="modules/notificationSetting.js"></script>
+    <script src="modules/panelHostSetting.js"></script>
     <script src="modules/panelOpenSetting.js"></script>
     <script src="modules/autoBuildSetting.js"></script>
     <script src="modules/spellResearchMemorySetting.js"></script>

@@ -392,7 +392,7 @@ void UIManager::OnSaveOutput(const char* argument)
 
     AddTaskToGameThread("SaveOutput", [argStr]() {
         auto* instance = GetSingleton();
-        if (!instance || !instance->m_prismaUI) return;
+        if (!instance || !instance->HasHost()) return;
 
         if (SpellScanner::WriteScanOutput(argStr).empty()) {
             instance->UpdateStatus("Failed to save file");
@@ -408,7 +408,7 @@ void UIManager::OnLoadPrompt([[maybe_unused]] const char* argument)
 
     AddTaskToGameThread("LoadPrompt", []() {
         auto* instance = GetSingleton();
-        if (!instance || !instance->m_prismaUI) return;
+        if (!instance || !instance->HasHost()) return;
 
         auto promptPath = GetPromptFilePath();
 

@@ -239,9 +239,12 @@ public:
                 continue;
             }
             
-            // Escape with the panel open: the panel may not get the key itself
+            // Escape with the panel open: the panel may not get the key itself (PrismaUI).
+            // On Magelight it does (SetEscapeCapture), and a second path would act on an
+            // Escape the IME kept for itself
             if (buttonEvent->idCode == kEscapeKeyCode && m_hotkeyCode != kEscapeKeyCode) {
-                if (buttonEvent->IsDown() && UIManager::GetSingleton()->IsPanelVisible()) {
+                if (buttonEvent->IsDown() && UIManager::GetSingleton()->IsPanelVisible() &&
+                    !UIManager::GetSingleton()->PageGetsEscape()) {
                     UIManager::GetSingleton()->OnEscapePressed();
                 }
                 continue;
@@ -249,8 +252,10 @@ public:
 
             // PERFORMANCE: Check key code before IsDown (idCode is a simple member access).
             // Hotkey "None" is code 0, which no key has, so it never matches.
-            // While Risa owns the panel our key does nothing, closing included: Risa may bind the same key
-            if (buttonEvent->idCode != m_hotkeyCode || !RisaMenu::NativeHotkeyEnabled()) {
+            // While Risa owns the panel our key does nothing, closing included: Risa may bind the same key.
+            // The host bound the key itself (Magelight): it opens and closes the panel, not us
+            if (buttonEvent->idCode != m_hotkeyCode || !RisaMenu::NativeHotkeyEnabled() ||
+                UIManager::GetSingleton()->HostHandlesPanelKey()) {
                 continue;
             }
             
@@ -300,6 +305,7 @@ void UpdateInputHandlerHotkey(uint32_t keyCode)
 {
     InputHandler::GetSingleton()->SetHotkeyCode(keyCode);
     RisaMenu::OnHotkeyChanged(keyCode);
+    UIManager::GetSingleton()->SetPanelHotkey(keyCode);
 }
 
 // =============================================================================
@@ -320,7 +326,7 @@ void OnDataLoaded()
         // The build at game start, held during play, goes on at the main menu (autoBuild.js)
         UIManager::GetSingleton()->WatchMainMenu();
     } else {
-        logger::error("Failed to initialize UIManager - PrismaUI may not be loaded");
+        logger::error("Failed to initialize UIManager - neither PrismaUI nor Magelight UI made the panel");
     }
     steps.Mark("ui");
 

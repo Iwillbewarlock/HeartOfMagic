@@ -87,7 +87,12 @@ Control exactly which mods contribute spells. Uses stable `plugin:formId` keys t
   Wherever the hook stays out, tomes work the vanilla way and the rest of the mod still runs
 - **[SKSE64](https://skse.silverlock.org/)**
 - **[Address Library for SKSE Plugins](https://www.nexusmods.com/skyrimspecialedition/mods/32444)**
-- **[PrismaUI](https://www.nexusmods.com/skyrimspecialedition/mods/148718)** - UI framework (must load before Heart of Magic)
+- **A UI framework for the panel, one of:**
+  - **[PrismaUI](https://www.nexusmods.com/skyrimspecialedition/mods/148718)** (must load before Heart of Magic), or
+  - **[Magelight UI](https://www.nexusmods.com/skyrimspecialedition/mods/193303)** 1.7.1 or later.
+
+  With both installed, Settings > UI Display > Panel Framework chooses (PrismaUI by default; after a restart).
+  While another mod holds Magelight's screen, the panel key shows a notice instead of opening the panel.
 
 ## Installation
 

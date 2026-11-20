@@ -77,6 +77,8 @@ namespace RisaMenu
             // Risa repeats this every second during its integration maintenance: log changes only
             if (g_nativeHotkeyEnabled.exchange(enabled) == enabled) return;
             logger::info("RisaMenu: own hotkey {} by Risa's All In One Menu", enabled ? "given back" : "taken over");
+            // A host that binds the key itself (Magelight) lets it go or takes it back
+            AddTaskToGameThread("RisaMenu.HotkeyHold", []() { UIManager::GetSingleton()->RefreshPanelHotkey(); });
         }
 
         Api::RegistrationResult RegisterWith(const Api::InterfaceV1* api)
@@ -103,6 +105,7 @@ namespace RisaMenu
                 g_api = nullptr;
                 g_nativeHotkeyEnabled = true;
                 logger::warn("RisaMenu: re-registration refused (result {}) - our own hotkey is back on", static_cast<std::uint32_t>(result));
+                AddTaskToGameThread("RisaMenu.HotkeyBack", []() { UIManager::GetSingleton()->RefreshPanelHotkey(); });
             }
         }
     }

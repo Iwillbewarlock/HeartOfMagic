@@ -40,6 +40,8 @@ add_commonlibsse_plugin(${PROJECT_NAME}
     src/ScanRecord.cpp
     src/RisaMenu.cpp
     src/uimanager/UIManagerCore.cpp
+    src/uimanager/PanelHostPrisma.cpp
+    src/uimanager/PanelHostMagelight.cpp
     src/uimanager/UIManagerNotify.cpp
     src/uimanager/UIManagerScanner.cpp
     src/uimanager/UIManagerTree.cpp

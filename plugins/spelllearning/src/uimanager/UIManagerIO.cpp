@@ -19,7 +19,7 @@ void UIManager::OnGetClipboard([[maybe_unused]] const char* argument)
 
     AddTaskToGameThread("GetClipboard", []() {
         auto* instance = GetSingleton();
-        if (!instance || !instance->m_prismaUI) return;
+        if (!instance || !instance->HasHost()) return;
 
         std::string content;
 
@@ -260,7 +260,7 @@ void UIManager::OnLoadPresets(const char* argument)
 
     AddTaskToGameThread("LoadPresets", [argStr]() {
         auto* instance = GetSingleton();
-        if (!instance || !instance->m_prismaUI) return;
+        if (!instance || !instance->HasHost()) return;
 
         try {
             json args = json::parse(argStr);

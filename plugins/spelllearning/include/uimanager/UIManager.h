@@ -12,8 +12,9 @@
 
 #include <nlohmann/json.hpp>
 
-#include "PrismaUI_API.h"
 #include "treebuilder/TreeBuilder.h"
+#include "uimanager/PanelHost.h"
+#include "uimanager/PanelOpenState.h"
 #include "uimanager/ConfigFile.h"
 #include "uimanager/TreeRecord.h"
 
@@ -27,14 +28,36 @@ class UIManager
 public:
     static UIManager* GetSingleton();
 
-    // Initialize PrismaUI connection
+    // Picks the UI host (PanelHost.h: config "panelHost", PrismaUI by default) and makes the panel
     bool Initialize();
 
-    // Panel visibility (single panel with tabs)
+    // Panel visibility (single panel with tabs). Through the open state (PanelOpenState.h):
+    // on Magelight an open waits for the host's confirmation
     void TogglePanel();
     void ShowPanel();
     void HidePanel();
+    // Open, or on its way to open (the host asked); read by Papyrus off the game thread
     bool IsPanelVisible() const { return m_isPanelVisible; }
+
+    // From the panel's host (PanelHost.h). Game thread, but OnHostConsole (any thread)
+    static constexpr int kConsoleLog = 0;
+    static constexpr int kConsoleWarning = 1;
+    static constexpr int kConsoleError = 2;
+    static constexpr int kConsoleDebug = 3;
+    static void OnHostDomReady();
+    static void OnHostConsole(int level, const char* message);
+    void OnHostEntered();
+    void OnHostExited(const char* why);
+    void OnHostRefused(const char* why);
+
+    // The panel key (DirectInput scan code, 0 = none) and whether Risa holds the panel;
+    // the host may take the key itself (Magelight). Game thread
+    void SetPanelHotkey(std::uint32_t dxScancode);
+    void RefreshPanelHotkey();
+    // The host opens and closes the panel on the key: the plugin's input sink leaves it alone
+    [[nodiscard]] bool HostHandlesPanelKey() const { return m_hostOwnsKey.load(std::memory_order_relaxed); }
+    // Escape reaches the page itself: no native Escape fallback
+    [[nodiscard]] bool PageGetsEscape() const { return m_pageGetsEscape.load(std::memory_order_relaxed); }
 
     // Escape pressed while the panel is open: the panel decides (drop the
     // selected spell, else close). The game's input reaches this whether or
@@ -42,8 +65,8 @@ public:
     void OnEscapePressed();
     bool IsInitialized() const { return m_isInitialized; }
     
-    // Settings
-    void SetPauseGameOnFocus(bool pause) { m_pauseGameOnFocus = pause; }
+    // Settings (the pause also changes how a host-bound panel key opens it)
+    void SetPauseGameOnFocus(bool pause);
 
     // Developer mode, from the config. The panel's ordinary console lines
     // reach SpellLearning.log only while it is on; warnings and errors always
@@ -179,9 +202,11 @@ private:
     UIManager(const UIManager&) = delete;
     UIManager& operator=(const UIManager&) = delete;
 
-    // PrismaUI callbacks - All on single view
-    static void OnDomReady(PrismaView view);
-    
+    // Registers every page-to-plugin listener with the host (UIManagerCore.cpp)
+    void RegisterListeners();
+    // Runs a step's actions (PanelOpenState.h) outside the open-state lock
+    void ApplyOpenActions(std::uint32_t actions);
+
     // Scanner tab callbacks
     // A scan (UIManagerScanner.cpp): the form reads in one game thread task
     // (CollectScan), the text work on a worker thread (PrepareScanText), the form
@@ -265,22 +290,25 @@ private:
     static void OnRenamePreset(const char* argument);
     static void OnLoadPresets(const char* argument);
 
-    // Console message callback
-    static void OnConsoleMessage(PrismaView view, PRISMA_UI_API::ConsoleMessageLevel level, const char* message);
-
     // Every call into the panel goes through here. Work that finished on a
     // background thread reaches the panel some time later, and by then the
-    // view may have been torn down - and InteropCall on a dead view is not
-    // something PrismaUI defines. IsValid is cheap; the Notify functions
+    // view may have been torn down - and a call on a dead view is not
+    // something the hosts define. Valid is cheap; the Notify functions
     // already did this by hand, the completion paths did not.
     bool ViewReady() const;
     void CallView(const char* function, const char* payload);
+    // A host was found and the panel made (the old m_prismaUI checks)
+    [[nodiscard]] bool HasHost() const { return m_host != nullptr; }
 
-    // PrismaUI members
-    PRISMA_UI_API::IVPrismaUI1* m_prismaUI = nullptr;
-    PRISMA_UI_API::IVPrismaUI2* m_prismaUIv2 = nullptr;
-    PrismaView m_view = 0;
-    std::atomic<bool> m_isPanelVisible{false};  // read by Papyrus off the game thread
+    // The panel's host (PanelHost.h); set once in Initialize, never replaced
+    std::unique_ptr<PanelHost> m_host;
+    // The open state, under m_openMutex (input, game and host threads drive it)
+    std::mutex m_openMutex;
+    PanelOpen::State m_openState = PanelOpen::State::kClosed;
+    std::atomic<bool> m_isPanelVisible{false};  // open or opening; read by Papyrus off the game thread
+    std::atomic<bool> m_hostOwnsKey{false};
+    std::atomic<bool> m_pageGetsEscape{false};
+    std::uint32_t m_panelHotkey = 66;   // F8, until the config says otherwise. Game thread
     static inline std::atomic<bool> s_panelInfoLogging{false};
     static inline std::atomic<ConfigFile::SaveMode> s_configSaveMode{ConfigFile::SaveMode::Normal};
     std::atomic<bool> m_isInitialized{false};  // read by Risa's Open callback off the game thread (RisaMenu.cpp)
