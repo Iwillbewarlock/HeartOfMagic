@@ -92,7 +92,8 @@ Control exactly which mods contribute spells. Uses stable `plugin:formId` keys t
   - **[Magelight UI](https://www.nexusmods.com/skyrimspecialedition/mods/193303)** 1.7.1 or later.
 
   With both installed, Settings > UI Display > Panel Framework chooses (PrismaUI by default; after a restart).
-  While another mod holds Magelight's screen, the panel key shows a notice instead of opening the panel.
+  While another mod holds Magelight's screen the panel cannot open: Magelight takes no other page's key then, and an
+  open from a script or Risa's menu shows a notice instead.
 
 ## Installation
 

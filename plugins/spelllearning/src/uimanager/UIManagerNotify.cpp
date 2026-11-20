@@ -139,7 +139,7 @@ void UIManager::NotifyProgressUpdate(RE::FormID formId, float currentXP, float r
     if (!ViewReady()) {
         static std::atomic<bool> warned{false};
         if (!warned.exchange(true)) {
-            logger::warn("UIManager: Cannot notify progress - PrismaUI not valid (not logged again)");
+            logger::warn("UIManager: Cannot notify progress - the panel view is not there (not logged again)");
         }
         return;
     }
@@ -271,7 +271,7 @@ void UIManager::NotifyModdedSourceRegistered(const std::string& sourceId,
                                               float multiplier, float cap, bool enabled)
 {
     if (!ViewReady()) {
-        logger::warn("UIManager: Cannot notify modded source registered - PrismaUI not valid");
+        logger::warn("UIManager: Cannot notify modded source registered - the panel view is not there");
         return;
     }
 
@@ -289,7 +289,7 @@ void UIManager::NotifyModdedSourceRegistered(const std::string& sourceId,
 void UIManager::NotifyMainMenuLoaded()
 {
     if (!ViewReady()) {
-        logger::warn("UIManager: Cannot notify main menu loaded - PrismaUI not valid");
+        logger::warn("UIManager: Cannot notify main menu loaded - the panel view is not there");
         return;
     }
 
@@ -304,7 +304,7 @@ void UIManager::NotifySaveGameLoaded()
     m_saveLoaded = true;   // a load order notice asked for from now on shows at once (UIManagerAutoBuild.cpp)
 
     if (!ViewReady()) {
-        logger::warn("UIManager: Cannot notify save game loaded - PrismaUI not valid");
+        logger::warn("UIManager: Cannot notify save game loaded - the panel view is not there");
         return;
     }
 

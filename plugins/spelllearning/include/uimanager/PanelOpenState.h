@@ -7,8 +7,11 @@
 // the panel itself (its hotkey binding, Escape, PageUp, a load). Each input below
 // returns the next state and what the caller must do, as bits.
 //
-// Not thread-safe: UIManager holds its mutex around every call (input thread, game
-// thread and the host's threads all drive it).
+// Not thread-safe: UIManager holds its mutex around every call. In practice every caller
+// is on the game thread (the input sink runs there on SE/AE, Papyrus, Risa and the page's
+// HidePanel post their work there, Magelight's events come as game-thread tasks); the
+// host calls after a step run outside the lock, so two threads driving it at once could
+// reorder them - UIManager logs a warning when a caller is off the game thread.
 
 #include <cstdint>
 

@@ -41,9 +41,15 @@ Ships after 1.10.0 (target 1.11.0).
 
 ## Changes after the advisor check (2026-11-21)
 
-- Item 5 narrowed: AddTaskToGameThread has callers all over the plugin (casts, Papyrus, librarian, 25 files), so
-  it stays as it is. Only the JS-listener defer points (the 35 listeners) go through a UI-only PostFromPanel that
-  uses PostGameTask on Magelight.
+- Item 5 narrowed: AddTaskToGameThread has callers all over the plugin (casts, Papyrus, librarian, 25 files).
+  As built: a thread_local poster (ThreadUtils.h t_gameTaskPoster) set only for the length of a Magelight listener
+  call (PosterScope, the previous value put back), so only the listeners' posts use PostGameTask.
+- Review round 1 (reviewer agent, 2026-11-21): DOM ready announces only when open (not opening); a close after the
+  entry ran lets that UIModeEntered go (g_dropNextEntered); an older session's Exited does not drop a waiting open;
+  a late refusal does not hide an open panel; HUD only for Busy; unchanged key binding kept; the saved key and pause
+  read before the view; a host that cannot make the view gives way to the other; off-game-thread callers logged.
+  Known limit kept: an entry confirmed before the page's DOM ready gives onPanelShowing twice (a repeated refresh).
+  Busy on the panel key itself cannot show the HUD (Magelight swallows other pages' keys while one holds the screen).
 - Item 4: kHotkeyActionToggleUIMode(Paused) makes the HOST enter UI mode, so the open state accepts UIModeEntered
   from closed (an open HoM did not request). On Magelight HoM's own input sink ignores the panel key whatever the
   sink order (no double toggle). BindHotkey is process-wide per scancode: Busy at bind or re-bind -> HUD line and

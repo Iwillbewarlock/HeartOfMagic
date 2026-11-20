@@ -38,6 +38,9 @@ namespace
     // Game thread (events and UIManager's calls)
     bool g_requested = false;   // RequestUIMode returned Ok, no Entered/Refused yet
     bool g_own = false;         // UIModeEntered for our view, no Exited yet
+    // A close came after the host had already run our entry (CancelUIModeRequest: Denied):
+    // its UIModeEntered is on its way and is not an open - it is let go, not announced
+    bool g_dropNextEntered = false;
 
     const char* LastError()
     {
@@ -74,10 +77,21 @@ namespace
 
     // Render or page thread. HoM's listeners copy or parse the argument and post their
     // game work; inside this call their posts go through PostGameTask
+    // Sets the poster for the length of a listener call and puts back what was there (a
+    // listener called inside another keeps the outer one's poster after it returns)
+    struct PosterScope
+    {
+        GameTaskPoster previous = t_gameTaskPoster;
+        PosterScope() { t_gameTaskPoster = &PostToGame; }
+        ~PosterScope() { t_gameTaskPoster = previous; }
+        PosterScope(const PosterScope&) = delete;
+        PosterScope& operator=(const PosterScope&) = delete;
+    };
+
     void ListenerThunk([[maybe_unused]] ML::ViewId view, const char* argument, void* user)
     {
         const auto* box = static_cast<const ListenerBox*>(user);
-        t_gameTaskPoster = &PostToGame;
+        const PosterScope poster;
         try {
             box->fn(argument ? argument : "");
         } catch (const std::exception& e) {
@@ -85,7 +99,6 @@ namespace
         } catch (...) {
             logger::error("UIManager: panel listener '{}' threw", box->name);
         }
-        t_gameTaskPoster = nullptr;
     }
 
     // ---- host to plugin -------------------------------------------------------------
@@ -124,13 +137,27 @@ namespace
                 return;
             case ML::Event::UIModeEntered:
                 if (!ours) return;
-                g_own = true;
                 g_requested = false;
+                if (g_dropNextEntered) {
+                    // The entry of an open the panel closed before it ran: give the screen back
+                    g_dropNextEntered = false;
+                    g_own = false;
+                    g_api->ShowView(g_view, false);
+                    if (OwnsMode()) g_api->ReleaseUIMode(g_mod);
+                    logger::info("UIManager: [magelight] the entry of an open closed early came in - let go, not announced");
+                    return;
+                }
+                g_own = true;
                 g_api->ShowView(g_view, true);
                 ui->OnHostEntered();
                 return;
             case ML::Event::UIModeExited:
                 if (!ours && !g_own) return;
+                if (!g_own && g_requested) {
+                    // An older session's exit, arriving after a new open was asked for: that open stands
+                    logger::info("UIManager: [magelight] an earlier UI mode ended while a new open waits - kept");
+                    return;
+                }
                 g_own = false;
                 g_requested = false;
                 g_api->ShowView(g_view, false);
@@ -139,7 +166,9 @@ namespace
             case ML::Event::UIModeRefused:
                 if (!ours) return;
                 g_requested = false;
-                g_api->ShowView(g_view, false);
+                g_dropNextEntered = false;
+                // A late refusal of an older request leaves an open panel on screen
+                if (!g_own) g_api->ShowView(g_view, false);
                 ui->OnHostRefused(*detail ? detail : "refused");
                 return;
             case ML::Event::FocusDenied:
@@ -241,6 +270,8 @@ namespace
         bool Open(bool pauseGame) override
         {
             m_refusal.clear();
+            m_refusalBusy = false;
+            g_dropNextEntered = false;
             // Reclaim: a release of ours that has not run yet is withdrawn instead of closing this open
             const std::uint32_t flags = ML::kUIModeFlagReclaim | (pauseGame ? ML::kUIModeFlagPause : 0u);
             g_api->ShowView(g_view, true);
@@ -251,17 +282,20 @@ namespace
                 return true;
             }
             g_api->ShowView(g_view, false);
-            m_refusal = r == ML::Result::Busy ? "another mod holds the screen" : LastError();
+            m_refusalBusy = r == ML::Result::Busy;
+            m_refusal = m_refusalBusy ? "another mod holds the screen" : LastError();
             if (m_refusal.empty()) m_refusal = "refused";
             return false;
         }
 
         void Close() override
         {
-            if (g_requested && !g_own) {
-                // The entry has not run: withdraw it before any release, as the header asks
-                logger::info("UIManager: [magelight] close before the entry ran - CancelUIModeRequest -> {}",
-                    static_cast<int>(g_api->CancelUIModeRequest(g_mod)));
+            if (g_requested) {
+                // An open the host may not have run: withdraw it before any release, as the header asks.
+                // Denied: the entry already ran and its UIModeEntered is on its way - let that one go
+                const auto c = g_api->CancelUIModeRequest(g_mod);
+                logger::info("UIManager: [magelight] close while an open waits - CancelUIModeRequest -> {}", static_cast<int>(c));
+                if (c != ML::Result::Ok) g_dropNextEntered = true;
             }
             g_requested = false;
             if (OwnsMode()) {
@@ -278,10 +312,13 @@ namespace
         }
 
         const char* LastRefusal() const override { return m_refusal.c_str(); }
+        bool LastRefusalBusy() const override { return m_refusalBusy; }
 
         bool BindPanelKey(std::uint32_t dxScancode, bool pauseGame) override
         {
             if (!Valid()) return false;
+            // Every settings save comes through here: an unchanged binding stays (no unbind gap)
+            if (m_ownsKey && dxScancode == m_boundKey && pauseGame == m_boundPause) return true;
             if (m_boundKey != 0) {
                 g_api->BindHotkey(g_view, m_boundKey, ML::kHotkeyActionUnbind);
                 m_boundKey = 0;
@@ -292,6 +329,7 @@ namespace
             const auto r = g_api->BindHotkey(g_view, dxScancode, action);
             if (r == ML::Result::Ok) {
                 m_boundKey = dxScancode;
+                m_boundPause = pauseGame;
                 m_ownsKey = true;
                 logger::info("UIManager: [magelight] panel key {} bound (pause {})", dxScancode, pauseGame);
             } else {
@@ -308,7 +346,9 @@ namespace
     private:
         std::string m_path;
         std::string m_refusal;
+        bool m_refusalBusy = false;
         std::uint32_t m_boundKey = 0;
+        bool m_boundPause = false;
         bool m_ownsKey = false;
     };
 }

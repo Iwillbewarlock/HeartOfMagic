@@ -8,13 +8,16 @@
   one of the two is needed. With both installed, Settings > UI Display > Panel Framework chooses (config.json
   `panelHost`, PrismaUI by default; read at game start, so a change applies after a restart); a chosen one that is
   not installed gives way to the other (logged). On Magelight the panel asks for the screen and opens once
-  Magelight confirms; a close before that withdraws the request; while another mod holds Magelight's screen the
-  panel key shows a notice ("another window holds the screen") instead of doing nothing. The panel key is bound
-  with Magelight itself (it opens and closes the panel; while Risa's menu holds the key it is not bound), Escape
+  Magelight confirms; a close before that withdraws the request (and an entry that already ran is let go, not
+  shown); while another mod holds Magelight's screen the panel cannot open (Magelight takes no other page's key
+  then; an open from a script or Risa's menu shows "another window holds the screen"). The panel key, the saved one
+  from the start, is bound with Magelight itself (it opens and closes the panel; while Risa's menu holds the key it
+  is not bound; a settings save keeps an unchanged binding), Escape
   goes to the page, the page loads at the main menu so the build at game start still runs there (without
   Magelight's page thread or on VR it waits for the first in-game frame), and a page Magelight released for memory
   and loaded again gets its data and its open state again. Panel console lines reach SpellLearning.log as on
-  PrismaUI. Nothing changes on PrismaUI. (PanelHost.h, PanelHostPrisma.cpp, PanelHostMagelight.cpp,
+  PrismaUI. A chosen framework that cannot make the panel's view gives way to the other. Nothing changes on
+  PrismaUI but a few log lines. (PanelHost.h, PanelHostPrisma.cpp, PanelHostMagelight.cpp,
   PanelOpenState.h with tools/panel-open-state-check; plugins/MagelightUI_API.h, MIT, in THIRD-PARTY-NOTICES)
 
 ## Heart of Magic Librarian 1.10.0

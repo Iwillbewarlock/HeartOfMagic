@@ -181,10 +181,6 @@ public:
     // Game thread: Pre Req Master scoring is over - its result to the panel, or the error (UIManagerPreReqMaster.cpp)
     void FinishPRMScore(const nlohmann::json* result, const std::string& error);
 
-    // Get the PrismaUI API (for SpellScanner to use)
-    //PRISMA_UI_API::IVPrismaUI1* GetAPI() const { return m_prismaUI; }
-    //PrismaView GetView() const { return m_view; }
-
     // File paths
     static std::filesystem::path GetPromptFilePath();
     static std::filesystem::path GetTreeFilePath();

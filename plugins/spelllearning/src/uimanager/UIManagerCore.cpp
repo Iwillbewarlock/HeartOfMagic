@@ -43,20 +43,49 @@ std::filesystem::path UIManager::GetTreeLoadOrderFilePath()
 
 namespace
 {
-    // config.json "panelHost": "prismaui" (default) or "magelight"; read before the view exists
-    std::string ChosenHostId()
+    // What Initialize needs from config.json before the view exists: the host, and the
+    // panel key and pause (a host that binds the key takes the saved one from the start,
+    // not F8 until the page has loaded its settings)
+    struct StartupPanelConfig
     {
+        std::string host = "prismaui";
+        std::optional<std::uint32_t> hotkey;
+        std::optional<bool> pause;
+    };
+
+    StartupPanelConfig ReadStartupPanelConfig()
+    {
+        StartupPanelConfig out;
         std::error_code ec;
         const auto path = GetUnifiedConfigPath();
-        if (!std::filesystem::exists(path, ec)) return "prismaui";
+        if (!std::filesystem::exists(path, ec)) return out;
         std::ifstream file(path, std::ios::binary);
         const std::string text((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
         const auto config = nlohmann::json::parse(text, nullptr, false);
-        if (config.is_discarded() || !config.is_object()) return "prismaui";
+        if (config.is_discarded() || !config.is_object()) return out;
         const auto value = SafeJsonValue<std::string>(config, "panelHost", "prismaui");
-        if (value == "prismaui" || value == "magelight") return value;
-        logger::warn("UIManager: config.json panelHost '{}' is not prismaui or magelight - PrismaUI is asked first", value);
-        return "prismaui";
+        if (value == "prismaui" || value == "magelight") {
+            out.host = value;
+        } else {
+            logger::warn("UIManager: config.json panelHost '{}' is not prismaui or magelight - PrismaUI is asked first", value);
+        }
+        if (config.contains("hotkeyCode") && config["hotkeyCode"].is_number_unsigned()) {
+            out.hotkey = config["hotkeyCode"].get<std::uint32_t>();
+        }
+        if (config.contains("pauseGameOnFocus") && config["pauseGameOnFocus"].is_boolean()) {
+            out.pause = config["pauseGameOnFocus"].get<bool>();
+        }
+        return out;
+    }
+
+    // The open state's host calls run outside its lock (PanelOpenState.h): every caller is
+    // expected on the game thread; one that is not is logged once
+    void WarnIfOffGameThread(const char* where)
+    {
+        static std::atomic<bool> s_warned{ false };
+        if (IsOnGameThread() || s_warned.exchange(true)) return;
+        logger::warn("UIManager: {} called off the game thread (thread {}) - the panel's open and close could "
+                     "reach the host out of order", where, REX::W32::GetCurrentThreadId());
     }
 
     std::unique_ptr<PanelHost> MakeHost(const std::string& id)
@@ -71,32 +100,31 @@ bool UIManager::Initialize()
         return true;
     }
 
-    // The chosen host, else the other one (one installed: that one)
-    const auto chosen = ChosenHostId();
-    const auto other = chosen == "magelight" ? std::string("prismaui") : std::string("magelight");
-    logger::info("UIManager: panel host - {} chosen", chosen);
-    m_host = MakeHost(chosen);
-    if (!m_host) {
-        m_host = MakeHost(other);
-        if (m_host) logger::warn("UIManager: {} is not there - the panel uses {}", chosen, m_host->Name());
-    }
-    if (!m_host) {
-        logger::error("UIManager: neither PrismaUI nor Magelight UI answered - no panel");
-        return false;
-    }
+    const auto startup = ReadStartupPanelConfig();
+    if (startup.hotkey) m_panelHotkey = *startup.hotkey;
+    if (startup.pause) m_pauseGameOnFocus = *startup.pause;
 
-    // =========================================================================
-    // Create Single Panel View (contains Scanner, Tree Rules, and Spell Tree tabs)
-    // =========================================================================
     // The page reads its language file as it loads, and holds it from then on:
     // bring it in line with the saved settings first (UIManagerLocale.cpp)
     WritePanelLocaleFromSavedConfig();
 
-    if (!m_host->Create()) {
-        logger::error("UIManager: Failed to create Panel view on {}", m_host->Name());
+    // The chosen host, else the other one (one installed, or the chosen one would not make
+    // the view: the other)
+    const auto& chosen = startup.host;
+    const std::string other = chosen == "magelight" ? "prismaui" : "magelight";
+    logger::info("UIManager: panel host - {} chosen", chosen);
+    for (const auto* id : { &chosen, &other }) {
+        m_host = MakeHost(*id);
+        if (!m_host) continue;
+        if (m_host->Create()) break;
+        logger::error("UIManager: {} would not make the panel's view", m_host->Name());
         m_host.reset();
+    }
+    if (!m_host) {
+        logger::error("UIManager: neither PrismaUI nor Magelight UI made the panel - no panel");
         return false;
     }
+    if (m_host->Id() != chosen) logger::warn("UIManager: {} is not usable - the panel uses {}", chosen, m_host->Name());
     logger::info("UIManager: Panel view created on {}", m_host->Name());
 
     RegisterListeners();
@@ -187,6 +215,7 @@ void UIManager::OnEscapePressed()
 
 void UIManager::TogglePanel()
 {
+    WarnIfOffGameThread("TogglePanel");
     if (!ViewReady()) {
         logger::warn("UIManager: Cannot toggle panel - not initialized");
         return;
@@ -205,6 +234,7 @@ void UIManager::TogglePanel()
 
 void UIManager::ShowPanel()
 {
+    WarnIfOffGameThread("ShowPanel");
     if (!ViewReady()) {
         logger::warn("UIManager: Cannot show panel - not initialized");
         return;
@@ -224,6 +254,7 @@ void UIManager::ShowPanel()
 
 void UIManager::HidePanel()
 {
+    WarnIfOffGameThread("HidePanel");
     if (!ViewReady()) {
         logger::warn("UIManager: Cannot hide panel - not initialized");
         return;
@@ -243,6 +274,7 @@ void UIManager::HidePanel()
 
 void UIManager::OnHostEntered()
 {
+    WarnIfOffGameThread("OnHostEntered");
     std::uint32_t actions = 0;
     {
         const std::scoped_lock lock(m_openMutex);
@@ -258,6 +290,7 @@ void UIManager::OnHostEntered()
 
 void UIManager::OnHostExited(const char* why)
 {
+    WarnIfOffGameThread("OnHostExited");
     std::uint32_t actions = 0;
     {
         const std::scoped_lock lock(m_openMutex);
@@ -275,11 +308,14 @@ void UIManager::OnHostExited(const char* why)
 
 void UIManager::OnHostRefused(const char* why)
 {
+    WarnIfOffGameThread("OnHostRefused");
     std::uint32_t actions = 0;
     {
         const std::scoped_lock lock(m_openMutex);
         const auto step = PanelOpen::HostRefused(m_openState);
-        logger::warn("UIManager: {} would not open the panel: {}", m_host ? m_host->Name() : "the host", why ? why : "");
+        if (m_openState == PanelOpen::State::kOpening) {
+            logger::warn("UIManager: {} would not open the panel: {}", m_host ? m_host->Name() : "the host", why ? why : "");
+        }
         m_openState = step.next;
         m_isPanelVisible = step.next != PanelOpen::State::kClosed;
         actions = step.actions;
@@ -321,8 +357,9 @@ void UIManager::ApplyOpenActions(std::uint32_t actions)
         // A hotkey changed in the settings re-registers with Risa only now
         RisaMenu::OnPanelClosed();
     }
-    if (actions & PanelOpen::kSayRefused) {
-        // From the input thread too (the panel key): the corner message on the game thread
+    // Only when another mod holds the screen (Busy): the notice says so. Other refusals (low
+    // memory, a load starting) are rare and logged with their reason
+    if ((actions & PanelOpen::kSayRefused) && m_host->LastRefusalBusy()) {
         AddTaskToGameThread("PanelHostBusy", []() {
             HudNotify::Show("hud.panelHostBusy", "The spell panel cannot open now: another window holds the screen");
         });
@@ -406,8 +443,17 @@ void UIManager::OnHostDomReady()
     // Notify JS that we're ready; the argument is the version for the corner tag
     instance->m_host->InteropCall("onPrismaReady", PluginVersionText().c_str());
 
-    // A page loaded again while the panel is open starts hidden: tell it it shows
-    if (instance->m_isPanelVisible) {
+    // A page loaded again while the panel is open starts hidden: tell it it shows. Only when
+    // open, not opening: an open still waiting for the host is announced when the host
+    // confirms, and one refused then is never announced, so the page would get no hide.
+    // (Limit: when the host confirms before this load's DOM ready, that announce was queued
+    // for this page and this one is a second onPanelShowing - a repeated refresh, harmless.)
+    bool open = false;
+    {
+        const std::scoped_lock lock(instance->m_openMutex);
+        open = instance->m_openState == PanelOpen::State::kOpen;
+    }
+    if (open) {
         instance->CallView("onPanelShowing", "");
         instance->NotifySpellResearchStatus();
     }

@@ -50,6 +50,8 @@ public:
     // After a load: whatever focus the host still holds for the panel goes
     virtual void ReleaseFocus() = 0;
     [[nodiscard]] virtual const char* LastRefusal() const { return ""; }
+    // The last Open() was refused because another mod holds the screen (the HUD says so)
+    [[nodiscard]] virtual bool LastRefusalBusy() const { return false; }
 
     // The panel key: true when the host now opens and closes the panel on that key
     // itself (Magelight's BindHotkey), so the plugin's own input sink leaves it alone.
