@@ -301,6 +301,9 @@ namespace
             if (OwnsMode()) {
                 logger::info("UIManager: [magelight] ReleaseUIMode -> {}", static_cast<int>(g_api->ReleaseUIMode(g_mod)));
             }
+            // The panel gave the screen up: its UIModeExited, still on its way, must not close an
+            // open asked for after this (the stale-exit check in OnEvent reads g_own)
+            g_own = false;
             g_api->ShowView(g_view, false);
         }
 
@@ -319,8 +322,11 @@ namespace
             if (!Valid()) return false;
             // Every settings save comes through here: an unchanged binding stays (no unbind gap)
             if (m_ownsKey && dxScancode == m_boundKey && pauseGame == m_boundPause) return true;
-            if (m_boundKey != 0) {
-                g_api->BindHotkey(g_view, m_boundKey, ML::kHotkeyActionUnbind);
+            if (m_ownsKey || m_boundKey != 0) {
+                // Scancode 0: every binding of the view. Magelight.json may have moved the key to
+                // another scancode at bind time (MagelightApi4.cpp BindHotkey), and an unbind of
+                // the asked one would leave that one bound
+                g_api->BindHotkey(g_view, 0, ML::kHotkeyActionUnbind);
                 m_boundKey = 0;
             }
             m_ownsKey = false;

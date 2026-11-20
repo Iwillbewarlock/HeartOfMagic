@@ -345,6 +345,11 @@ void UIManager::ApplyOpenActions(std::uint32_t actions)
         m_hasFocus = false;
     }
     if (actions & PanelOpen::kAnnounce) {
+        {
+            // Which page load this announce reaches (OnHostDomReady: no second one at its DOM ready)
+            const std::scoped_lock lock(m_openMutex);
+            m_announcedAtDomReady = m_domReadyCount;
+        }
         // Notify JS that panel is now visible - triggers refresh of known spells
         CallView("onPanelShowing", "");
         NotifySpellResearchStatus();
@@ -443,17 +448,22 @@ void UIManager::OnHostDomReady()
     // Notify JS that we're ready; the argument is the version for the corner tag
     instance->m_host->InteropCall("onPrismaReady", PluginVersionText().c_str());
 
-    // A page loaded again while the panel is open starts hidden: tell it it shows. Only when
-    // open, not opening: an open still waiting for the host is announced when the host
-    // confirms, and one refused then is never announced, so the page would get no hide.
-    // (Limit: when the host confirms before this load's DOM ready, that announce was queued
-    // for this page and this one is a second onPanelShowing - a repeated refresh, harmless.)
-    bool open = false;
+    // A page loaded while the panel is open starts hidden: tell it it shows - once. Only when
+    // open, not opening (an open still waiting is announced when the host confirms; one
+    // refused is never announced, so the page would get no hide). And not when the open was
+    // announced since the previous DOM ready: Magelight held that call for this page and
+    // delivers it after this DOM ready (Magelight.cpp queues calls made before it).
+    // Limit: a page that reloads while the panel stays open (no host does that to a shown
+    // HoM view: hibernation and the memory guard release hidden views only) would get none.
+    bool announce = false;
     {
         const std::scoped_lock lock(instance->m_openMutex);
-        open = instance->m_openState == PanelOpen::State::kOpen;
+        ++instance->m_domReadyCount;
+        announce = instance->m_openState == PanelOpen::State::kOpen &&
+                   instance->m_announcedAtDomReady + 1 < instance->m_domReadyCount;
+        if (announce) instance->m_announcedAtDomReady = instance->m_domReadyCount;
     }
-    if (open) {
+    if (announce) {
         instance->CallView("onPanelShowing", "");
         instance->NotifySpellResearchStatus();
     }

@@ -301,6 +301,10 @@ private:
     // The open state, under m_openMutex (input, game and host threads drive it)
     std::mutex m_openMutex;
     PanelOpen::State m_openState = PanelOpen::State::kClosed;
+    // Page loads seen (DOM ready) and the count when the last open was announced; under
+    // m_openMutex. An announce made before a load's DOM ready reaches that load
+    std::uint64_t m_domReadyCount = 0;
+    std::uint64_t m_announcedAtDomReady = 0;
     std::atomic<bool> m_isPanelVisible{false};  // open or opening; read by Papyrus off the game thread
     std::atomic<bool> m_hostOwnsKey{false};
     std::atomic<bool> m_pageGetsEscape{false};
