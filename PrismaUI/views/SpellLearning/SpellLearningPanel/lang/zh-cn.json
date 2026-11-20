@@ -678,7 +678,7 @@
     "settings.ui.languageMissing": "无法加载该翻译。",
     "settings.ui.designPreset": "设计",
     "settings.ui.panelHost": "面板框架",
-    "settings.ui.panelHostDesc": "由哪个已安装的界面框架绘制此面板。重启游戏后生效；若所选框架未安装，则使用另一个。",
+    "settings.ui.panelHostDesc": "选择用于显示此面板的已安装界面框架。重启游戏后生效；若所选框架未安装，则改用另一个。",
     "design.skald.desc": "延续天际原版菜单的风格：烟熏黑底、纤细的浅色线条、绳结纹样的边角与字距宽松的大写标题，各学派的颜色也收敛为柔和低调的色调。",
     "details.effect": "效果",
     "details.fullPower": "完整威力：{{value}}",

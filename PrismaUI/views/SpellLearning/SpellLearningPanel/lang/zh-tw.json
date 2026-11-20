@@ -678,7 +678,7 @@
     "settings.ui.languageMissing": "無法載入該翻譯。",
     "settings.ui.designPreset": "設計",
     "settings.ui.panelHost": "面板框架",
-    "settings.ui.panelHostDesc": "由哪個已安裝的介面框架繪製此面板。重新啟動遊戲後生效；若所選框架未安裝，則使用另一個。",
+    "settings.ui.panelHostDesc": "選擇用於顯示此面板的已安裝介面框架。重新啟動遊戲後生效；若所選框架未安裝，則改用另一個。",
     "design.skald.desc": "延續天際原版選單的風格：煙燻黑底、纖細的淺色線條、繩結紋樣的邊角與字距寬鬆的大寫標題，各學派的顏色也收斂為柔和低調的色調。",
     "details.effect": "效果",
     "details.fullPower": "完整威力：{{value}}",

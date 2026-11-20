@@ -657,7 +657,7 @@
     "settings.ui.languageMissing": "그 번역 파일을 불러오지 못했습니다.",
     "settings.ui.designPreset": "디자인",
     "settings.ui.panelHost": "패널 프레임워크",
-    "settings.ui.panelHostDesc": "이 패널을 그릴 UI 프레임워크입니다. 게임을 다시 시작하면 적용되며, 고른 프레임워크가 설치되어 있지 않으면 다른 쪽을 씁니다.",
+    "settings.ui.panelHostDesc": "설치된 UI 프레임워크 중 이 패널을 표시할 쪽을 고릅니다. 게임을 다시 시작하면 적용되며, 선택한 프레임워크가 설치되어 있지 않으면 다른 쪽을 사용합니다.",
     "design.skald.desc": "스카이림 기본 메뉴 그대로: 은은한 먹빛 바탕, 가늘고 옅은 선, 매듭 문양 모서리, 자간을 넓힌 대문자 제목, 차분하게 가라앉힌 학파 색.",
     "details.effect": "효과",
     "details.fullPower": "최대 위력: {{value}}",

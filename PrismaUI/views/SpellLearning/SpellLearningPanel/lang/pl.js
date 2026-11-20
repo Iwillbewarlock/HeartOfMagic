@@ -656,7 +656,7 @@ window._i18nPreload = {
     "settings.ui.languageMissing": "Nie udało się załadować tego tłumaczenia.",
     "settings.ui.designPreset": "Wygląd",
     "settings.ui.panelHost": "Framework panelu",
-    "settings.ui.panelHostDesc": "Który zainstalowany framework UI rysuje ten panel. Zmiana działa po ponownym uruchomieniu gry; jeśli wybrany nie jest zainstalowany, używany jest drugi.",
+    "settings.ui.panelHostDesc": "Zainstalowany framework UI wyświetlający ten panel. Zmiana zacznie obowiązywać po ponownym uruchomieniu gry; jeśli wybrany nie jest zainstalowany, używany jest drugi.",
     "design.skald.desc": "Jak w oryginalnym menu Skyrima: przydymiona czerń, cienkie jasne linie, plecionkowe narożniki i tytuły pisane szeroko rozstawionymi wersalikami, a kolory szkół przygaszone do spokojnych odcieni.",
     "details.effect": "Efekt",
     "details.fullPower": "Pełna moc: {{value}}",

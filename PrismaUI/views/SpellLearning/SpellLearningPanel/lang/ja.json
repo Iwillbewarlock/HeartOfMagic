@@ -678,7 +678,7 @@
     "settings.ui.languageMissing": "その翻訳を読み込めませんでした。",
     "settings.ui.designPreset": "デザイン",
     "settings.ui.panelHost": "パネルのフレームワーク",
-    "settings.ui.panelHostDesc": "このパネルを描画する、インストール済みの UI フレームワーク。ゲームの再起動後に反映される。選んだものが入っていなければ、もう一方を使う。",
+    "settings.ui.panelHostDesc": "このパネルを表示するインストール済みのUIフレームワークを選びます。ゲームの再起動後に反映され、選んだものが未インストールの場合はもう一方が使われます。",
     "design.skald.desc": "スカイリム本来のメニューをそのまま再現。燻したような黒、細く淡い線、組紐模様の四隅、字間を広く取った大文字の見出しに、各系統の色も控えめなトーンに抑えたデザインです。",
     "details.effect": "効果",
     "details.fullPower": "最大威力: {{value}}",

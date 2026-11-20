@@ -678,7 +678,7 @@
     "settings.ui.languageMissing": "Diese Übersetzung konnte nicht geladen werden.",
     "settings.ui.designPreset": "Design",
     "settings.ui.panelHost": "Panel-Framework",
-    "settings.ui.panelHostDesc": "Welches installierte UI-Framework dieses Panel darstellt. Gilt nach einem Neustart des Spiels; ist das gewählte nicht installiert, wird das andere verwendet.",
+    "settings.ui.panelHostDesc": "Legt fest, welches installierte UI-Framework dieses Panel anzeigt. Wird nach einem Neustart des Spiels wirksam; ist das gewählte nicht installiert, wird das andere verwendet.",
     "design.skald.desc": "Ganz wie die Originalmenüs in Skyrim: rauchiges Schwarz, feine helle Linien, Knotenwerk in den Ecken und Titel in weit gesperrten Großbuchstaben, die Farben der Magieschulen zu dezenten Tönen abgemildert.",
     "details.effect": "Effekt",
     "details.fullPower": "Volle Stärke: {{value}}",
