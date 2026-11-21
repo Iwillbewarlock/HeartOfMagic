@@ -450,23 +450,42 @@ void UIManager::OnHostDomReady()
 
     // A page loaded while the panel is open starts hidden: tell it it shows - once. Only when
     // open, not opening (an open still waiting is announced when the host confirms; one
-    // refused is never announced, so the page would get no hide). And not when the open was
-    // announced since the previous DOM ready: Magelight held that call for this page and
-    // delivers it after this DOM ready (Magelight.cpp queues calls made before it).
-    // Limit: a page that reloads while the panel stays open (no host does that to a shown
-    // HoM view: hibernation and the memory guard release hidden views only) would get none.
+    // refused is never announced, so the page would get no hide). On Magelight not when the
+    // open was announced since the previous DOM ready: Magelight held that call for this page
+    // and delivers it after this DOM ready (Magelight.cpp queues calls made before it; the
+    // page runs it before onPrismaReady, and its _panelShownOnce keeps it shown). A page
+    // Magelight loads again while open (a ReloadView, its dev-mode reload, another mod's
+    // RebuildViewAtScale) is told by OnHostReloaded. PrismaUI: whenever open, as before
     bool announce = false;
     {
         const std::scoped_lock lock(instance->m_openMutex);
         ++instance->m_domReadyCount;
-        announce = instance->m_openState == PanelOpen::State::kOpen &&
-                   instance->m_announcedAtDomReady + 1 < instance->m_domReadyCount;
+        const bool heldForThisLoad = instance->m_host->AsyncOpen() &&
+                                     instance->m_announcedAtDomReady + 1 >= instance->m_domReadyCount;
+        announce = instance->m_openState == PanelOpen::State::kOpen && !heldForThisLoad;
         if (announce) instance->m_announcedAtDomReady = instance->m_domReadyCount;
     }
     if (announce) {
         instance->CallView("onPanelShowing", "");
         instance->NotifySpellResearchStatus();
     }
+}
+
+// Magelight's ViewReloaded (after the new page's DOM ready): a page replaced while the panel
+// is open is told it shows. After a hidden page released for memory and opened again this
+// can be a second onPanelShowing - a repeated refresh, never a panel left hidden
+void UIManager::OnHostReloaded()
+{
+    WarnIfOffGameThread("OnHostReloaded");
+    bool open = false;
+    {
+        const std::scoped_lock lock(m_openMutex);
+        open = m_openState == PanelOpen::State::kOpen;
+        if (open) m_announcedAtDomReady = m_domReadyCount;
+    }
+    if (!open) return;
+    CallView("onPanelShowing", "");
+    NotifySpellResearchStatus();
 }
 
 // =============================================================================

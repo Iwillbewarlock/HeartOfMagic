@@ -37,7 +37,7 @@ namespace
 
     // Game thread (events and UIManager's calls)
     bool g_requested = false;   // RequestUIMode returned Ok, no Entered/Refused yet
-    bool g_own = false;         // UIModeEntered for our view, no Exited yet
+    bool g_own = false;         // UIModeEntered for our view, and neither its Exited nor our Close since
     // A close came after the host had already run our entry (CancelUIModeRequest: Denied):
     // its UIModeEntered is on its way and is not an open - it is let go, not announced
     bool g_dropNextEntered = false;
@@ -130,7 +130,9 @@ namespace
                 UIManager::OnHostDomReady();
                 return;
             case ML::Event::ViewReloaded:
-                if (ours) logger::info("UIManager: [magelight] the page was loaded again ({}) - its ready flow ran again", detail);
+                if (!ours) return;
+                logger::info("UIManager: [magelight] the page was loaded again ({}) - its ready flow ran again", detail);
+                ui->OnHostReloaded();
                 return;
             case ML::Event::ViewLoadFailed:
                 if (ours) logger::error("UIManager: [magelight] the panel's page did not load: {}", detail);

@@ -49,6 +49,7 @@ public:
     void OnHostEntered();
     void OnHostExited(const char* why);
     void OnHostRefused(const char* why);
+    void OnHostReloaded();
 
     // The panel key (DirectInput scan code, 0 = none) and whether Risa holds the panel;
     // the host may take the key itself (Magelight). Game thread
