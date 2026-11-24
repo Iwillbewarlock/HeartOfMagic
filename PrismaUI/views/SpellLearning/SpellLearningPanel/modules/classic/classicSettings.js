@@ -62,7 +62,7 @@ var ClassicSettings = {
         this._zoneSource = s;
         var opacity = s.ghostOpacity !== undefined ? s.ghostOpacity : 35;
         var nodeSize = s.nodeRadius !== undefined ? s.nodeRadius : 5;
-        var spread = s.spread !== undefined ? s.spread : 50;
+        var spread = s.spread !== undefined ? s.spread : 0;
         var radialBias = s.radialBias !== undefined ? s.radialBias : 50;
         var centerMask = s.centerMask !== undefined ? s.centerMask : 3;
         var spellMatching = s.spellMatching || 'layered';

@@ -9,7 +9,7 @@
       "nodeRadius": 5,
       "radialBias": 50,
       "spellMatching": "layered",
-      "spread": 50,
+      "spread": 0,
       "tierZones": {
         "Adept": {
           "max": 75,
@@ -31,7 +31,8 @@
           "max": 40,
           "min": 0
         }
-      }
+      },
+      "forwardOnly": true
     },
     "flatSettings": {
       "direction": "horizontal",

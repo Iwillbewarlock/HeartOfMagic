@@ -29,7 +29,11 @@ var TreeGrowthClassic = {
     settings: {
         ghostOpacity: 35,
         nodeRadius: 5,
-        spread: 50,
+        // 0 and forward only since 1.11.0: offline, with the grid of GRID_REFERENCE_SIZE 550, crossing
+        // branches 1285 -> 265 and branches toward the centre 233 -> 0 (lab/tree-settings-survey-2026-11-23.md)
+        spread: 0,
+        forwardOnly: true,     // no branch runs toward the centre (ClassicRadialOrder)
+        avoidCrossing: false,  // slower search and untangle pass; off by default
         radialBias: 50,
         centerMask: 3,
         spellMatching: 'layered',

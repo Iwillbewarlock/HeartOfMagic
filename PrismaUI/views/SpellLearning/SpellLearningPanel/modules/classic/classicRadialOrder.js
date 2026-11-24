@@ -45,7 +45,7 @@ var ClassicRadialOrder = {
     /** How far past its parent's distance pushOutward puts a child (world units) */
     FORWARD_STEP: 1,
     /** Rounds separateOnArcs gives the spells to move apart */
-    ARC_ROUNDS: 40,
+    ARC_ROUNDS: 120,
     /** untangle: how far apart (in tier spacings) two spells may be to change places, and its passes */
     UNTANGLE_REACH: 4,
     UNTANGLE_PASSES: 12,

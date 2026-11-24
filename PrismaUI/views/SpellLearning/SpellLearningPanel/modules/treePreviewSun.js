@@ -20,10 +20,10 @@ var TreePreviewSun = {
     LABEL_HEIGHT: 12,                // css px, for the fit
     LABEL_GAP: 6,                    // css px between an arrow's tip and its school's name
     ARROW_REACH: 18,                 // css px an outward arrow reaches past its root (_drawArrow: 2 + 16)
-    // The square the grid's reach is worked out from, whatever the canvas is: the size
-    // the build at game start has always used (TreePreviewHidden.FALLBACK_SIZE), so
-    // those trees stay as they were and a build with the panel open now matches them
-    GRID_REFERENCE_SIZE: 400,
+    // The square the grid's reach is worked out from, whatever the canvas is. 550: points a
+    // little farther apart than the 400 the build at game start used before 1.11.0 - with
+    // spread 0 the fewest crossing branches of 500/550/600/650 offline (survey)
+    GRID_REFERENCE_SIZE: 550,
 
     settings: {
         ringTier: 3,
