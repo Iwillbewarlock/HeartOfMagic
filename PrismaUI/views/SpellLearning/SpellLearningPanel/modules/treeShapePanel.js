@@ -28,8 +28,10 @@ var TreeShapePanel = {
     SPACING_MAX: 700,
 
     GRID_TYPES: ['naive', 'linear', 'equalArea', 'fibonacci', 'square'],
-    GRID_LABEL_KEYS: { naive: 'preview.sun.naive', linear: 'preview.sun.linear', equalArea: 'preview.sun.equalArea',
-        fibonacci: 'preview.sun.fibonacci', square: 'preview.sun.square' },
+    GRID_LABEL_KEYS: { naive: 'treeShape.gridNaive', linear: 'treeShape.gridLinear', equalArea: 'treeShape.gridEqualArea',
+        fibonacci: 'treeShape.gridFibonacci', square: 'treeShape.gridSquare' },
+
+    GRID_FALLBACK: { naive: 'Rings', linear: 'Even rings', equalArea: 'Even space', fibonacci: 'Spiral', square: 'Squares' },
 
     _bound: false,
 
@@ -50,64 +52,64 @@ var TreeShapePanel = {
         return [
             { key: 'forwardOnly', scope: 'classic', group: 'rules', type: 'pair',
               label: this._t('treeShape.forwardOnly', 'Grow outward only'),
-              desc: this._t('treeShape.forwardOnlyDesc', 'No branch runs back toward the centre.'),
+              desc: this._t('treeShape.forwardOnlyDesc', 'Branches never turn back toward the middle.'),
               options: [[true, this._t('treeShape.on', 'On')], [false, this._t('treeShape.off', 'Off')]] },
             { key: 'avoidCrossing', scope: 'classic', group: 'rules', type: 'pair',
               label: this._t('treeShape.avoidCrossing', 'Avoid crossing branches'),
-              desc: this._t('treeShape.avoidCrossingDesc', 'Fewer branches cross, but every layout takes several times longer.'),
+              desc: this._t('treeShape.avoidCrossingDesc', 'Fewer branches cross, but it is much slower.'),
               options: [[true, this._t('treeShape.on', 'On')], [false, this._t('treeShape.off', 'Off')]] },
 
             { key: 'gridReference', scope: 'sun', group: 'spacing', type: 'slider', sunOnly: true,
               min: this.SPACING_MIN, max: this.SPACING_MAX, step: 25,
-              label: this._t('treeShape.pointSpacing', 'Point spacing'),
-              desc: this._t('treeShape.pointSpacingDesc', 'Higher makes the whole tree bigger.'),
+              label: this._t('treeShape.pointSpacing', 'Tree size'),
+              desc: this._t('treeShape.pointSpacingDesc', 'Higher makes the tree bigger.'),
               text: function (v) { return String(v); } },
             { key: 'tierDensity', scope: 'sun', group: 'spacing', type: 'slider', sunOnly: true,
               min: 0, max: this.RING_MAX - this.RING_MIN, step: 1,
               toSlider: function (v) { return self.RING_MAX - Math.max(self.RING_MIN, Math.min(self.RING_MAX, v)); },
               fromSlider: function (s) { return self.RING_MAX - s; },
               label: this._t('treeShape.ringSpacing', 'Space between spells'),
-              desc: this._t('treeShape.ringSpacingDesc', 'How far a spell sits from its neighbours. Right is wider.'),
+              desc: this._t('treeShape.ringSpacingDesc', 'How far apart spells sit. Right is wider.'),
               text: function (v) { return self._t('treeShape.apart', '{{n}}', { n: Math.round(Math.min(40, 250 / v)) }); } },
 
             { key: 'gridType', scope: 'sun', group: 'layout', type: 'choice', sunOnly: true,
-              label: this._t('preview.sun.gridType', 'Point pattern'),
-              desc: this._t('treeShape.gridTypeDesc', 'The pattern of free spots spells can sit on.'),
-              options: this.GRID_TYPES.map(function (g) { return [g, self._t(self.GRID_LABEL_KEYS[g], g)]; }) },
+              label: this._t('treeShape.gridType', 'Spot pattern'),
+              desc: this._t('treeShape.gridTypeDesc', 'The pattern of spots that spells can sit on.'),
+              options: this.GRID_TYPES.map(function (g) { return [g, self._t(self.GRID_LABEL_KEYS[g], self.GRID_FALLBACK[g])]; }) },
             { key: 'rootsPerSchool', scope: 'sun', group: 'layout', type: 'slider', sunOnly: true, min: 1, max: 5, step: 1,
-              label: this._t('treeShape.startingPoints', 'Starting points per school'),
-              desc: this._t('treeShape.startingPointsDesc', 'The first spell\'s branches are shared out over this many starting points.'),
+              label: this._t('treeShape.startingPoints', 'Starts per school'),
+              desc: this._t('treeShape.startingPointsDesc', 'How many places each school starts growing from.'),
               text: function (v) { return String(v); } },
             { key: 'rootClumping', scope: 'sun', group: 'layout', type: 'slider', sunOnly: true, min: 0, max: 100, step: 5,
-              label: this._t('treeShape.pullTogether', 'Pull starting points together'),
-              desc: this._t('treeShape.pullTogetherDesc', 'Only matters with 2 or more starting points.'),
+              label: this._t('treeShape.pullTogether', 'Pull starts together'),
+              desc: this._t('treeShape.pullTogetherDesc', 'Only used with 2 or more starts.'),
               text: function (v) { return v + '%'; } },
             { key: 'invertGrowth', scope: 'sun', group: 'layout', type: 'pair', sunOnly: true,
-              label: this._t('preview.growthDirection', 'Growth direction'),
-              desc: this._t('treeShape.growthDirectionDesc', 'Inward starts at the edge and grows toward the centre.'),
+              label: this._t('treeShape.growDirection', 'Grow direction'),
+              desc: this._t('treeShape.growthDirectionDesc', 'Inward starts at the edge and grows toward the middle.'),
               options: [[false, this._t('preview.sun.outward', 'Outward')], [true, this._t('preview.sun.inward', 'Inward')]] },
 
             { key: 'treeTypeGrouping', scope: 'global', group: 'grouping', type: 'slider', min: 0, max: 2, step: 0.1, rebuild: true,
-              label: this._t('preview.classic.typeGrouping', 'Keep kinds together'),
-              desc: this._t('treeShape.typeGroupingDesc', 'Higher puts spells of the same kind on the same branch. Build again to see it.'),
+              label: this._t('treeShape.typeGrouping', 'Keep similar spells together'),
+              desc: this._t('treeShape.typeGroupingDesc', 'Higher puts similar spells on the same branch. Build the tree again to see it.'),
               text: function (v) { return Number(v).toFixed(1); } },
             { key: 'spellMatching', scope: 'classic', group: 'grouping', type: 'choice',
-              label: this._t('preview.classic.spellMatching', 'Spell matching'),
-              desc: this._t('treeShape.spellMatchingDesc', 'How spells find a spot near similar spells.'),
-              options: [['simple', this._t('preview.classic.simple', 'Simple')], ['layered', this._t('preview.classic.layered', 'Layered')],
-                        ['smart', this._t('preview.classic.smart', 'Smart')]] },
+              label: this._t('treeShape.spellMatching', 'How spots are picked'),
+              desc: this._t('treeShape.spellMatchingDesc', 'How a spell picks its spot.'),
+              options: [['simple', this._t('treeShape.matchSimple', 'Fast')], ['layered', this._t('treeShape.matchLayered', 'Normal')],
+                        ['smart', this._t('treeShape.matchSmart', 'Careful')]] },
 
             { key: 'treeSeed', scope: 'global', group: 'seed', type: 'number', rebuild: true,
               label: this._t('treeShape.treeNumber', 'Tree number'),
-              desc: this._t('treeShape.treeNumberDesc', 'The same number builds the same tree again. 0 = a new tree each time.') },
+              desc: this._t('treeShape.treeNumberDesc', 'The same number makes the same tree again. 0 makes a new tree every time.') },
 
             { key: 'spread', scope: 'classic', group: 'more', type: 'slider', min: 0, max: 100, step: 5,
-              label: this._t('treeShape.crowding', 'Crowding limit'),
-              desc: this._t('treeShape.crowdingDesc', 'Up to 30 changes nothing; higher packs spells closer and adds crossings.'),
+              label: this._t('treeShape.crowding', 'Crowding'),
+              desc: this._t('treeShape.crowdingDesc', 'Up to 30 changes nothing. Higher packs spells tighter and more branches cross.'),
               text: function (v) { return String(v); } },
             { key: 'gridDensity', scope: 'sun', group: 'more', type: 'slider', sunOnly: true, min: 5, max: 40, step: 5,
-              label: this._t('preview.sun.spokeDensity', 'Spoke density'),
-              desc: this._t('treeShape.spokeDensityDesc', 'Spots per ring for the patterns that use spokes (not Square).'),
+              label: this._t('treeShape.spokeDensity', 'Spots per ring'),
+              desc: this._t('treeShape.spokeDensityDesc', 'How many spots one ring has. Not used by Squares.'),
               text: function (v) { return String(v); } }
         ];
     },
@@ -115,9 +117,9 @@ var TreeShapePanel = {
     /** Columns of groups: the short groups share a column so no column is left mostly empty; one column
      *  on a narrow panel reads them in this order. */
     COLUMNS: [
-        [['rules', 'treeShape.groupRules', 'Branch rules'], ['spacing', 'treeShape.groupSpacing', 'Spacing']],
-        [['layout', 'treeShape.groupLayout', 'Tree layout']],
-        [['grouping', 'treeShape.groupGrouping', 'Grouping'], ['seed', 'treeShape.groupSeed', 'Same tree again']]
+        [['rules', 'treeShape.groupRules', 'Branches'], ['spacing', 'treeShape.groupSpacing', 'Size and space']],
+        [['layout', 'treeShape.groupLayout', 'Spots and starts']],
+        [['grouping', 'treeShape.groupGrouping', 'Similar spells'], ['seed', 'treeShape.groupSeed', 'Same tree again']]
     ],
 
     // ---- Values ----------------------------------------------------------------
@@ -202,8 +204,8 @@ var TreeShapePanel = {
                 inGroup.map(function (r) { return self._rowHTML(r); }).join('') + '</div>';
         };
         return '<div class="tree-preview-header"><div class="tree-preview-title">' + this._t('treeShape.title', 'Tree shape') + '</div></div>' +
-            '<div class="tree-shape-intro">' + this._t('treeShape.intro', 'These settings decide how the tree is laid out. The Tree Growth preview below follows them as you change them.') + '</div>' +
-            '<div class="tree-shape-flat-note" id="ts_flatNote">' + this._t('treeShape.flatNote', 'Flat mode: the point pattern and spacing rows are Sun settings. Flat has its own settings in the Root Base section below.') + '</div>' +
+            '<div class="tree-shape-intro">' + this._t('treeShape.intro', 'Decide what the tree looks like. The picture below changes as you change these.') + '</div>' +
+            '<div class="tree-shape-flat-note" id="ts_flatNote">' + this._t('treeShape.flatNote', 'Flat mode: the size, spot and start rows only work in Sun mode. Flat has its own settings in the Root Base section below.') + '</div>' +
             '<div class="tree-shape-groups">' + this.COLUMNS.map(function (col) {
                 return '<div class="tree-shape-column">' + col.map(groupHTML).join('') + '</div>';
             }).join('') + '</div>' +
@@ -330,23 +332,23 @@ var TreeShapePanel = {
         var fwdOff = flat || !!sun.invertGrowth;
         grey('forwardOnly', fwdOff, flat
             ? this._t('treeShape.forwardOnlyFlat', 'Not used in Flat mode.')
-            : this._t('treeShape.forwardOnlyInward', 'Not used while the growth direction is Inward.'), fwd.desc);
+            : this._t('treeShape.forwardOnlyInward', 'Not used while the tree grows inward.'), fwd.desc);
         var clump = this._rowByKey('rootClumping');
         grey('rootClumping', !(sun.rootsPerSchool >= 2), clump.desc, clump.desc);
         var spokes = this._rowByKey('gridDensity');
         grey('gridDensity', sun.gridType === 'square',
-            this._t('treeShape.spokeDensitySquare', 'Square has no spokes.'), spokes.desc);
+            this._t('treeShape.spokeDensitySquare', 'Squares does not use this.'), spokes.desc);
         // Spell matching: what the chosen mode does
         var matchDesc = document.getElementById('ts_spellMatching_desc'), mode = this._classic().spellMatching;
         if (matchDesc) matchDesc.textContent = mode === 'simple'
-            ? this._t('preview.classic.matchSimpleDesc', 'No theme awareness. Placement by distance, tier, and radial bias only. Fastest.')
+            ? this._t('treeShape.matchSimpleDesc', 'Takes a free spot nearby. Fastest.')
             : mode === 'smart'
-                ? this._t('preview.classic.matchSmartDesc', 'Re-discovers themes in JS, overrides NLP assignments. Strongest clustering but slower.')
-                : this._t('preview.classic.matchLayeredDesc', 'Uses NLP-assigned themes for spatial clustering. Same-theme spells group angularly. Default.');
+                ? this._t('treeShape.matchSmartDesc', 'Looks harder for similar spells and groups them. Slower.')
+                : this._t('treeShape.matchLayeredDesc', 'Puts similar spells on the same side. The default.');
         // A ring spacing from before 1.11.0 above the range: kept, with a warning (the slider shows its left end)
         var ring = this._rowByKey('tierDensity'), ringDesc = document.getElementById('ts_tierDensity_desc');
         if (ringDesc) ringDesc.textContent = sun.tierDensity > self.RING_MAX
-            ? this._t('treeShape.ringTooTight', 'Your saved value ({{v}}) packs spells so tight that branches tangle. Move the slider to fix it.', { v: sun.tierDensity })
+            ? this._t('treeShape.ringTooTight', 'Your saved value ({{v}}) is too tight, so branches tangle. Move the slider to fix it.', { v: sun.tierDensity })
             : ring.desc;
     }
 };
