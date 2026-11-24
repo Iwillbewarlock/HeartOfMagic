@@ -156,25 +156,7 @@ var TreeGrowthClassic = {
 
         // 2. Lazy layout: if we have tree data but no layout yet, try now
         if (this._treeData && (!this._layoutData || !this._layoutData.schools) && !this._settling() && !buildPending) {
-            this._layoutWhole(baseData);
-            if (this._layoutData && this._layoutData.schools) {
-                var totalNodes = 0;
-                var s = this._layoutData.schools;
-                for (var sn in s) {
-                    if (s.hasOwnProperty(sn)) totalNodes += s[sn].nodes ? s[sn].nodes.length : 0;
-                }
-                var lazyPool = 0;
-                if (this._treeData && this._treeData.schools) {
-                    for (var lpn in this._treeData.schools) {
-                        if (this._treeData.schools.hasOwnProperty(lpn)) {
-                            lazyPool += this._treeData.schools[lpn].nodes ? this._treeData.schools[lpn].nodes.length : 0;
-                        }
-                    }
-                }
-                console.log('[ClassicGrowth] Lazy layout: ' + totalNodes + '/' + lazyPool + ' nodes positioned');
-                ClassicSettings.setTreeBuilt(true, totalNodes, lazyPool);
-                this._zoomToFit();
-            }
+            this._lazyLayout(baseData, 'Lazy layout');
         }
 
         if (this._layoutData && this._layoutData.schools) drawLayout = this._layoutData;
@@ -438,16 +420,35 @@ var TreeGrowthClassic = {
         return true;
     },
 
+    /** Lay the whole tree out, show the placed count and fit the view (render's lazy layout, locks). */
+    _lazyLayout: function (baseData, why) {
+        this._layoutWhole(baseData);
+        if (!this._layoutData || !this._layoutData.schools) return;
+        var count = function (schools) {
+            var n = 0;
+            for (var k in schools) if (schools.hasOwnProperty(k)) n += schools[k].nodes ? schools[k].nodes.length : 0;
+            return n;
+        };
+        var placed = count(this._layoutData.schools);
+        var pool = this._treeData && this._treeData.schools ? count(this._treeData.schools) : 0;
+        console.log('[ClassicGrowth] ' + why + ': ' + placed + '/' + pool + ' nodes positioned');
+        ClassicSettings.setTreeBuilt(true, placed, pool);
+        this._zoomToFit();
+    },
+
     /**
      * Return the current layout position map (formId → {x, y}) for preview rendering.
      * Returns null if no tree has been built yet.
      */
     getPositionMap: function (opts) {
         // Locks measure distances on the whole tree: while a setting settles (only the sample is
-        // laid out) lay the whole tree out now rather than fall back to the old positions
-        if (opts && opts.layoutNow && this._treeData && (!this._layoutData || !this._layoutData.schools)) {
+        // laid out) or after the grid changed, lay the whole tree out now (as applyTree does) rather
+        // than measure old positions; not while a build is out to C++ (its draft is about to go)
+        var buildPending = typeof state !== 'undefined' && state._classicGrowthBuildPending;
+        if (opts && opts.layoutNow && this._treeData && !buildPending &&
+            (!this._layoutData || !this._layoutData.schools || this._layoutInputsUsed !== this._layoutInputs())) {
             var baseData = this._freshBaseData();
-            if (baseData) this._layoutWhole(baseData);
+            if (baseData) this._lazyLayout(baseData, 'Layout for locks');
         }
         if (!this._layoutData || !this._layoutData.schools) return null;
         var posMap = {};
@@ -530,6 +531,8 @@ if (typeof ClassicLivePreview !== 'undefined') {
     for (var livePreviewKey in ClassicLivePreview) {
         if (ClassicLivePreview.hasOwnProperty(livePreviewKey)) TreeGrowthClassic[livePreviewKey] = ClassicLivePreview[livePreviewKey];
     }
+} else {
+    console.error('[ClassicGrowth] classicLivePreview.js is not loaded (index.html script tag): the Tree Growth preview cannot draw');
 }
 
 if (typeof TreeGrowth !== 'undefined') {

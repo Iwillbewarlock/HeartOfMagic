@@ -112,6 +112,7 @@ var ClassicLivePreview = {
         this._gridSignature = this._layoutInputsUsed;
         this._lastChange = 0;
         this._sampleLayout = null;
+        this._sampleMadeAt = 0;   // the next change draws its sample at once
         return this._layoutData;
     },
 
@@ -169,6 +170,13 @@ var ClassicLivePreview = {
             if (this._sampleLayout) this._sampleLayout.source = this._treeData;
             this._sampleStale = false;
             this._sampleMadeAt = now;
+        } else if (this._sampleStale && !this._sampleTimer) {
+            // Too soon to redo it and no redraw is due: ask for one when the wait is over
+            var self = this;
+            this._sampleTimer = setTimeout(function () {
+                self._sampleTimer = null;
+                if (typeof TreeGrowth !== 'undefined') TreeGrowth._markDirty();
+            }, Math.max(0, this.SAMPLE_MIN_MS - (now - this._sampleMadeAt)));
         }
         return this._sampleLayout;
     },

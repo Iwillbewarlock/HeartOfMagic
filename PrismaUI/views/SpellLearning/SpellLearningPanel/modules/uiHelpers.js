@@ -525,9 +525,13 @@ window.onPresetsLoaded = function(resultStr) {
             // Then the tree settings the player left (settingsPanel.js treeShapeCurrent): a restart
             // keeps what they set; picking a preset later still replaces them (1.11.0)
             if (window._treeShapeRestored === false) {
-                if (window._treeShapeSaved && typeof applyScannerSettings === 'function') applyScannerSettings(window._treeShapeSaved);
+                if (window._treeShapeSaved && typeof applyScannerSettings === 'function' &&
+                    !(typeof treeShapeFollowsPreset === 'function' && treeShapeFollowsPreset(window._treeShapeFollows, scannerKey))) {
+                    applyScannerSettings(window._treeShapeSaved);
+                }
                 window._treeShapeRestored = true;
                 window._treeShapeSaved = null;
+                window._treeShapeFollows = null;
                 if (typeof autoSaveSettings === 'function') autoSaveSettings();
             }
             // The build at game start builds with this preset (autoBuild.js)

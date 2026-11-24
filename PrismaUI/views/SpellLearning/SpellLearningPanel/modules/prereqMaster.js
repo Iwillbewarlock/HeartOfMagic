@@ -2089,6 +2089,9 @@
 
             ctx.restore();
 
+            // The growth mode's fixed-size labels (the quick preview note), outside the zoom
+            if (!animPlaying && modeModule && typeof modeModule.renderScreen === 'function') modeModule.renderScreen(ctx, w, h);
+
             // Stats overlay
             var lockCount = (_activeTab === 'locks') ? getAllLockEdges().length : 0;
             ctx.fillStyle = 'rgba(184, 168, 120, 0.4)';

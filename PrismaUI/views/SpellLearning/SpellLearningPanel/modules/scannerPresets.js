@@ -77,6 +77,8 @@ function saveScannerPreset(name) {
     };
     scannerPresets[name] = preset;
     _activeScannerPreset = name;
+    // The panel now matches this preset: later changes are compared with it (settingsPanel.js saveTo)
+    window._treeShapePresetCapture = JSON.stringify(preset.settings);
 
     // Save as individual file via C++
     if (window.callCpp) {
@@ -151,6 +153,18 @@ function captureScannerSettings() {
     // The tree number is the player's, not a look a preset carries (TreeBuilderSetting keeps it in the config)
     delete s.treeSeed;
     return s;
+}
+
+/**
+ * Whether saved tree settings marked unchanged (treeShapeFollows, settingsPanel.js) belong to the
+ * preset just applied: then they are that preset's values and are not put back on top of it.
+ * @param {string|null} follows - the preset name saved with them; null when they were changed
+ * @param {string} appliedKey
+ * @returns {boolean}
+ */
+function treeShapeFollowsPreset(follows, appliedKey) {
+    if (!follows || !appliedKey) return false;
+    return String(follows).toLowerCase() === String(appliedKey).toLowerCase();
 }
 
 // =============================================================================
@@ -324,6 +338,8 @@ function deleteScannerPreset(name, deleteBtn) {
 
     if (_activeScannerPreset === name) {
         _activeScannerPreset = '';
+        // No preset to follow any more: the panel's settings are the player's own (kept on restart)
+        window._treeShapePresetCapture = null;
     }
 
     updateScannerPresetsUI();
@@ -370,7 +386,7 @@ function renameScannerPreset(oldName, newName) {
         delete scannerPresets[clash];
         overwrite = true;
         // The replaced preset is gone: not the active one any more (as its delete does)
-        if (_activeScannerPreset === clash) _activeScannerPreset = '';
+        if (_activeScannerPreset === clash) { _activeScannerPreset = ''; window._treeShapePresetCapture = null; }
     }
 
     var preset = scannerPresets[oldName];

@@ -865,14 +865,20 @@ function saveUnifiedConfig() {
     // (a later update to it reaches them). A flag, not a missing key: the C++ save merges into the
     // file (MergeJsonNonNull), so an old snapshot left out of the text would stay on disk
     if (typeof captureScannerSettings === 'function') {
+        // treeShapeFollows: the preset the unchanged settings follow; a restart that finds another
+        // preset (this one deleted or renamed outside the panel) puts the snapshot back instead
         if (window._treeShapeRestored === false) {
             unifiedConfig.treeShapeCurrent = window._treeShapeSaved;
-            unifiedConfig.treeShapeChanged = true;
-        } else {
+            unifiedConfig.treeShapeChanged = window._treeShapeFollows === null || window._treeShapeFollows === undefined;
+            unifiedConfig.treeShapeFollows = unifiedConfig.treeShapeChanged ? '' : window._treeShapeFollows;
+        } else if (window._scannerPresetsApplied) {
+            // (before the presets are applied the panel holds no preset's values yet: the file's are kept)
             var shapeNow = captureScannerSettings();
             unifiedConfig.treeShapeCurrent = shapeNow;
             unifiedConfig.treeShapeChanged = !window._treeShapePresetCapture ||
                 JSON.stringify(shapeNow) !== window._treeShapePresetCapture;
+            unifiedConfig.treeShapeFollows = unifiedConfig.treeShapeChanged ? '' :
+                (typeof _activeScannerPreset !== 'undefined' ? _activeScannerPreset : '');
         }
     }
     if (typeof AutoBuildSetting !== 'undefined') AutoBuildSetting.saveTo(unifiedConfig);
@@ -1094,12 +1100,19 @@ window.onUnifiedConfigLoaded = function(dataStr) {
         if (typeof RenderSettings !== 'undefined') RenderSettings.loadFrom(data);
         if (typeof TreeBuilderSetting !== 'undefined') TreeBuilderSetting.loadFrom(data);
     // Kept until the presets are loaded and the active one applied (uiHelpers.js), then put back on top
-    if (data.treeShapeChanged !== false && data.treeShapeCurrent && typeof data.treeShapeCurrent === 'object') {
+    // Unchanged settings (treeShapeChanged false) follow their preset: put back only when that preset is not the one applied
+    var shapeFollows = data.treeShapeChanged === false ? String(data.treeShapeFollows || '') : null;
+    if (data.treeShapeCurrent && typeof data.treeShapeCurrent === 'object') {
         if (window._scannerPresetsApplied && window._treeShapeRestored !== false) {
             // The presets came first (or this is a second config reply): nothing will restore it later
-            if (window._treeShapeRestored !== true && typeof applyScannerSettings === 'function') applyScannerSettings(data.treeShapeCurrent);
+            if (window._treeShapeRestored !== true && typeof applyScannerSettings === 'function' &&
+                !(typeof treeShapeFollowsPreset === 'function' &&
+                  treeShapeFollowsPreset(shapeFollows, typeof _activeScannerPreset !== 'undefined' ? _activeScannerPreset : ''))) {
+                applyScannerSettings(data.treeShapeCurrent);
+            }
         } else {
             window._treeShapeSaved = data.treeShapeCurrent;
+            window._treeShapeFollows = shapeFollows;
             window._treeShapeRestored = false;
         }
     }

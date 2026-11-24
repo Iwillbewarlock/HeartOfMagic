@@ -288,6 +288,18 @@ Typical render pattern:
     },
 ```
 
+#### `renderScreen(ctx, w, h)` (optional)
+
+Called after `render` once the pan/zoom transform is undone (only the DPR scale stays), by
+`TreeGrowth._render` and the PreReq Master preview: text that keeps its size at any zoom. Classic draws
+its "Quick preview (part of the tree)" note here while the live preview shows the sample (1.11.0).
+
+#### `getPositionMap(opts)` (optional)
+
+`formId -> {x, y}` of the current layout, or `null`. `opts.layoutNow`: lay the whole tree out first when
+only the sample is laid out or the grid changed (PreReq Master's distance checks); never while a build is
+out to C++.
+
 ### Tree Lifecycle Methods
 
 These are called by the shared Build / Apply / Clear buttons in the UI.
@@ -647,6 +659,7 @@ now fail as unknown.
 | `modules/classic/classicBuildRequest.js` | CLASSIC build request to C++ and its failure path |
 | `modules/classic/classicTreeOutput.js` | CLASSIC result + layout → saved tree JSON |
 | `modules/classic/classicZoomFit.js` | CLASSIC layout → Growth canvas zoom and pan (`ClassicZoomFit.fit`) |
+| `modules/classic/classicLivePreview.js` | CLASSIC live preview, mixed into `TreeGrowthClassic`: the sample layout while a setting moves (at most once per 180 ms), the whole layout once it settles, the grid worked out off screen for Build and Apply |
 | `modules/proceduralTreeBuilder.js` | Shared callback routing + error handler |
 | `modules/sunGrid*.js` | SUN grid sub-modules |
 

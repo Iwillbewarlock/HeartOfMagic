@@ -144,3 +144,26 @@ type_grouping 2, 캔버스 400, JS declutter, PRM 없음. 같은 시드 두 번 
 레이아웃 0.4 s → 1.3~2.3 s (node; 게임 안 JS 는 JIT 없어 더 느림, 미측정).
 그림: Desktop/Claude outputs/HoM-tree-2026-11-24 (1_지금, 2_새규칙 = 550 + spread 0 + forwardOnly). 흰 선 = 안쪽 가지.
 남은 흠: pushOutward 가 민 주문들이 한 줄로 늘어서는 곳이 있음(소환 학파 오른쪽 위).
+
+## Goal buttons and slider ranges (2026-11-24, offline, 1427 spells, seeds 42/7/1234 unless noted)
+
+Size measured on the saved tree: r95 = 95th percentile distance from the centre, nnMed = median
+distance to the nearest spell. Defaults otherwise (forward only on, spread 0, ring spacing 5).
+
+| Point spacing | r95 | nnMed | crossings | on a line |
+|---|---|---|---|---|
+| 400 | 1992 | 48.2 | 489 | 138 |
+| 450 | 2174 | 56.4 | 407 | 65 |
+| 500 | 2365 | 65.3 | 325 | 38 |
+| 550 (default) | 2674 | 72.1 | 344 | 22 |
+| 650 | 3192 | 86.0 | 353 | 16 |
+| 750 | 4205 | 98.0 | 647 | 62 |
+
+- Crowding limit (spread): 0 and 30 give the same tree; 60 -> 994 crossings, 100 -> 1291 (seed 42).
+- Ring spacing (tierDensity): 3 = 5 (same tree), 6 and 8 fine, 10 -> 11205 crossings, 12 -> 12776.
+  Not caused by forward only: 10 with forward only off gives 10086; the placing stage itself has 39299.
+- Avoid crossing, `node --jitless`: layout 474 ms -> 3868 ms (C++ and declutter unchanged).
+- Like 1.10 (forward off, spread 50, point spacing 400, type grouping 2) gives a.json's tree again;
+  the only difference is the per-school `forwardOnly: false` field added later. 1285 / 233 / 164.
+- Goal buttons (modules/treeShapeGoals.js): standard 550, compact 500, spread out 650, like 1.10.
+  No goal turns Avoid crossing on.
