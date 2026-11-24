@@ -228,6 +228,8 @@ var TreePreview = {
 
         // Load the mode's settings panel
         this._loadModeSettings(mode);
+        // The Tree shape section hides its Sun-only rows in Flat mode
+        if (typeof TreeShapePanel !== 'undefined') TreeShapePanel.sync();
 
         this._markDirty();
     },

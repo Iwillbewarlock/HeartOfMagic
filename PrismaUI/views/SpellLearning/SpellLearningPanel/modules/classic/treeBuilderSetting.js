@@ -65,16 +65,9 @@ var TreeBuilderSetting = {
         return config;
     },
 
-    /** The controls, for the Classic settings panel. */
+    /** The Tiers by Magicka cost control, for the Classic settings panel (Type grouping is in the Tree shape section). */
     html: function() {
         return '' +
-            '<div class="tree-preview-settings-grid">' +
-                TreePreviewUtils.settingHTML(t('preview.classic.typeGrouping'), 'tgClassicTypeGrouping',
-                    0, this.MAX_TYPE_GROUPING, this.TYPE_GROUPING_STEP, this.typeGrouping().toFixed(1)) +
-            '</div>' +
-            '<div class="tree-preview-hint">' +
-                t('preview.classic.typeGroupingHint') +
-            '</div>' +
             '<div class="tree-preview-option">' +
                 '<label>' +
                     '<input type="checkbox" id="tgClassicTiersByCost"' + (this.tiersByCost() ? ' checked' : '') + '>' +
@@ -97,13 +90,6 @@ var TreeBuilderSetting = {
     /** Wire the controls html() made. */
     bind: function() {
         var self = this;
-        TreePreviewUtils.bindInput('tgClassicTypeGrouping', function(v) {
-            settings.treeTypeGrouping = Number(Number(v).toFixed(1));
-            var field = document.getElementById('tgClassicTypeGrouping');
-            if (field) field.value = self.typeGrouping().toFixed(1);
-            if (typeof autoSaveSettings === 'function') autoSaveSettings();
-            self._needsRebuild();
-        });
         var byCost = document.getElementById('tgClassicTiersByCost');
         if (byCost) {
             byCost.addEventListener('change', function() {
@@ -116,10 +102,10 @@ var TreeBuilderSetting = {
 
     /** Show the saved values on the controls (the config can arrive after the panel is built). */
     syncControls: function() {
-        var field = typeof document !== 'undefined' ? document.getElementById('tgClassicTypeGrouping') : null;
-        if (field) field.value = this.typeGrouping().toFixed(1);
         var byCost = typeof document !== 'undefined' ? document.getElementById('tgClassicTiersByCost') : null;
         if (byCost) byCost.checked = this.tiersByCost();
+        // Type grouping and the tree number are rows of the Tree shape section (treeShapePanel.js)
+        if (typeof TreeShapePanel !== 'undefined') TreeShapePanel.sync();
     },
 
     /** opts.keepSeed: a preset or the saved tree shape (scannerPresets.js) - the tree number stays the

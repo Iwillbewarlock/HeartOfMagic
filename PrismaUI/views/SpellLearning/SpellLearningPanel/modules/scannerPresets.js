@@ -218,18 +218,11 @@ function applyScannerSettings(s) {
         _updateDragInputs({
             'tpSunRingTier': TreePreviewSun.settings.ringTier,
             'tpSunNodeSize': TreePreviewSun.settings.nodeSize,
-            'tpSunRoots': TreePreviewSun.settings.rootsPerSchool,
-            'tpSunGrid': TreePreviewSun.settings.gridDensity,
-            'tpSunTiers': TreePreviewSun.settings.tierDensity,
-            'tpSunClump': TreePreviewSun.settings.rootClumping,
             'tpSunRand': TreePreviewSun.settings.rootRandomness
         });
-        // Update grid type toggle buttons
-        _updateToggleButtons('tpSunGrid', TreePreviewSun.settings.gridType);
         // Update section split buttons
         _updatePairButtons('tpSunSplitEqual', 'tpSunSplitProp', !TreePreviewSun.settings.proportional);
-        // Update growth direction buttons
-        _updatePairButtons('tpSunGrowOut', 'tpSunGrowInvert', !TreePreviewSun.settings.invertGrowth);
+        // Point pattern, growth direction, starting points, spokes, rings, clumping: Tree shape section (below)
     }
 
     // --- Root Base — Flat mode ---
@@ -264,12 +257,9 @@ function applyScannerSettings(s) {
         _updateDragInputs({
             'tgClassicOpacity': TreeGrowthClassic.settings.ghostOpacity,
             'tgClassicNodeSize': TreeGrowthClassic.settings.nodeRadius,
-            'tgClassicSpread': TreeGrowthClassic.settings.spread,
             'tgClassicRadialBias': TreeGrowthClassic.settings.radialBias,
             'tgClassicCenterMask': TreeGrowthClassic.settings.centerMask
         });
-        // Spell matching toggle needs special handling
-        _updateClassicMatchButtons(TreeGrowthClassic.settings.spellMatching);
         // The tier zone chart reads the same settings (classicSettings.js): show the preset's zones
         if (typeof ClassicSettings !== 'undefined' && ClassicSettings.refreshTierChart) ClassicSettings.refreshTierChart();
     }
@@ -290,6 +280,9 @@ function applyScannerSettings(s) {
     if (typeof PreReqMaster !== 'undefined' && s.prmSettings) {
         _applyPrmSettings(s.prmSettings, s.prmEnabled);
     }
+
+    // --- The Tree shape section shows what is set now (treeShapePanel.js) ---
+    if (typeof TreeShapePanel !== 'undefined') TreeShapePanel.sync();
 
     // --- Mark all canvases dirty ---
     if (typeof TreePreview !== 'undefined' && TreePreview._markDirty) {
@@ -621,23 +614,6 @@ function _updateDragInputs(idValueMap) {
     }
 }
 
-/**
- * Update grid type toggle buttons (e.g. Naive/Linear/EqualArea/Fibonacci/Square).
- * Looks for buttons with data-grid attribute inside the parent matching the prefix.
- */
-function _updateToggleButtons(prefix, activeValue) {
-    var buttons = document.querySelectorAll('[data-grid]');
-    for (var i = 0; i < buttons.length; i++) {
-        var btn = buttons[i];
-        if (btn.id && btn.id.indexOf('tpSunGrid') === 0) {
-            if (btn.getAttribute('data-grid') === activeValue) {
-                btn.classList.add('active');
-            } else {
-                btn.classList.remove('active');
-            }
-        }
-    }
-}
 
 /**
  * Update a pair of toggle buttons (one active, one off).
@@ -755,23 +731,5 @@ function _applyPrmSettings(prmSettings, prmEnabled) {
     }
 }
 
-/**
- * Update Classic Growth spell matching 3-way toggle buttons.
- */
-function _updateClassicMatchButtons(mode) {
-    var modes = ['Simple', 'Layered', 'Smart'];
-    for (var i = 0; i < modes.length; i++) {
-        var btn = document.getElementById('tgClassicMatch' + modes[i]);
-        if (btn) {
-            if (modes[i].toLowerCase() === mode) {
-                btn.style.background = 'rgba(184,168,120,0.25)';
-                btn.style.color = 'rgba(184,168,120,0.9)';
-            } else {
-                btn.style.background = 'transparent';
-                btn.style.color = 'rgba(184,168,120,0.4)';
-            }
-        }
-    }
-}
 
 console.log('[ScannerPresets] Loaded');

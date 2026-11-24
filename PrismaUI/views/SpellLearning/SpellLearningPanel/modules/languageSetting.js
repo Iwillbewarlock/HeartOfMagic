@@ -56,6 +56,7 @@ var LANGUAGE_REFRESH_STEPS = [
     ['scan school list', function() {
         if (typeof updatePrimedCount === 'function' && typeof state !== 'undefined' && state.lastSpellData) updatePrimedCount();
     }],
+    ['tree shape section', function() { if (typeof TreeShapePanel !== 'undefined') TreeShapePanel.render(); }],
     ['tree previews', function() {
         // Their school names are drawn on the canvas (TreePreviewSun, TreePreviewFlat)
         if (typeof PreReqMaster !== 'undefined' && PreReqMaster.renderPreview) PreReqMaster.renderPreview();

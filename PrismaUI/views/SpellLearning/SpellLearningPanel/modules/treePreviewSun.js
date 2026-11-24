@@ -77,23 +77,8 @@ var TreePreviewSun = {
         return '' +
             '<div class="tree-preview-settings-title">' + t('preview.sun.title') + '</div>' +
 
-            // --- Toggles at top ---
-            '<div class="tree-preview-setting">' +
-                '<label class="tree-preview-label">' + t('preview.sun.gridType') + '</label>' +
-                '<div class="tree-preview-toggle-row tree-preview-toggle-wrap">' +
-                    '<button class="tree-preview-toggle-btn' + (s.gridType === 'naive' ? ' active' : '') + '" ' +
-                        'id="tpSunGridNaive" data-grid="naive">' + t('preview.sun.naive') + '</button>' +
-                    '<button class="tree-preview-toggle-btn' + (s.gridType === 'linear' ? ' active' : '') + '" ' +
-                        'id="tpSunGridLinear" data-grid="linear">' + t('preview.sun.linear') + '</button>' +
-                    '<button class="tree-preview-toggle-btn' + (s.gridType === 'equalArea' ? ' active' : '') + '" ' +
-                        'id="tpSunGridEqArea" data-grid="equalArea">' + t('preview.sun.equalArea') + '</button>' +
-                    '<button class="tree-preview-toggle-btn' + (s.gridType === 'fibonacci' ? ' active' : '') + '" ' +
-                        'id="tpSunGridFib" data-grid="fibonacci">' + t('preview.sun.fibonacci') + '</button>' +
-                    '<button class="tree-preview-toggle-btn' + (s.gridType === 'square' ? ' active' : '') + '" ' +
-                        'id="tpSunGridSquare" data-grid="square">' + t('preview.sun.square') + '</button>' +
-                '</div>' +
-            '</div>' +
-
+            // Point pattern, growth direction, starting points, spokes, ring spacing and clumping
+            // are rows of the Tree shape section (treeShapePanel.js, 1.11.0)
             '<div class="tree-preview-setting">' +
                 '<label class="tree-preview-label">' + t('preview.sectionSplit') + '</label>' +
                 '<div class="tree-preview-toggle-row">' +
@@ -104,24 +89,10 @@ var TreePreviewSun = {
                 '</div>' +
             '</div>' +
 
-            '<div class="tree-preview-setting">' +
-                '<label class="tree-preview-label">' + t('preview.growthDirection') + '</label>' +
-                '<div class="tree-preview-toggle-row tree-preview-toggle-wrap">' +
-                    '<button class="tree-preview-toggle-btn' + (!s.invertGrowth ? ' active' : '') + '" ' +
-                        'id="tpSunGrowNormal">' + t('preview.sun.outward') + '</button>' +
-                    '<button class="tree-preview-toggle-btn' + (s.invertGrowth ? ' active' : '') + '" ' +
-                        'id="tpSunGrowInvert">' + t('preview.sun.inward') + '</button>' +
-                '</div>' +
-            '</div>' +
-
             // --- Numeric inputs in responsive grid ---
             '<div class="tree-preview-settings-grid">' +
                 H(t('preview.sun.ringTier'), 'tpSunRingTier', 1, 9999, 1, s.ringTier) +
                 H(t('preview.nodeSize'), 'tpSunNodeSize', 1, 9999, 1, s.nodeSize) +
-                H(t('preview.rootsPerSchool'), 'tpSunRoots', 1, 9999, 1, s.rootsPerSchool) +
-                H(t('preview.sun.spokeDensity'), 'tpSunGrid', 5, 9999, 5, s.gridDensity) +
-                H(t('preview.sun.tierDensity'), 'tpSunTiers', 5, 9999, 5, s.tierDensity) +
-                H(t('preview.clumping'), 'tpSunClump', 0, 100, 1, s.rootClumping, '%') +
                 H(t('preview.randomness'), 'tpSunRand', 0, 100, 1, s.rootRandomness, '%') +
             '</div>';
     },
@@ -136,43 +107,7 @@ var TreePreviewSun = {
 
         B('tpSunRingTier', function(v) { self.settings.ringTier = v; dirty(); });
         B('tpSunNodeSize', function(v) { self.settings.nodeSize = v; dirty(); });
-        B('tpSunRoots', function(v) { self.settings.rootsPerSchool = v; dirty(); });
-        B('tpSunGrid', function(v) { self.settings.gridDensity = v; dirty(); });
-        B('tpSunTiers', function(v) { self.settings.tierDensity = v; dirty(); });
-        B('tpSunClump', function(v) { self.settings.rootClumping = v; dirty(); });
         B('tpSunRand', function(v) { self.settings.rootRandomness = v; dirty(); });
-
-        // Growth direction toggle
-        var growBtnIds = ['tpSunGrowNormal', 'tpSunGrowInvert'];
-        growBtnIds.forEach(function(btnId) {
-            var btn = document.getElementById(btnId);
-            if (!btn) return;
-            btn.addEventListener('click', function() {
-                self.settings.invertGrowth = (btnId === 'tpSunGrowInvert');
-                growBtnIds.forEach(function(id) {
-                    var b = document.getElementById(id);
-                    if (b) b.classList.remove('active');
-                });
-                this.classList.add('active');
-                if (typeof TreePreview !== 'undefined') TreePreview._markDirty();
-            });
-        });
-
-        // Grid type toggle
-        var gridBtnIds = ['tpSunGridNaive', 'tpSunGridLinear', 'tpSunGridEqArea', 'tpSunGridFib', 'tpSunGridSquare'];
-        gridBtnIds.forEach(function(btnId) {
-            var btn = document.getElementById(btnId);
-            if (!btn) return;
-            btn.addEventListener('click', function() {
-                self.settings.gridType = this.getAttribute('data-grid');
-                gridBtnIds.forEach(function(id) {
-                    var b = document.getElementById(id);
-                    if (b) b.classList.remove('active');
-                });
-                this.classList.add('active');
-                if (typeof TreePreview !== 'undefined') TreePreview._markDirty();
-            });
-        });
 
         // Section split toggle
         var btnEqual = document.getElementById('tpSunSplitEqual');

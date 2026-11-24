@@ -470,6 +470,9 @@ function initializeSettings() {
     // Scanner Presets
     try { if (typeof initializeScannerPresets === 'function') initializeScannerPresets(); } catch(e) { console.error('[SpellLearning] Scanner presets init error:', e); }
 
+    // Tree shape section at the top of the Scan page's Complex mode (modules/treeShapePanel.js)
+    try { if (typeof TreeShapePanel !== 'undefined') TreeShapePanel.render(); } catch(e) { console.error('[SpellLearning] Tree shape section init error:', e); }
+
     // Hotkey (Change / Reset / None) and the magic menu switches (modules/panelOpenSetting.js)
     if (typeof PanelOpenSetting !== 'undefined') PanelOpenSetting.init();
     

@@ -62,41 +62,21 @@ var ClassicSettings = {
         this._zoneSource = s;
         var opacity = s.ghostOpacity !== undefined ? s.ghostOpacity : 35;
         var nodeSize = s.nodeRadius !== undefined ? s.nodeRadius : 5;
-        var spread = s.spread !== undefined ? s.spread : 0;
         var radialBias = s.radialBias !== undefined ? s.radialBias : 50;
         var centerMask = s.centerMask !== undefined ? s.centerMask : 3;
-        var spellMatching = s.spellMatching || 'layered';
         var dynamicExpansion = s.dynamicGridExpansion !== false;
         var H = TreePreviewUtils.settingHTML;
-
-        // Toggle button styles
-        var btnBase = 'display:inline-block; padding:3px 10px; font-size:0.8em; cursor:pointer; border:1px solid rgba(184,168,120,0.3); transition:background 0.15s;';
-        var btnAct = 'background:rgba(184,168,120,0.25); color:rgba(184,168,120,0.9);';
-        var btnOff = 'background:transparent; color:rgba(184,168,120,0.4);';
 
         return '' +
             '<div class="tree-preview-settings-title">' + t('preview.classic.title') + '</div>' +
 
-            // --- Spell Matching toggle (3-way) ---
-            '<div style="display:flex; align-items:center; gap:8px; margin-bottom:2px; padding:0 4px;">' +
-                '<span style="font-size:0.8em; color:rgba(184,168,120,0.6); white-space:nowrap;">' + t('preview.classic.spellMatching') + '</span>' +
-                '<div style="display:flex;">' +
-                    '<div id="tgClassicMatchSimple" style="' + btnBase + ' border-radius:3px 0 0 3px; ' + (spellMatching === 'simple' ? btnAct : btnOff) + '">' + t('preview.classic.simple') + '</div>' +
-                    '<div id="tgClassicMatchLayered" style="' + btnBase + ' border-left:none; ' + (spellMatching === 'layered' ? btnAct : btnOff) + '">' + t('preview.classic.layered') + '</div>' +
-                    '<div id="tgClassicMatchSmart" style="' + btnBase + ' border-radius:0 3px 3px 0; border-left:none; ' + (spellMatching === 'smart' ? btnAct : btnOff) + '">' + t('preview.classic.smart') + '</div>' +
-                '</div>' +
-            '</div>' +
-            '<div id="tgClassicMatchDesc" style="font-size:0.75em; color:rgba(184,168,120,0.35); padding:0 4px 4px; min-height:22px;">' +
-                (spellMatching === 'simple' ? tOr('preview.classic.matchSimpleDesc', null, 'No theme awareness. Placement by distance, tier, and radial bias only. Fastest.') :
-                 spellMatching === 'smart' ? tOr('preview.classic.matchSmartDesc', null, 'Re-discovers themes in JS, overrides NLP assignments. Strongest clustering but slower.') :
-                 tOr('preview.classic.matchLayeredDesc', null, 'Uses NLP-assigned themes for spatial clustering. Same-theme spells group angularly. Default.')) +
-            '</div>' +
+            // Spell matching and the crowding limit (spread) are rows of the Tree shape section
+            // (treeShapePanel.js, 1.11.0)
 
             // --- Slider grid ---
             '<div class="tree-preview-settings-grid">' +
                 H(t('preview.ghostOpacity'), 'tgClassicOpacity', 0, 100, 5, opacity, '%') +
                 H(t('preview.nodeSize'), 'tgClassicNodeSize', 1, 20, 1, nodeSize) +
-                H(t('preview.classic.spread'), 'tgClassicSpread', 0, 100, 5, spread) +
                 H(t('preview.classic.radialBias'), 'tgClassicRadialBias', 0, 100, 5, radialBias) +
                 H(t('preview.classic.globeMask'), 'tgClassicCenterMask', 0, 10, 1, centerMask, ' ' + tOr('preview.classic.tiersUnit', null, 'tiers')) +
             '</div>' +
@@ -193,10 +173,6 @@ var ClassicSettings = {
             onChanged('nodeRadius', v);
         });
 
-        TreePreviewUtils.bindInput('tgClassicSpread', function (v) {
-            onChanged('spread', v);
-        });
-
         TreePreviewUtils.bindInput('tgClassicRadialBias', function (v) {
             onChanged('radialBias', v);
         });
@@ -204,47 +180,6 @@ var ClassicSettings = {
         TreePreviewUtils.bindInput('tgClassicCenterMask', function (v) {
             onChanged('centerMask', v);
         });
-
-        // Spell Matching 3-way toggle
-        var matchBtns = {
-            simple: document.getElementById('tgClassicMatchSimple'),
-            layered: document.getElementById('tgClassicMatchLayered'),
-            smart: document.getElementById('tgClassicMatchSmart')
-        };
-        var actBg = 'background:rgba(184,168,120,0.25)';
-        var actCol = 'color:rgba(184,168,120,0.9)';
-        var offBg = 'background:transparent';
-        var offCol = 'color:rgba(184,168,120,0.4)';
-        var setMatchActive = function (mode) {
-            for (var mk in matchBtns) {
-                if (!matchBtns.hasOwnProperty(mk) || !matchBtns[mk]) continue;
-                var isAct = (mk === mode);
-                matchBtns[mk].style.cssText = matchBtns[mk].style.cssText
-                    .replace(/background:[^;]+/, isAct ? actBg : offBg)
-                    .replace(/color:[^;]+/, isAct ? actCol : offCol);
-            }
-        };
-        var matchDescs = {
-            simple: tOr('preview.classic.matchSimpleDesc', null, 'No theme awareness. Placement by distance, tier, and radial bias only. Fastest.'),
-            layered: tOr('preview.classic.matchLayeredDesc', null, 'Uses NLP-assigned themes for spatial clustering. Same-theme spells group angularly. Default.'),
-            smart: tOr('preview.classic.matchSmartDesc', null, 'Re-discovers themes in JS, overrides NLP assignments. Strongest clustering but slower.')
-        };
-        var descEl = document.getElementById('tgClassicMatchDesc');
-        var modes = ['simple', 'layered', 'smart'];
-        for (var mi = 0; mi < modes.length; mi++) {
-            (function (mode) {
-                if (matchBtns[mode]) {
-                    matchBtns[mode].addEventListener('click', function () {
-                        setMatchActive(mode);
-                        if (descEl) descEl.textContent = matchDescs[mode];
-                        onChanged('spellMatching', mode);
-                    });
-                    matchBtns[mode].addEventListener('mouseenter', function () {
-                        if (descEl) descEl.textContent = matchDescs[mode];
-                    });
-                }
-            })(modes[mi]);
-        }
 
         // Dynamic Grid Expansion toggle
         var dynExpandCheck = document.getElementById('tgClassicDynExpand');
