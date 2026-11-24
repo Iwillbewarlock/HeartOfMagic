@@ -1,0 +1,87 @@
+# 나무 생성 설정 조사 (2026-11-23, Sonnet explorer, 코드 읽기만·미실행)
+
+계기: 넥서스 Posts marcerx1x2 (11-22, 11-23) "설정이 뭘 하는지 모르겠다, 바깥으로만 자라게, 가지 안 겹치게, 문서 있나".
+사용자 방향: 간편 말고 "정식(정밀)" 조정이 필요. 지금 설정은 원본 HoM 것이라 지금 스캔 규칙과 안 맞음.
+
+경로: 패널 M = PrismaUI/views/SpellLearning/SpellLearningPanel/modules, C++ C = plugins/spelllearning/src/treebuilder
+
+## 큰 구조
+- C++ 빌더로 가는 값: Type Grouping, Tiers by Magicka cost, 고른 루트 주문 1개(인덱스 0만), grid_hint 뿐.
+- 나머지 배치 값은 전부 JS 레이아웃(M/classic/classicLayout.js).
+- 저장되는 선(prerequisites)은 C++ 결과가 아니라 JS 레이아웃이 정한 부모(classicTreeOutput.js:61-69, 141-143)
+  → Spell Matching, Tier Zones, Spread, Dynamic Grid Expansion 은 위치뿐 아니라 연결도 바꿀 수 있음.
+  docs TREE_BUILDING_SYSTEM.md:863 "구조는 안 바꾼다"는 코드와 다름.
+- 선 겹침(교차)을 막는 로직 없음. 저장 직전 LayoutLineClear 가 감점만(얕은 교차 15도 미만, 가파른 교차는 비용 0).
+- 간편/정밀 구분은 Scan 페이지 Easy/Complex 토글뿐(easyMode.js). Easy 에서 Build 하면 프리셋을 다시 적용해 Complex 값 덮어씀.
+
+## 설정별 실제 효과
+| 설정 | 실제 | 근거 | 문제 |
+|---|---|---|---|
+| Grid Type | 주문이 앉을 점 배치 | treePreviewSun.js:464-668 | 코드 기본 naive, DEFAULT 프리셋 fibonacci |
+| Section Split | 학파 호를 균등/주문 수 비례 | :217-238 | 비례 계산이 필터 적용 전 개수 |
+| Growth Direction | 루트 방향 반대로 | :349, classicLayout.js:159-173 | Inward 는 기본값에서 제대로 될지 의심(방사 가산점이 늘 바깥) |
+| Ring Tier | 루트 고리 반경 | :209 | |
+| Node Size (Sun/Flat) | 미리보기 점 크기만 | :355-371 | 그리기 전용 |
+| Roots / School | 루트 점 N개, 첫 자식들을 N그룹으로 | classicLayout.js:1255-1298 | C++ 루트는 1개, 자식 상한 3 → N 크면 빈 그룹. 진짜 루트는 Phase 4 강제 배치 |
+| Spoke Density | 격자별로 뜻 다름(naive 고리당 점=값x3) | :489-618 | Square 격자에서 무효 |
+| Tier Density | tierSpacing=min(40,250/값) | :208 | 5~6 동일. "단계 수" 아님 |
+| Clumping | 루트 N개를 호 가운데로 | :334-343 | 100%면 겹침(_snapToNearest 점유 안 봄) |
+| Randomness | 고정 의사난수로 루트 흔듦 | :339-342 | |
+| Line Length (Flat) | 5학파 전체 폭 | treePreviewFlat.js:174-175 | 학파당이 아님 |
+| Spell Matching | simple=테마 점수 끔, layered, smart(테마 재계산) | classicLayout.js:69-71, 310-332 | simple 도 sanitize 가 테마 씀 |
+| Ghost Opacity / Node Size(Classic) | 미리보기만 | classicMain.js:171-184 | 그리기 전용 |
+| Spread | 주변 점유 이웃 상한 = max(1, round(8-0.07x값)) | classicLayout.js:61, 1139-1144 | 이름이 "간격"으로 읽힘. 저장 때 고정 1.35배 확대는 별개 |
+| Radial Bias | 부모보다 멀면 +값x0.03, 가까우면 - | :66, 1152-1156 | 설명 없음 |
+| Globe Mask | 중심에서 값xtierSpacing 안엔 자식 못 놓음 | :91, 1117-1125 | Phase 4 강제 배치는 검사 없음 |
+| Type Grouping | 같은 원소/종류 가산, 다른 원소 감점 | C/TreeBuilderTypeGrouping.cpp:111-137 | 힌트 "0 = 1.2.0" 은 플레이어에게 무의미 |
+| Tiers by Magicka cost | 비용 순위 5등분 | C/TreeBuilderClassic.cpp:43-70 | OK |
+| Dynamic Grid Expansion | Phase 4 에서 자리 모자랄 때만 | classicLayout.js:876 | 조기 확장은 늘 실행(:284-289), 툴팁 영어 고정 |
+| Tier Placement Zones | 티어별 반경 % 구간 점수 | :185-233, 1163-1191 | % 뜻 안 보임, 끄는 스위치 없음 |
+
+## 죽은 값·숨은 값
+- density 0.6, symmetry 0.3: C++ 가 읽고 출력에만 적음. shape 'organic': C++ 가 읽지도 않음.
+- Select Root #2 이상: C++ 로 안 감.
+- max_children_per_node 3(C++), JS 는 5 로 다시 정리. seed 는 시간 기반 → 빌드마다 결과 다름.
+- grid_hint: Flat 은 늘 자식 4, Sun 은 3 (계산상).
+
+## 저장 위험
+- Sun/Flat/Classic/Core/PRM 값은 scanner preset 파일에만 저장. config.json 엔 treeTypeGrouping, treeTiersByCost,
+  selectedRoots, activeScannerPreset 만. 프리셋에 두 키가 없으면(DEFAULT.json) 시작 때 Type Grouping 1.0, cost off 로 돌아감.
+- 빌드 뒤 Sun/Flat 격자를 바꾸면 레이아웃 무효화 안 됨.
+- Core H/V Offset ≠ 0 이면 반경 기준 두 개가 섞임(classicLayout.js:1090 vs 1118-1120).
+
+## 미확인
+실행·게임 검증 없음. 사용자 PC 프리셋 실제 내용, Roots/School 실제 상한, Inward/Flat 결과, classicRadialOrder·prereqMaster 내부.
+
+## 2차 조사 (2026-11-24, Sonnet explorer, 코드 읽기) - 남았던 부분
+- 저장까지 순서: C++ 빌드 → classicLayout(배치, 부모 변경 :459/:743/:932, _sanitizeTree 가 C++ 나무 객체의 children 을
+  직접 고침) → ClassicRadialOrder 자리 맞바꿈(:218) → PRM 잠금 → ClassicTreeOutput.build(놓인 주문만 저장, :139)
+  → SchoolBridges → LayoutDeclutter(원점 기준 x1.35, 선 위 주문 이동 최대 약 192, 밀어내기 60라운드) → 저장.
+  최종 좌표 = declutter 결과. 부모·선은 declutter 가 안 바꿈. declutter 는 JS 와 C++ 쌍둥이(tools/declutter-test 로 대조).
+- ClassicRadialOrder: 같은 학파 두 주문의 x,y,gridIdx 만 맞바꿈, 부모-자식끼리도 바꿈, 반경은 (0,0) 기준.
+  가드는 후보 거름 안(:204 뒤 continue)에. 교차 판정은 layoutLineGrid.js:41-47 _cross 재사용 가능.
+- PRM Math.random: :62(셔플), :833, :993, :1243 (57 은 주석). 모듈 위에 _random 하나 두고 진입점(:1107, :1140~, UI)에서 시드.
+  PRM 은 레이아웃 부모가 아니라 C++ 원본 나무를 읽음(막힘 검사가 저장되는 그래프와 다를 수 있음).
+- C++ seed: config "seed"(TreeBuilderCore.cpp:90), 0 = 시간 기반. JS 는 seed 를 안 보냄 → treeBuilderSetting.js applyTo 한 곳에서 주입.
+  RNG: 루트 고르기, 부모 점수 ±2 흔들기, 티어별 shuffle. unordered_map 순회가 섞여 있어 재현은 "같은 바이너리·같은 입력 순서·같은 시드"로 한정.
+  JS 레이아웃은 이미 결정적(학파 이름 해시, :192 :214).
+- shape/density/symmetry: 요청에서 빼도 안전(C++ 가 기본값을 그대로 적음). docs/MODULE_CONTRACTS.md:659 정정 필요.
+- Roots/School: 화면 상한 9999, 실제로 뜻이 있는 건 루트의 자식 수(2~4, 최대 5). N>1 이면 진짜 루트가 Phase 4 로 가서
+  아무 주문의 "자식"으로 그려짐, 그룹 첫 주문들은 isRoot 없이 선행 없는 시작점. Phase 4 는 방향·반경 검사 없음,
+  없는 부모 참조가 남을 수 있음(:871-873). :876 격자 확장은 닿지 않음.
+- Tier Zones 0-100 ≠ 끄기: 2패스, MAX_HOPS 12/8, 자식 정렬, 반경 50% 선호 가산이 남음. 끄려면 tierZones=null.
+- 오프라인 도구: node run-tests.js(ClassicLayout 을 부르는 시험은 없음), build\tools\Release\treebuilder-test.exe
+  -i spells.json -o tree.json -t classic -s 42, declutter-test.exe -i tree.json -o out.json. 입력 후보:
+  lab\librarian-judge\dumps\takealook-2026-09-30.json(3155 주문, 추적 안 됨), test-data\*_spells.json(필드 적음).
+- 미확인: LayoutLineClear.cpp 본문, layoutLineGrid.js 본문, TreeGraft 가 위치를 쓰는지.
+
+## 기준 숫자 (2026-11-24, tools/tree-metrics/tree-metrics.js, 사용자 PC 의 지금 spell_tree.json, seed 237122, type_grouping 2)
+| 학파 | 주문 | 가지 | 겹침 | 안쪽 가지 |
+|---|---|---|---|---|
+| Alteration | 137 | 136 | 183 | 24 |
+| Conjuration | 617 | 616 | 683 | 104 |
+| Destruction | 351 | 350 | 441 | 48 |
+| Illusion | 117 | 116 | 90 | 15 |
+| Restoration | 225 | 224 | 222 | 42 |
+| 합계 | 1447 | 1442 | 1619 | 233 |
+없는 참조 0, 중복 0, 주문당 최대 자식 5.
