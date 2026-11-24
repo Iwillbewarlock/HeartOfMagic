@@ -451,8 +451,9 @@ var TreeGrowthClassic = {
             // "Forward only": the declutter moves spells without regard to their lines'
             // direction, so the rule is put back on the final coordinates
             // (both steps leave flat and unturned layouts as they are)
-            if (TreeGrowthClassic.settings.forwardOnly !== false && typeof ClassicRadialOrder !== 'undefined') {
-                var fwdOptions = { heartClearance: LayoutDeclutter.HEART_CLEARANCE };
+            // Per school: ClassicLayout set output.schools[name].forwardOnly (off for inward growth)
+            if (typeof ClassicRadialOrder !== 'undefined') {
+                var fwdOptions = { heartClearance: LayoutDeclutter.HEART_CLEARANCE, lineClear: LayoutDeclutter.LINE_CLEAR };
                 var pushed = ClassicRadialOrder.pushOutward(output, fwdOptions);
                 var touching = pushed.moved ? ClassicRadialOrder.separateOnArcs(output, 2 * LayoutDeclutter.TOUCH_RADIUS, fwdOptions) : 0;
                 console.log('[ClassicGrowth] Forward only: ' + pushed.moved + ' spells moved outward, ' +

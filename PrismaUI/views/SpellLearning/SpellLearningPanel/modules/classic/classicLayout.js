@@ -42,6 +42,7 @@ var ClassicLayout = {
     _placedById: {},
     _placedAt: {},
     _waitingFor: {},
+    _forwardOnly: false,
 
     /** Minimum spacing between grid points added by _densifyGrid. */
     _densifyMinSpacing: function (tierSpacing) {
@@ -62,7 +63,7 @@ var ClassicLayout = {
         this._treeLevels = typeof ClassicRadialOrder !== 'undefined' ? ClassicRadialOrder.treeLevels(treeData) : null;
 
         var ls = layoutSettings || {};
-        var spread = ls.spread !== undefined ? ls.spread : 50;
+        var spread = ls.spread !== undefined ? ls.spread : 0;
         var radialBias = ls.radialBias !== undefined ? ls.radialBias : 50;
 
         // Spread → hard cap on how many occupied neighbors a candidate can have.
@@ -86,6 +87,9 @@ var ClassicLayout = {
         this._dynamicGridExpansion = ls.dynamicGridExpansion !== false;
 
         var mode = baseData.mode || 'sun';
+        // Forward only: not for flat (no centre) nor for inward growth (the root ring grows toward the centre)
+        var inwardGrowth = mode === 'sun' && typeof TreePreviewSun !== 'undefined' && !!TreePreviewSun.settings.invertGrowth;
+        this._forwardOnly = ls.forwardOnly !== false && mode !== 'flat' && !inwardGrowth;
         var grid = baseData.grid;
         var baseSchools = baseData.schools || [];
         var rootNodes = baseData.rootNodes || [];
@@ -232,17 +236,19 @@ var ClassicLayout = {
                 var spellMap2 = this._spellMap || {};
                 var trades = ClassicRadialOrder.apply(positioned,
                     function (id) { return spellMap2[id] || null; }, grid.tierSpacing || grid.spacing || 30,
-                    { forwardOnly: ls.forwardOnly !== false && mode !== 'flat' });
+                    { forwardOnly: this._forwardOnly, center: { x: this._globeX || 0, y: this._globeY || 0 } });
                 console.log('[ClassicLayout] ' + sd2.name + ': ' + trades + ' radial order trades');
                 if (ls.avoidCrossing) {
                     var un = ClassicRadialOrder.untangle(positioned, grid.tierSpacing || grid.spacing || 30, {
-                        forwardOnly: ls.forwardOnly !== false && mode !== 'flat', keepOrder: ls.untangleKeepOrder !== false && mode !== 'flat',
+                        forwardOnly: this._forwardOnly, keepOrder: ls.untangleKeepOrder !== false && mode !== 'flat',
+                        center: { x: this._globeX || 0, y: this._globeY || 0 },
                         spellOf: function (id) { return spellMap2[id] || null; } });
                     console.log('[ClassicLayout] ' + sd2.name + ': untangled ' + un.before + ' -> ' + un.after + ' crossings in ' + un.trades + ' trades');
                 }
             }
             result.schools[sd2.name] = {
                 nodes: positioned,
+                forwardOnly: this._forwardOnly,
                 color: sd2.info.color || '#888888',
                 treeMaxRadius: schoolHeights[sd2.name] || this._maxGridRadius
             };
@@ -1110,8 +1116,8 @@ var ClassicLayout = {
         }
         // "Avoid crossing": first only points whose line to the parent crosses no line
         // already drawn in this school; what is still missing comes from a second search
-        // where a crossing costs score instead (the fewest crossings among the points
-        // searched, not a guarantee).
+        // where a crossing costs score instead (it orders the points of the first ring of
+        // free neighbours the search reaches; not the fewest crossings over all points).
         var slots = this._findSlotsPass(gridGraph, occupied, parentIdx, count, growDirX, growDirY, minR2, skillLevel, bfsDepth, theme, true);
         if (slots.length < count) {
             var more = this._findSlotsPass(gridGraph, occupied, parentIdx, count, growDirX, growDirY, minR2, skillLevel, bfsDepth, theme, false);
@@ -1132,6 +1138,8 @@ var ClassicLayout = {
         this._placedById[entry.formId] = entry;
         if (typeof entry.gridIdx === 'number') this._placedAt[entry.gridIdx] = entry;
         var parent = entry.parentFormId ? this._placedById[entry.parentFormId] : null;
+        // Noted when placed, not when Phase 2 takes the point: noting siblings of one wave at once was
+        // tried and gave more crossings offline (360 against 272, 1427 spells)
         if (parent) this._lines.push(parent.x, parent.y, entry.x, entry.y);
         // A child placed before its parent: its line is noted when the parent comes
         var waiting = this._waitingFor[entry.formId];

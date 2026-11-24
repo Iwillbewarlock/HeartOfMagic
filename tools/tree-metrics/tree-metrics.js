@@ -20,6 +20,15 @@ var fs = require('fs');
 var EPS = 1e-6;
 /** A child this much nearer the centre than its parent counts as inward (saved coordinates are rounded to 0.01) */
 var INWARD_TOLERANCE = 0.02;
+/** A spell this near a line of its school it is not an end of sits on that line (LayoutDeclutter.LINE_CLEAR) */
+var LINE_CLEAR = 20;
+
+function segDist(p, a, b) {
+    var vx = b.x - a.x, vy = b.y - a.y, l2 = vx * vx + vy * vy;
+    var t = l2 > 0 ? ((p.x - a.x) * vx + (p.y - a.y) * vy) / l2 : 0;
+    t = t < 0 ? 0 : (t > 1 ? 1 : t);
+    return Math.hypot(p.x - (a.x + vx * t), p.y - (a.y + vy * t));
+}
 
 function orient(a, b, c) {
     return (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
@@ -86,6 +95,16 @@ function measureSchool(name, school, centre, flat) {
         });
     }
 
+    // Spells sitting on another branch's line, O(spells x branches) per school
+    var onLine = 0;
+    nodes.forEach(function (n) {
+        for (var k = 0; k < edges.length; k++) {
+            var e = edges[k];
+            if (e.a === n || e.b === n) continue;
+            if (segDist(n, e.a, e.b) < LINE_CLEAR) { onLine++; return; }
+        }
+    });
+
     var roots = nodes.filter(function (n) { return n.isRoot; }).length;
     var startsNotRoot = nodes.filter(function (n) {
         return !n.isRoot && !(n.prerequisites || []).length;
@@ -101,6 +120,7 @@ function measureSchool(name, school, centre, flat) {
         branches: edges.length,
         crossings: crossings,
         inward: inward,
+        onLine: onLine,
         roots: roots,
         startsNotRoot: startsNotRoot,
         rootDrawnAsChild: rootDrawnAsChild,
@@ -117,7 +137,7 @@ function measureTree(tree) {
         return measureSchool(name, tree.schools[name], centre, flat);
     });
     var total = { school: 'TOTAL' };
-    ['spells', 'branches', 'crossings', 'roots', 'startsNotRoot', 'rootDrawnAsChild', 'missingRefs', 'duplicates']
+    ['spells', 'branches', 'crossings', 'onLine', 'roots', 'startsNotRoot', 'rootDrawnAsChild', 'missingRefs', 'duplicates']
         .forEach(function (k) { total[k] = schools.reduce(function (s, r) { return s + r[k]; }, 0); });
     total.inward = flat ? null : schools.reduce(function (s, r) { return s + r.inward; }, 0);
     total.maxChildren = schools.reduce(function (m, r) { return Math.max(m, r.maxChildren); }, 0);
@@ -125,7 +145,7 @@ function measureTree(tree) {
 }
 
 function printTable(result) {
-    var cols = ['school', 'spells', 'branches', 'crossings', 'inward', 'roots', 'startsNotRoot',
+    var cols = ['school', 'spells', 'branches', 'crossings', 'inward', 'onLine', 'roots', 'startsNotRoot',
                 'rootDrawnAsChild', 'maxChildren', 'missingRefs', 'duplicates'];
     var rows = result.schools.concat([result.total]).map(function (r) {
         return cols.map(function (c) { return r[c] === null ? 'n/a' : String(r[c]); });
