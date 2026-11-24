@@ -150,7 +150,7 @@ function applyPreset(P, preset, overrides) {
         else if (group === 'flat') P.TreePreviewFlat.settings[name] = value;
         else if (group === 'builder') builder[name] = value;
         else if (key === 'mode') mode = value;
-        else if (key === 'gridReference') P.TreePreviewSun.GRID_REFERENCE_SIZE = value;   // experiments only: no setting of the panel's yet
+        else if (key === 'gridReference') P.TreePreviewSun.settings.gridReference = value;   // the same as sun.gridReference
         else if (key in core) core[key] = value;
         else fail('--set does not know "' + key + '" (classic.*, sun.*, flat.*, builder.*, mode, globeX, globeY, globeRadius).');
     });

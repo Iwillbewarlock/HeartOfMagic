@@ -173,7 +173,7 @@ var TreeGrowthClassic = {
         var g = baseData && baseData.grid ? baseData.grid : {};
         var sig = [baseData ? baseData.mode : '', baseData && baseData.gridPoints ? baseData.gridPoints.length : 0,
             g.tierSpacing, g.ringRadius, (baseData && baseData.rootNodes ? baseData.rootNodes.length : 0),
-            (typeof TreePreviewSun !== 'undefined' ? (TreePreviewSun.settings.invertGrowth ? 1 : 0) + '|' + TreePreviewSun.GRID_REFERENCE_SIZE : '')].join('|');
+            (typeof TreePreviewSun !== 'undefined' ? (TreePreviewSun.settings.invertGrowth ? 1 : 0) + '|' + TreePreviewSun.settings.gridReference : '')].join('|');
         if (this._gridSignature && sig !== this._gridSignature) this._relayoutSoon();
         this._gridSignature = sig;
     },

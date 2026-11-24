@@ -73,10 +73,37 @@ function saveScannerPreset(name) {
     var preset = {
         name: name,
         created: Date.now(),
-        settings: {}
+        settings: captureScannerSettings()
     };
+    scannerPresets[name] = preset;
+    _activeScannerPreset = name;
 
-    var s = preset.settings;
+    // Save as individual file via C++
+    if (window.callCpp) {
+        window.callCpp('SavePreset', JSON.stringify({
+            type: 'scanner',
+            name: name,
+            data: preset
+        }));
+    }
+
+    // Save active preset name to unified config
+    if (typeof autoSaveSettings === 'function') {
+        autoSaveSettings();
+    }
+
+    updateScannerPresetsUI();
+    console.log('[ScannerPresets] Saved preset file:', name);
+}
+
+/**
+ * Everything a scanner preset holds, as the panel has it now. Also what the unified
+ * config keeps as the player's current tree settings (settingsPanel.js treeShapeCurrent),
+ * so a restart does not hand them back to the preset (1.11.0).
+ * @returns {Object}
+ */
+function captureScannerSettings() {
+    var s = {};
 
     // Root Base — Sun mode
     if (typeof TreePreviewSun !== 'undefined') {
@@ -121,26 +148,7 @@ function saveScannerPreset(name) {
         s.prmEnabled = PreReqMaster.isEnabled();
         s.prmSettings = PreReqMaster.getSettings();
     }
-
-    scannerPresets[name] = preset;
-    _activeScannerPreset = name;
-
-    // Save as individual file via C++
-    if (window.callCpp) {
-        window.callCpp('SavePreset', JSON.stringify({
-            type: 'scanner',
-            name: name,
-            data: preset
-        }));
-    }
-
-    // Save active preset name to unified config
-    if (typeof autoSaveSettings === 'function') {
-        autoSaveSettings();
-    }
-
-    updateScannerPresetsUI();
-    console.log('[ScannerPresets] Saved preset file:', name);
+    return s;
 }
 
 // =============================================================================
@@ -153,9 +161,23 @@ function applyScannerPreset(name) {
         console.warn('[ScannerPresets] Preset not found:', name);
         return;
     }
-
-    var s = preset.settings;
     console.log('[ScannerPresets] Applying preset:', name);
+    applyScannerSettings(preset.settings);
+    _activeScannerPreset = name;
+    updateScannerPresetsUI();
+    if (typeof autoSaveSettings === 'function') {
+        autoSaveSettings();
+    }
+    console.log('[ScannerPresets] Applied preset:', name);
+}
+
+/**
+ * Put saved scanner settings (a preset's, or the config's treeShapeCurrent) on the
+ * panel, controls included. Leaves the active preset's name alone.
+ * @param {Object} s - captureScannerSettings() output
+ */
+function applyScannerSettings(s) {
+    if (!s) return;
 
     // An older preset's treeGeneration block is ignored (nothing reads it since 2026-09-28)
 
@@ -245,15 +267,8 @@ function applyScannerPreset(name) {
     if (typeof TreeGrowth !== 'undefined' && TreeGrowth._markDirty) {
         TreeGrowth._markDirty();
     }
-
-    _activeScannerPreset = name;
-    updateScannerPresetsUI();
-
-    if (typeof autoSaveSettings === 'function') {
-        autoSaveSettings();
-    }
-
-    console.log('[ScannerPresets] Applied preset:', name);
+    // A built tree is laid out again for the settings it now has (live preview)
+    if (typeof TreeGrowthClassic !== 'undefined' && TreeGrowthClassic._relayoutSoon) TreeGrowthClassic._relayoutSoon();
 }
 
 // =============================================================================

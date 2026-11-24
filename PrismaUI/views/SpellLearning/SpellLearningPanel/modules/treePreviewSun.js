@@ -35,7 +35,8 @@ var TreePreviewSun = {
         rootRandomness: 0,
         gridType: 'naive',
         proportional: false,
-        invertGrowth: false
+        invertGrowth: false,
+        gridReference: 550       // point spacing: the square the grid's reach is worked out from (GRID_REFERENCE_SIZE)
     },
 
     // Pluggable grid renderers
@@ -215,7 +216,7 @@ var TreePreviewSun = {
         // equal-area grids spread a fixed number of points over this radius, so a
         // larger preview canvas used to mean points farther apart and another tree
         // (at 900 px the spells no longer reached a neighbouring point at all).
-        var ref = this.GRID_REFERENCE_SIZE;
+        var ref = s.gridReference > 0 ? s.gridReference : this.GRID_REFERENCE_SIZE;
         var maxExtent = Math.sqrt(ref * ref + ref * ref) * 3;
 
         // --- Calculate school arcs early (needed for grid point coloring) ---
@@ -304,7 +305,7 @@ var TreePreviewSun = {
 
         // Collect grid point positions for downstream modules (cached)
         var gpCacheKey = s.gridType + '|' + spokes + '|' + tiers + '|' + tierSpacing + '|' +
-            schoolCount + '|' + (s.proportional ? 1 : 0) + '|' + (s.invertGrowth ? 1 : 0);
+            schoolCount + '|' + (s.proportional ? 1 : 0) + '|' + (s.invertGrowth ? 1 : 0) + '|' + maxExtent;
         if (this._gridPointCache && this._gridPointCacheKey === gpCacheKey) {
             this._lastRenderData.gridPoints = this._gridPointCache;
         } else {

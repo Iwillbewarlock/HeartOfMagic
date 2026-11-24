@@ -860,6 +860,10 @@ function saveUnifiedConfig() {
     if (typeof DesignEffectsSetting !== 'undefined') DesignEffectsSetting.saveTo(unifiedConfig);
     if (typeof RenderSettings !== 'undefined') RenderSettings.saveTo(unifiedConfig);
     if (typeof TreeBuilderSetting !== 'undefined') TreeBuilderSetting.saveTo(unifiedConfig);
+    // The tree settings as the player left them (a restart re-applies the active preset first, then these)
+    if (typeof captureScannerSettings === 'function') {
+        unifiedConfig.treeShapeCurrent = window._treeShapeRestored === false ? window._treeShapeSaved : captureScannerSettings();
+    }
     if (typeof AutoBuildSetting !== 'undefined') AutoBuildSetting.saveTo(unifiedConfig);
 
     // Closing the panel saves, and so do many handlers that change nothing.
@@ -1078,6 +1082,11 @@ window.onUnifiedConfigLoaded = function(dataStr) {
         if (typeof DesignEffectsSetting !== 'undefined') DesignEffectsSetting.loadFrom(data);
         if (typeof RenderSettings !== 'undefined') RenderSettings.loadFrom(data);
         if (typeof TreeBuilderSetting !== 'undefined') TreeBuilderSetting.loadFrom(data);
+    // Kept until the presets are loaded and the active one applied (uiHelpers.js), then put back on top
+    if (data.treeShapeCurrent && typeof data.treeShapeCurrent === 'object') {
+        window._treeShapeSaved = data.treeShapeCurrent;
+        window._treeShapeRestored = false;
+    }
         // One design sets the UI theme too (DesignPresets); older configs are carried over
         settings.designPreset = DesignPresets.savedChoice(data);
         DesignPresets.apply(settings.designPreset);

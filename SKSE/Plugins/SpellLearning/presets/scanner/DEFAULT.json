@@ -77,7 +77,8 @@
       "rootClumping": 0,
       "rootRandomness": 0,
       "rootsPerSchool": 1,
-      "tierDensity": 5
+      "tierDensity": 5,
+      "gridReference": 550
     },
     "treeGrowthActiveMode": "classic"
   }
