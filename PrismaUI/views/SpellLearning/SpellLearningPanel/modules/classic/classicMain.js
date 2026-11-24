@@ -82,23 +82,100 @@ var TreeGrowthClassic = {
             },
             onSettingChanged: function (key, value) {
                 self.settings[key] = value;
-                // Layout-affecting settings: invalidate cached layout so it recomputes
-                if (key === 'spread' || key === 'radialBias' || key === 'centerMask' || key === 'spellMatching') {
-                    if (self._treeData) {
-                        self._layoutData = null; // triggers lazy re-layout on next render
-                    }
+                // Layout-affecting settings: the preview follows at once (_relayoutSoon)
+                if (key === 'spread' || key === 'radialBias' || key === 'centerMask' || key === 'spellMatching' ||
+                    key === 'forwardOnly' || key === 'avoidCrossing') {
+                    self._relayoutSoon();
                 }
                 TreeGrowth._markDirty();
             },
             onTierZoneChanged: function (tier, min, max) {
                 if (!self.settings.tierZones) self.settings.tierZones = {};
                 self.settings.tierZones[tier] = { min: min, max: max };
-                if (self._treeData) {
-                    self._layoutData = null; // triggers re-layout
-                }
+                self._relayoutSoon();
                 TreeGrowth._markDirty();
             }
         });
+    },
+
+    // ---- Live preview ---------------------------------------------------------
+    // While a setting moves, the preview lays out a small sample of the tree (every
+    // school's first SAMPLE_PER_SCHOOL spells from its root down), which takes a few
+    // ms even without a JIT; LIVE_IDLE_MS after the last change it lays out the whole
+    // tree once, as Build and Apply use it. The sample shows the shape, not the final
+    // numbers: crowding and room depend on how many spells a school has.
+    SAMPLE_PER_SCHOOL: 60,
+    LIVE_IDLE_MS: 450,
+    _lastChange: 0,
+    _sampleTree: null,
+    _sampleLayout: null,
+    _liveTimer: null,
+    _gridSignature: '',
+
+    /** A layout setting changed: drop both layouts, draw the sample now and the whole tree when it settles. */
+    _relayoutSoon: function () {
+        if (!this._treeData) return;
+        var self = this;
+        this._lastChange = Date.now();
+        this._layoutData = null;
+        this._sampleLayout = null;
+        if (this._liveTimer) clearTimeout(this._liveTimer);
+        this._liveTimer = setTimeout(function () {
+            self._liveTimer = null;
+            if (typeof TreeGrowth !== 'undefined') TreeGrowth._markDirty();
+        }, this.LIVE_IDLE_MS + 20);
+    },
+
+    /** Still moving: the last change is younger than LIVE_IDLE_MS. */
+    _settling: function () {
+        return Date.now() - this._lastChange < this.LIVE_IDLE_MS;
+    },
+
+    /** Every school cut to its first SAMPLE_PER_SCHOOL spells, root first, parents before children (cached per tree). */
+    _sample: function () {
+        if (this._sampleTree && this._sampleTree.source === this._treeData) return this._sampleTree.data;
+        var data = this._treeData, out = { schools: {} }, limit = this.SAMPLE_PER_SCHOOL;
+        for (var key in data) {
+            if (data.hasOwnProperty(key) && key !== 'schools') out[key] = data[key];
+        }
+        for (var name in data.schools) {
+            if (!data.schools.hasOwnProperty(name)) continue;
+            var school = data.schools[name], nodes = school.nodes || [], byId = {}, i;
+            for (i = 0; i < nodes.length; i++) byId[nodes[i].formId] = nodes[i];
+            var keep = {}, order = [], queue = [school.root || (nodes[0] && nodes[0].formId)];
+            while (queue.length && order.length < limit) {
+                var id = queue.shift(), n = byId[id];
+                if (!n || keep[id]) continue;
+                keep[id] = true;
+                order.push(n);
+                var kids = n.children || [];
+                for (var k = 0; k < kids.length; k++) queue.push(kids[k]);
+            }
+            var copy = {};
+            for (var sk in school) if (school.hasOwnProperty(sk) && sk !== 'nodes') copy[sk] = school[sk];
+            copy.nodes = order.map(function (n) {
+                var c = {};
+                for (var nk in n) if (n.hasOwnProperty(nk)) c[nk] = n[nk];
+                c.children = (n.children || []).filter(function (cid) { return keep[cid]; });
+                if (n.prerequisites) c.prerequisites = n.prerequisites.filter(function (pid) { return keep[pid]; });
+                return c;
+            });
+            out.schools[name] = copy;
+        }
+        // A deep enough copy that ClassicLayout's edits do not reach the real tree
+        out = JSON.parse(JSON.stringify(out));
+        this._sampleTree = { source: this._treeData, data: out };
+        return out;
+    },
+
+    /** The preview grid's settings changed (Sun/Flat): the layout on the old grid is stale. */
+    _checkGrid: function (baseData) {
+        var g = baseData && baseData.grid ? baseData.grid : {};
+        var sig = [baseData ? baseData.mode : '', baseData && baseData.gridPoints ? baseData.gridPoints.length : 0,
+            g.tierSpacing, g.ringRadius, (baseData && baseData.rootNodes ? baseData.rootNodes.length : 0),
+            (typeof TreePreviewSun !== 'undefined' ? (TreePreviewSun.settings.invertGrowth ? 1 : 0) + '|' + TreePreviewSun.GRID_REFERENCE_SIZE : '')].join('|');
+        if (this._gridSignature && sig !== this._gridSignature) this._relayoutSoon();
+        this._gridSignature = sig;
     },
 
     /**
@@ -144,8 +221,17 @@ var TreeGrowthClassic = {
             ctx.restore();
         }
 
+        this._checkGrid(baseData);
+
+        // 2a. Still moving: a quick layout of the sample (_relayoutSoon)
+        var drawLayout = this._layoutData;
+        if (this._treeData && (!this._layoutData || !this._layoutData.schools) && this._settling()) {
+            if (!this._sampleLayout) this._sampleLayout = ClassicLayout.layoutAllSchools(this._sample(), baseData, this.settings);
+            drawLayout = this._sampleLayout;
+        }
+
         // 2. Lazy layout: if we have tree data but no layout yet, try now
-        if (this._treeData && (!this._layoutData || !this._layoutData.schools)) {
+        if (this._treeData && (!this._layoutData || !this._layoutData.schools) && !this._settling()) {
             this._layoutData = ClassicLayout.layoutAllSchools(this._treeData, baseData, this.settings);
             if (this._layoutData && this._layoutData.schools) {
                 var totalNodes = 0;
@@ -167,8 +253,10 @@ var TreeGrowthClassic = {
             }
         }
 
+        if (this._layoutData && this._layoutData.schools) drawLayout = this._layoutData;
+
         // 3. If still no layout data, just show the grid
-        if (!this._layoutData || !this._layoutData.schools) return;
+        if (!drawLayout || !drawLayout.schools) return;
 
         var cx = w / 2;
         var cy = h / 2;
@@ -176,7 +264,7 @@ var TreeGrowthClassic = {
         var nodeR = this.settings.nodeRadius;
 
         // 3. For each school, render edges then nodes
-        var schools = this._layoutData.schools;
+        var schools = drawLayout.schools;
         for (var schoolName in schools) {
             if (!schools.hasOwnProperty(schoolName)) continue;
             var school = schools[schoolName];
@@ -201,9 +289,19 @@ var TreeGrowthClassic = {
             }
         }
 
+        if (drawLayout === this._sampleLayout) {
+            ctx.save();
+            ctx.font = '11px sans-serif';
+            ctx.fillStyle = 'rgba(217, 164, 65, 0.85)';
+            ctx.textAlign = 'left';
+            ctx.textBaseline = 'top';
+            ctx.fillText(typeof tOr === 'function' ? tOr('preview.classic.sampleShown', null, 'Quick preview (part of the tree)') : 'Quick preview (part of the tree)', 8, 8);
+            ctx.restore();
+        }
+
         // 4. Draw per-school tier zone arcs (visual debug overlay)
         // Each school has its own tree height, so zone rings differ per school.
-        var zi = this._layoutData.zoneInfo;
+        var zi = drawLayout.zoneInfo;
         if (zi && this.settings.tierZones) {
             var tierVis = [
                 { key: 'Novice',     color: 'rgba(100,180,100,' },

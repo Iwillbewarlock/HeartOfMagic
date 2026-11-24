@@ -83,6 +83,14 @@ var TreeBuilderSetting = {
             '</div>';
     },
 
+    /** These options shape the C++ build, not the layout: the preview cannot follow them live, so say so. */
+    _needsRebuild: function() {
+        var built = typeof TreeGrowthClassic !== 'undefined' && TreeGrowthClassic._treeData;
+        if (!built || typeof ClassicSettings === 'undefined') return;
+        var msg = typeof tOr === 'function' ? tOr('preview.classic.rebuildNeeded', null, 'Build the tree again to see this setting') : 'Build the tree again to see this setting';
+        ClassicSettings.setStatusText(msg, 'working', 'preview.classic.rebuildNeeded');
+    },
+
     /** Wire the controls html() made. */
     bind: function() {
         var self = this;
@@ -91,12 +99,14 @@ var TreeBuilderSetting = {
             var field = document.getElementById('tgClassicTypeGrouping');
             if (field) field.value = self.typeGrouping().toFixed(1);
             if (typeof autoSaveSettings === 'function') autoSaveSettings();
+            self._needsRebuild();
         });
         var byCost = document.getElementById('tgClassicTiersByCost');
         if (byCost) {
             byCost.addEventListener('change', function() {
                 settings.treeTiersByCost = this.checked;
                 if (typeof autoSaveSettings === 'function') autoSaveSettings();
+                self._needsRebuild();
             });
         }
     },

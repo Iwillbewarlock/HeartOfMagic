@@ -15,6 +15,7 @@
  *        [--size <px>]                the preview canvas the grid is worked out on, default 400
  *                                     (TreePreviewHidden.FALLBACK_SIZE: the build at game start)
  *        [--stages]                   also measure after placing (no trades) and after the trades (no declutter)
+ *        [--cppOut <file>]            also save the C++ builder's tree (before the layout)
  *        [--out <tree.json>] [--json] [--quiet]
  *
  * Not the game's path in three known ways, so compare runs of this tool with each
@@ -61,7 +62,7 @@ function parseArgs(argv) {
         var a = argv[i];
         if (a === '--json' || a === '--quiet' || a === '--stages') { opts[a.slice(2)] = true; continue; }
         var name = a.slice(2);
-        if (a.indexOf('--') !== 0 || ['scan', 'like', 'preset', 'set', 'seed', 'size', 'out'].indexOf(name) < 0) {
+        if (a.indexOf('--') !== 0 || ['scan', 'like', 'preset', 'set', 'seed', 'size', 'out', 'cppOut'].indexOf(name) < 0) {
             fail('unknown argument "' + a + '". See the header of this file for the options.');
         }
         var value = argv[++i];
@@ -237,6 +238,7 @@ function main() {
     var cppMs = Date.now() - started;
 
     var pristine = JSON.stringify(treeData);
+    if (opts.cppOut) fs.writeFileSync(opts.cppOut, pristine);
     var layoutMs = 0, declutterMs = 0, forward = null, touching = null;
     /** One pass over a fresh copy of the C++ tree (ClassicLayout edits the tree it is given) */
     var pass = function (withRadialOrder, withDeclutter) {
