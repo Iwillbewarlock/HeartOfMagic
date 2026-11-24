@@ -519,8 +519,9 @@ window.onPresetsLoaded = function(resultStr) {
             }
             if (scannerKey && typeof applyScannerPreset === 'function') {
                 console.log('[Presets] Auto-applying scanner preset: ' + scannerKey);
-                applyScannerPreset(scannerKey);
+                applyScannerPreset(scannerKey, { atStart: true });
             }
+            window._scannerPresetsApplied = true;
             // Then the tree settings the player left (settingsPanel.js treeShapeCurrent): a restart
             // keeps what they set; picking a preset later still replaces them (1.11.0)
             if (window._treeShapeRestored === false) {

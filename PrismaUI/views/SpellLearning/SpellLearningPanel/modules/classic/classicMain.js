@@ -116,24 +116,81 @@ var TreeGrowthClassic = {
     _relayoutSoon: function () {
         if (!this._treeData) return;
         var self = this;
-        this._lastChange = Date.now();
+        this._lastChange = this._now();
         this._layoutData = null;
         this._sampleLayout = null;
         if (this._liveTimer) clearTimeout(this._liveTimer);
         this._liveTimer = setTimeout(function () {
             self._liveTimer = null;
+            self._lastChange = 0;   // settled, whatever the clock says
             if (typeof TreeGrowth !== 'undefined') TreeGrowth._markDirty();
         }, this.LIVE_IDLE_MS + 20);
     },
 
+    /** A clock that never goes back (performance.now when there is one). */
+    _now: function () {
+        return (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+    },
+
     /** Still moving: the last change is younger than LIVE_IDLE_MS. */
     _settling: function () {
-        return Date.now() - this._lastChange < this.LIVE_IDLE_MS;
+        return this._lastChange > 0 && this._now() - this._lastChange < this.LIVE_IDLE_MS;
+    },
+
+    /** A new tree or none: nothing of the live preview carries over. */
+    _resetLive: function () {
+        if (this._liveTimer) clearTimeout(this._liveTimer);
+        this._liveTimer = null;
+        this._lastChange = 0;
+        this._sampleLayout = null;
+        this._sampleTree = null;
+    },
+
+    /**
+     * Everything the layout reads besides the tree and the Classic settings: the preview
+     * mode, its grid settings (Sun and Flat, the dot size aside) and the globe. A layout
+     * made from other inputs is stale (_checkGrid, applyTree).
+     */
+    _layoutInputs: function () {
+        var strip = function (o) {
+            var c = {};
+            for (var k in o) if (o.hasOwnProperty(k) && k !== 'nodeSize') c[k] = o[k];
+            return c;
+        };
+        return JSON.stringify([
+            typeof TreePreview !== 'undefined' ? TreePreview.activeMode : '',
+            typeof TreePreviewSun !== 'undefined' ? strip(TreePreviewSun.settings) : null,
+            typeof TreePreviewFlat !== 'undefined' ? strip(TreePreviewFlat.settings) : null,
+            typeof TreeCore !== 'undefined' ? [TreeCore.globeX, TreeCore.globeY, TreeCore.globeRadius] : null
+        ]);
+    },
+
+    /** The preview's grid worked out now from the current settings (not the last frame's), off screen. */
+    _freshBaseData: function () {
+        if (typeof TreePreview === 'undefined') return null;
+        var mode = TreePreview.modes ? TreePreview.modes[TreePreview.activeMode] : null;
+        if (mode && typeof mode.render === 'function' && typeof TreePreviewHidden !== 'undefined') {
+            var w = TreePreview._width > 0 ? TreePreview._width : TreePreviewHidden.FALLBACK_SIZE;
+            var h = TreePreview._height > 0 ? TreePreview._height : TreePreviewHidden.FALLBACK_SIZE;
+            mode.render(TreePreviewHidden.nullContext(), w, h, TreePreview.schoolData || {});
+        }
+        return TreePreview.getOutput ? TreePreview.getOutput() : null;
+    },
+
+    /** Lay the whole tree out on baseData and note what it was made from. */
+    _layoutWhole: function (baseData) {
+        this._layoutData = ClassicLayout.layoutAllSchools(this._treeData, baseData, this.settings);
+        this._layoutInputsUsed = this._layoutInputs();
+        this._gridSignature = this._layoutInputsUsed;
+        this._lastChange = 0;
+        this._sampleLayout = null;
+        return this._layoutData;
     },
 
     /** Every school cut to its first SAMPLE_PER_SCHOOL spells, root first, parents before children (cached per tree). */
     _sample: function () {
-        if (this._sampleTree && this._sampleTree.source === this._treeData) return this._sampleTree.data;
+        // A fresh copy each time: ClassicLayout edits the tree it is given
+        if (this._sampleTree && this._sampleTree.source === this._treeData) return JSON.parse(this._sampleTree.json);
         var data = this._treeData, out = { schools: {} }, limit = this.SAMPLE_PER_SCHOOL;
         for (var key in data) {
             if (data.hasOwnProperty(key) && key !== 'schools') out[key] = data[key];
@@ -162,18 +219,15 @@ var TreeGrowthClassic = {
             });
             out.schools[name] = copy;
         }
-        // A deep enough copy that ClassicLayout's edits do not reach the real tree
-        out = JSON.parse(JSON.stringify(out));
-        this._sampleTree = { source: this._treeData, data: out };
-        return out;
+        // A copy kept as text so ClassicLayout's edits never reach the real tree nor the cache
+        var json = JSON.stringify(out);
+        this._sampleTree = { source: this._treeData, json: json };
+        return JSON.parse(json);
     },
 
-    /** The preview grid's settings changed (Sun/Flat): the layout on the old grid is stale. */
-    _checkGrid: function (baseData) {
-        var g = baseData && baseData.grid ? baseData.grid : {};
-        var sig = [baseData ? baseData.mode : '', baseData && baseData.gridPoints ? baseData.gridPoints.length : 0,
-            g.tierSpacing, g.ringRadius, (baseData && baseData.rootNodes ? baseData.rootNodes.length : 0),
-            (typeof TreePreviewSun !== 'undefined' ? (TreePreviewSun.settings.invertGrowth ? 1 : 0) + '|' + TreePreviewSun.settings.gridReference : '')].join('|');
+    /** The preview's grid settings changed (Sun/Flat/globe): the layout on the old grid is stale. */
+    _checkGrid: function () {
+        var sig = this._layoutInputs();
         if (this._gridSignature && sig !== this._gridSignature) this._relayoutSoon();
         this._gridSignature = sig;
     },
@@ -221,18 +275,24 @@ var TreeGrowthClassic = {
             ctx.restore();
         }
 
-        this._checkGrid(baseData);
+        this._checkGrid();
 
         // 2a. Still moving: a quick layout of the sample (_relayoutSoon)
         var drawLayout = this._layoutData;
-        if (this._treeData && (!this._layoutData || !this._layoutData.schools) && this._settling()) {
-            if (!this._sampleLayout) this._sampleLayout = ClassicLayout.layoutAllSchools(this._sample(), baseData, this.settings);
+        // A build is out to C++: the draft on screen is about to be replaced, and a lazy layout
+        // here would mark it built and start its locks (TreeGrowth._treeBuilt) - wait for the new one
+        var buildPending = typeof state !== 'undefined' && state._classicGrowthBuildPending;
+        if (this._treeData && (!this._layoutData || !this._layoutData.schools) && (this._settling() || buildPending)) {
+            if (!this._sampleLayout || this._sampleLayout.source !== this._treeData) {
+                this._sampleLayout = ClassicLayout.layoutAllSchools(this._sample(), baseData, this.settings);
+                if (this._sampleLayout) this._sampleLayout.source = this._treeData;
+            }
             drawLayout = this._sampleLayout;
         }
 
         // 2. Lazy layout: if we have tree data but no layout yet, try now
-        if (this._treeData && (!this._layoutData || !this._layoutData.schools) && !this._settling()) {
-            this._layoutData = ClassicLayout.layoutAllSchools(this._treeData, baseData, this.settings);
+        if (this._treeData && (!this._layoutData || !this._layoutData.schools) && !this._settling() && !buildPending) {
+            this._layoutWhole(baseData);
             if (this._layoutData && this._layoutData.schools) {
                 var totalNodes = 0;
                 var s = this._layoutData.schools;
@@ -446,6 +506,7 @@ var TreeGrowthClassic = {
      */
     loadTreeData: function (data) {
         this._treeData = data;
+        this._resetLive();
         // The scan the draft was built from (Apply after a rescan): its spells are the ones this tree saw
         this._treeDataSeen = typeof SpellTreeSave !== 'undefined' && typeof ClassicBuildRequest !== 'undefined'
             ? SpellTreeSave.seenSpells(ClassicBuildRequest.lastScan) : undefined;
@@ -463,7 +524,7 @@ var TreeGrowthClassic = {
             ' rootNodes=' + (baseData.rootNodes ? baseData.rootNodes.length : 0)) : '');
 
         if (baseData) {
-            this._layoutData = ClassicLayout.layoutAllSchools(data, baseData, this.settings);
+            this._layoutWhole(baseData);
             console.log('[ClassicGrowth] layoutData:', this._layoutData ? Object.keys(this._layoutData.schools || {}) : 'null');
         } else {
             console.warn('[ClassicGrowth] No baseData from TreePreview — layout skipped');
@@ -519,17 +580,15 @@ var TreeGrowthClassic = {
 
         // Get base data for mode and root directions; worked out off screen when the preview has
         // not drawn (Easy mode, a hidden panel: TreePreviewHidden)
-        var baseData = null;
-        if (typeof TreePreview !== 'undefined' && TreePreview.getOutput) {
-            baseData = TreePreview.getOutput();
-        }
+        // From the settings as they are now: the last frame's grid can be older than a setting
+        // changed while the preview was not drawing
+        var baseData = this._freshBaseData();
         if (!baseData && typeof TreePreviewHidden !== 'undefined') baseData = TreePreviewHidden.ensure();
 
         // A setting moved and the preview has not laid the whole tree out again yet (or is not
         // drawing: Easy mode, panel hidden): lay it out now, the tree Apply saves is never the sample
-        if (baseData && (!this._layoutData || !this._layoutData.schools)) {
-            this._layoutData = ClassicLayout.layoutAllSchools(this._treeData, baseData, this.settings);
-            this._lastChange = 0;
+        if (baseData && (!this._layoutData || !this._layoutData.schools || this._layoutInputsUsed !== this._layoutInputs())) {
+            this._layoutWhole(baseData);
         }
         var built = ClassicTreeOutput.build(this._treeData, this._layoutData, baseData);
         var output = built.output;
@@ -634,6 +693,7 @@ var TreeGrowthClassic = {
      * Discard the current tree data and clear the preview.
      */
     clearTree: function () {
+        this._resetLive();
         if (this._refuseWhileBuilding()) return false;
         // Clearing a built tree ends the build at game start (nothing to clear: it goes on)
         if (this._treeData && typeof AutoBuild !== 'undefined') AutoBuild.yieldTo('clear');

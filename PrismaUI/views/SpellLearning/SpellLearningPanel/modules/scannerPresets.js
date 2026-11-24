@@ -148,6 +148,8 @@ function captureScannerSettings() {
         s.prmEnabled = PreReqMaster.isEnabled();
         s.prmSettings = PreReqMaster.getSettings();
     }
+    // The tree number is the player's, not a look a preset carries (TreeBuilderSetting keeps it in the config)
+    delete s.treeSeed;
     return s;
 }
 
@@ -155,17 +157,28 @@ function captureScannerSettings() {
 // APPLY PRESET
 // =============================================================================
 
-function applyScannerPreset(name) {
+/**
+ * @param {string} name
+ * @param {Object} [opts] - { atStart: true } from onPresetsLoaded: no save yet (the player's own
+ *   settings go on top first, then one save), and a pending restore is left to it
+ */
+function applyScannerPreset(name, opts) {
     var preset = scannerPresets[name];
     if (!preset || !preset.settings) {
         console.warn('[ScannerPresets] Preset not found:', name);
         return;
     }
+    var atStart = !!(opts && opts.atStart);
     console.log('[ScannerPresets] Applying preset:', name);
     applyScannerSettings(preset.settings);
     _activeScannerPreset = name;
+    // A preset picked by the player replaces the settings kept from last time
+    if (!atStart) {
+        window._treeShapeRestored = true;
+        window._treeShapeSaved = null;
+    }
     updateScannerPresetsUI();
-    if (typeof autoSaveSettings === 'function') {
+    if (!atStart && typeof autoSaveSettings === 'function') {
         autoSaveSettings();
     }
     console.log('[ScannerPresets] Applied preset:', name);
@@ -183,6 +196,8 @@ function applyScannerSettings(s) {
 
     // --- Root Base — Sun mode ---
     if (s.sunSettings && typeof TreePreviewSun !== 'undefined') {
+        // A preset from before point spacing was a setting: the default, not the previous preset's
+        if (!('gridReference' in s.sunSettings)) TreePreviewSun.settings.gridReference = TreePreviewSun.GRID_REFERENCE_SIZE;
         _deepCopy(s.sunSettings, TreePreviewSun.settings);
         _updateDragInputs({
             'tpSunRingTier': TreePreviewSun.settings.ringTier,
@@ -264,11 +279,11 @@ function applyScannerSettings(s) {
     if (typeof TreePreview !== 'undefined' && TreePreview._markDirty) {
         TreePreview._markDirty();
     }
+    // A built tree is laid out again for the settings it now has (live preview), before the redraw
+    if (typeof TreeGrowthClassic !== 'undefined' && TreeGrowthClassic._relayoutSoon) TreeGrowthClassic._relayoutSoon();
     if (typeof TreeGrowth !== 'undefined' && TreeGrowth._markDirty) {
         TreeGrowth._markDirty();
     }
-    // A built tree is laid out again for the settings it now has (live preview)
-    if (typeof TreeGrowthClassic !== 'undefined' && TreeGrowthClassic._relayoutSoon) TreeGrowthClassic._relayoutSoon();
 }
 
 // =============================================================================

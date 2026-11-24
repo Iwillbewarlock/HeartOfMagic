@@ -24,6 +24,7 @@ var TreePreviewSun = {
     // little farther apart than the 400 the build at game start used before 1.11.0 - with
     // spread 0 the fewest crossing branches of 500/550/600/650 offline (survey)
     GRID_REFERENCE_SIZE: 550,
+    GRID_REFERENCE_MAX: 2000,        // a bad saved value cannot spread the points over the whole world
 
     settings: {
         ringTier: 3,
@@ -216,7 +217,7 @@ var TreePreviewSun = {
         // equal-area grids spread a fixed number of points over this radius, so a
         // larger preview canvas used to mean points farther apart and another tree
         // (at 900 px the spells no longer reached a neighbouring point at all).
-        var ref = s.gridReference > 0 ? s.gridReference : this.GRID_REFERENCE_SIZE;
+        var ref = (isFinite(s.gridReference) && s.gridReference > 0) ? Math.min(s.gridReference, this.GRID_REFERENCE_MAX) : this.GRID_REFERENCE_SIZE;
         var maxExtent = Math.sqrt(ref * ref + ref * ref) * 3;
 
         // --- Calculate school arcs early (needed for grid point coloring) ---

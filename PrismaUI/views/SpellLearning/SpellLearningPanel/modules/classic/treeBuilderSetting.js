@@ -49,7 +49,9 @@ var TreeBuilderSetting = {
 
     /** The saved seed: a whole number 1..MAX_SEED, or 0 (a new tree each build). */
     seed: function() {
-        var v = (typeof settings !== 'undefined') ? Number(settings.treeSeed) : NaN;
+        var raw = (typeof settings !== 'undefined') ? settings.treeSeed : undefined;
+        if (typeof raw !== 'number' && typeof raw !== 'string') return 0;   // true would be 1
+        var v = Number(raw);
         if (!isFinite(v) || v < 1) return 0;
         return Math.min(this.MAX_SEED, Math.floor(v));
     },
@@ -59,6 +61,7 @@ var TreeBuilderSetting = {
         config.type_grouping = this.typeGrouping();
         config.tiers_by_cost = this.tiersByCost();
         if (this.seed() > 0) config.seed = this.seed();
+        else delete config.seed;
         return config;
     },
 

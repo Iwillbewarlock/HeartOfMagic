@@ -1084,8 +1084,13 @@ window.onUnifiedConfigLoaded = function(dataStr) {
         if (typeof TreeBuilderSetting !== 'undefined') TreeBuilderSetting.loadFrom(data);
     // Kept until the presets are loaded and the active one applied (uiHelpers.js), then put back on top
     if (data.treeShapeCurrent && typeof data.treeShapeCurrent === 'object') {
-        window._treeShapeSaved = data.treeShapeCurrent;
-        window._treeShapeRestored = false;
+        if (window._scannerPresetsApplied && window._treeShapeRestored !== false) {
+            // The presets came first (or this is a second config reply): nothing will restore it later
+            if (window._treeShapeRestored !== true && typeof applyScannerSettings === 'function') applyScannerSettings(data.treeShapeCurrent);
+        } else {
+            window._treeShapeSaved = data.treeShapeCurrent;
+            window._treeShapeRestored = false;
+        }
     }
         // One design sets the UI theme too (DesignPresets); older configs are carried over
         settings.designPreset = DesignPresets.savedChoice(data);

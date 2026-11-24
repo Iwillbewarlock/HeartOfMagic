@@ -76,10 +76,18 @@
 
     /** The seed the active tree was built with, or null. */
     function _treeSeed() {
-        if (typeof TreeGrowth === 'undefined' || !TreeGrowth.modes || !TreeGrowth.activeMode) return null;
-        var mode = TreeGrowth.modes[TreeGrowth.activeMode];
-        var seed = mode && mode._treeData ? Number(mode._treeData.seed) : NaN;
-        return isFinite(seed) && seed > 0 ? seed : null;
+        var raw;
+        // The same tree _getAllNodes reads: the draft, else the loaded tree (TreeParser)
+        if (typeof TreeGrowth !== 'undefined' && TreeGrowth.modes && TreeGrowth.activeMode) {
+            var mode = TreeGrowth.modes[TreeGrowth.activeMode];
+            if (mode && mode._treeData && mode._treeData.schools) raw = mode._treeData.seed;
+        }
+        if (raw === undefined && typeof state !== 'undefined' && state.treeData && state.treeData.rawData) raw = state.treeData.rawData.seed;
+        if (typeof raw !== 'number' && typeof raw !== 'string') return null;
+        var seed = Number(raw);
+        if (!isFinite(seed) || seed <= 0) return null;
+        // A seed past 32 bits keeps its high part too (mulberry32 takes 32)
+        return (Math.floor(seed / 4294967296) ^ seed) >>> 0;
     }
 
     function _fisherYatesShuffle(arr) {
