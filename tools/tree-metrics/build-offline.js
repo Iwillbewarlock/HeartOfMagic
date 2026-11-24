@@ -14,6 +14,7 @@
  *        [--seed <n>]                 C++ seed, default 42 (0 would be a time seed)
  *        [--size <px>]                the preview canvas the grid is worked out on, default 400
  *                                     (TreePreviewHidden.FALLBACK_SIZE: the build at game start)
+ *        [--stages]                   also measure after placing (no trades) and after the trades (no declutter)
  *        [--out <tree.json>] [--json] [--quiet]
  *
  * Not the game's path in three known ways, so compare runs of this tool with each
@@ -58,7 +59,7 @@ function parseArgs(argv) {
     var opts = { set: [], seed: DEFAULT_SEED, size: DEFAULT_CANVAS, preset: DEFAULT_PRESET };
     for (var i = 0; i < argv.length; i++) {
         var a = argv[i];
-        if (a === '--json' || a === '--quiet') { opts[a.slice(2)] = true; continue; }
+        if (a === '--json' || a === '--quiet' || a === '--stages') { opts[a.slice(2)] = true; continue; }
         var name = a.slice(2);
         if (a.indexOf('--') !== 0 || ['scan', 'like', 'preset', 'set', 'seed', 'size', 'out'].indexOf(name) < 0) {
             fail('unknown argument "' + a + '". See the header of this file for the options.');
@@ -116,7 +117,7 @@ function loadModules() {
     // `var X = {...}` at a script's top level is a global of this context; `const`/`let` are too, but not on `global`
     return vm.runInThisContext('({ TreePreview: TreePreview, TreePreviewSun: TreePreviewSun, TreePreviewFlat: TreePreviewFlat,' +
         ' TreePreviewHidden: TreePreviewHidden, TreeCore: TreeCore, ClassicLayout: ClassicLayout,' +
-        ' ClassicBuildRequest: ClassicBuildRequest, ClassicTreeOutput: ClassicTreeOutput,' +
+        ' ClassicRadialOrder: ClassicRadialOrder, ClassicBuildRequest: ClassicBuildRequest, ClassicTreeOutput: ClassicTreeOutput,' +
         ' SchoolBridges: SchoolBridges, LayoutDeclutter: LayoutDeclutter })');
 }
 
@@ -233,24 +234,47 @@ function main() {
     var treeData = runCppBuilder(spells, config, opts.seed);
     var cppMs = Date.now() - started;
 
-    started = Date.now();
-    var layoutData = P.ClassicLayout.layoutAllSchools(treeData, baseData, applied.classic);
-    var layoutMs = Date.now() - started;
+    var pristine = JSON.stringify(treeData);
+    var layoutMs = 0, declutterMs = 0;
+    /** One pass over a fresh copy of the C++ tree (ClassicLayout edits the tree it is given) */
+    var pass = function (withRadialOrder, withDeclutter) {
+        var data = JSON.parse(pristine);
+        var realApply = P.ClassicRadialOrder.apply;
+        if (!withRadialOrder) P.ClassicRadialOrder.apply = function () { return 0; };
+        var t0 = Date.now();
+        var layout;
+        try {
+            layout = P.ClassicLayout.layoutAllSchools(data, baseData, applied.classic);
+        } finally {
+            P.ClassicRadialOrder.apply = realApply;
+        }
+        layoutMs = Date.now() - t0;
+        var b = P.ClassicTreeOutput.build(data, layout, baseData);
+        P.SchoolBridges.applyToOutput(b.output, data);
+        if (withDeclutter) {
+            t0 = Date.now();
+            P.LayoutDeclutter.apply(b.output);
+            declutterMs = Date.now() - t0;
+        }
+        return b;
+    };
 
-    var built = P.ClassicTreeOutput.build(treeData, layoutData, baseData);
+    var stages = null;
+    if (opts.stages) {
+        stages = {
+            placed: metrics.measureTree(pass(false, false).output).total,
+            swapped: metrics.measureTree(pass(true, false).output).total
+        };
+    }
+    var built = pass(true, true);
     var output = built.output;
-    P.SchoolBridges.applyToOutput(output, treeData);
-
-    started = Date.now();
-    P.LayoutDeclutter.apply(output);
-    var declutterMs = Date.now() - started;
-
     if (global.__log) console.log = global.__log;
     var result = metrics.measureTree(output);
     result.input = { spells: spells.length, seed: opts.seed, canvas: opts.size, mode: applied.mode,
         gridPoints: baseData.gridPoints.length, classic: applied.classic, builder: applied.builder,
         sun: P.TreePreviewSun.settings, set: opts.set };
     result.placed = built.posCount;
+    if (stages) result.stages = stages;
     result.unplaced = spells.length - result.total.spells;
     result.ms = { cpp: cppMs, layout: layoutMs, declutter: declutterMs };
 
@@ -262,6 +286,12 @@ function main() {
         console.log('input ' + spells.length + ' spells, placed ' + result.total.spells + ', unplaced ' + result.unplaced +
             ', grid points ' + baseData.gridPoints.length + ' | C++ ' + cppMs + ' ms, layout ' + layoutMs +
             ' ms, declutter ' + declutterMs + ' ms' + (opts.set.length ? ' | set ' + opts.set.join(' ') : ''));
+        if (stages) {
+            ['placed', 'swapped'].forEach(function (k) {
+                console.log('stage ' + k + ': crossings ' + stages[k].crossings + ', inward ' + stages[k].inward);
+            });
+            console.log('stage final: crossings ' + result.total.crossings + ', inward ' + result.total.inward);
+        }
     }
 }
 
