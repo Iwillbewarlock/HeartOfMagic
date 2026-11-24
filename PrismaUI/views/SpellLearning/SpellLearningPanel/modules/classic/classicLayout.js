@@ -219,7 +219,8 @@ var ClassicLayout = {
             if (typeof ClassicRadialOrder !== 'undefined') {
                 var spellMap2 = this._spellMap || {};
                 var trades = ClassicRadialOrder.apply(positioned,
-                    function (id) { return spellMap2[id] || null; }, grid.tierSpacing || grid.spacing || 30);
+                    function (id) { return spellMap2[id] || null; }, grid.tierSpacing || grid.spacing || 30,
+                    { forwardOnly: !!ls.forwardOnly && mode !== 'flat' });
                 console.log('[ClassicLayout] ' + sd2.name + ': ' + trades + ' radial order trades');
             }
             result.schools[sd2.name] = {

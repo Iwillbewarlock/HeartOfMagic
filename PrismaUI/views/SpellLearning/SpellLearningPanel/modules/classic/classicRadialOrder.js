@@ -40,6 +40,8 @@ var ClassicRadialOrder = {
     COST_SPAN: 0.9,     // how much of a tier step the cost rank may add
     REACH: 6,           // trade partners within this many tier spacings
     ALLOW: 1,           // a trade may lengthen the lines by this many tier spacings
+    /** A child this much nearer the centre than its parent runs inward (world units) */
+    INWARD_EPS: 0.01,
     PASSES: 16,
 
     /**
@@ -131,9 +133,11 @@ var ClassicRadialOrder = {
      *        tree gets (ClassicTreeOutput)
      * @param {function(string): Object|null} spellOf - formId -> scan spell
      * @param {number} spacing - tier spacing (world units)
+     * @param {Object} [options] - { forwardOnly: true } refuses a trade that would leave more
+     *        lines running toward the centre (a child nearer (0,0) than its parent) than before it
      * @returns {number} trades made
      */
-    apply: function(placed, spellOf, spacing) {
+    apply: function(placed, spellOf, spacing, options) {
         if (!placed || placed.length < 2 || !(spacing > 0)) return 0;
         var self = this;
         var byId = {}, i, j;
@@ -172,6 +176,30 @@ var ClassicRadialOrder = {
             return sum;
         };
 
+        // Lines of a and b that run toward the centre, with the two standing where they
+        // are (traded false) or in each other's place (traded true); their own line once
+        var forwardOnly = !!(options && options.forwardOnly);
+        var inwardEps = this.INWARD_EPS;
+        var inwardLines = function(a, b, traded) {
+            var radius = function(m) {
+                var at = !traded ? m : (m === a ? b : (m === b ? a : m));
+                return Math.sqrt(at.x * at.x + at.y * at.y);
+            };
+            var count = 0;
+            var pair = [a, b];
+            for (var p = 0; p < 2; p++) {
+                var n = pair[p], list = links[n.formId];
+                for (var q = 0; q < list.length; q++) {
+                    var m = list[q];
+                    if (p === 1 && m === a) continue;
+                    var child = n.parentFormId === m.formId ? n : m;
+                    var parent = child === n ? m : n;
+                    if (radius(child) < radius(parent) - inwardEps) count++;
+                }
+            }
+            return count;
+        };
+
         var reach = this.REACH * spacing, allow = this.ALLOW * spacing;
         var total = 0;
         for (var pass = 0; pass < this.PASSES; pass++) {
@@ -202,6 +230,7 @@ var ClassicRadialOrder = {
                             var delta = lineLen(a, b.x, b.y, b) + lineLen(b, a.x, a.y, a) -
                                         lineLen(a, a.x, a.y, b) - lineLen(b, b.x, b.y, a);
                             if (delta > allow) continue;
+                            if (forwardOnly && inwardLines(a, b, true) > inwardLines(a, b, false)) continue;
                             var gain = (Math.abs(ka - kb) * Math.abs(ra - rb) - delta) / spacing;
                             if (gain > bestGain) { bestGain = gain; best = b; }
                         }
