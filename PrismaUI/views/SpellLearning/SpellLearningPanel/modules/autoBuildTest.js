@@ -15,8 +15,8 @@
  *
  * Depends on: spellTreeSave.js, autoBuildSetting.js, autoBuild.js, colorUtils.js, treePreviewUtils.js,
  * treePreviewHidden.js, the preview modes (treePreviewSun.js, sunGrid*.js,
- * treePreviewFlat.js, treePreview.js) and classic/classicTreeOutput.js, classic/classicZoomFit.js +
- * classic/classicMain.js - run into the global scope the way the page's script
+ * treePreviewFlat.js, treePreview.js) and classic/classicTreeOutput.js, classic/classicZoomFit.js,
+ * classic/classicLivePreview.js + classic/classicMain.js - run into the global scope the way the page's script
  * tags do. Swaps the globals it stubs and puts them back.
  */
 
@@ -51,6 +51,7 @@ var AutoBuildTest = {
         ['treePreviewHidden.js', 'TreePreviewHidden'],
         ['classic/classicTreeOutput.js', 'ClassicTreeOutput'],
         ['classic/classicZoomFit.js', 'ClassicZoomFit'],
+        ['classic/classicLivePreview.js', 'ClassicLivePreview'],
         ['classic/classicMain.js', 'TreeGrowthClassic']
     ],
 

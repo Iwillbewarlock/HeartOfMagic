@@ -163,7 +163,7 @@
         if (typeof TreeGrowth !== 'undefined' && TreeGrowth.modes && TreeGrowth.activeMode) {
             var modeModule = TreeGrowth.modes[TreeGrowth.activeMode];
             if (modeModule && typeof modeModule.getPositionMap === 'function') {
-                _cachedPosMap = modeModule.getPositionMap();
+                _cachedPosMap = modeModule.getPositionMap({ layoutNow: true });
             }
         }
         return _cachedPosMap;

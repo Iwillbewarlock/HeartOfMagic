@@ -15,6 +15,7 @@
  *   classicBuildRequest.js (ClassicBuildRequest - the build request to C++)
  *   classicTreeOutput.js   (ClassicTreeOutput - the tree JSON to save)
  *   classicZoomFit.js      (ClassicZoomFit - the Growth canvas fitted to the tree)
+ *   classicLivePreview.js  (ClassicLivePreview - mixed in: sample while a setting moves)
  *   treePreviewUtils.js (TreePreviewUtils)
  *   treePreview.js      (TreePreview.getOutput)
  *   treeGrowth.js       (TreeGrowth — registers into it)
@@ -98,140 +99,6 @@ var TreeGrowthClassic = {
         });
     },
 
-    // ---- Live preview ---------------------------------------------------------
-    // While a setting moves, the preview lays out a small sample of the tree (every
-    // school's first SAMPLE_PER_SCHOOL spells from its root down), which takes a few
-    // ms even without a JIT; LIVE_IDLE_MS after the last change it lays out the whole
-    // tree once, as Build and Apply use it. The sample shows the shape, not the final
-    // numbers: crowding and room depend on how many spells a school has.
-    SAMPLE_PER_SCHOOL: 60,
-    LIVE_IDLE_MS: 450,
-    _lastChange: 0,
-    _sampleTree: null,
-    _sampleLayout: null,
-    _liveTimer: null,
-    _gridSignature: '',
-
-    /** A layout setting changed: drop both layouts, draw the sample now and the whole tree when it settles. */
-    _relayoutSoon: function () {
-        if (!this._treeData) return;
-        var self = this;
-        this._lastChange = this._now();
-        this._layoutData = null;
-        this._sampleLayout = null;
-        if (this._liveTimer) clearTimeout(this._liveTimer);
-        this._liveTimer = setTimeout(function () {
-            self._liveTimer = null;
-            self._lastChange = 0;   // settled, whatever the clock says
-            if (typeof TreeGrowth !== 'undefined') TreeGrowth._markDirty();
-        }, this.LIVE_IDLE_MS + 20);
-    },
-
-    /** A clock that never goes back (performance.now when there is one). */
-    _now: function () {
-        return (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
-    },
-
-    /** Still moving: the last change is younger than LIVE_IDLE_MS. */
-    _settling: function () {
-        return this._lastChange > 0 && this._now() - this._lastChange < this.LIVE_IDLE_MS;
-    },
-
-    /** A new tree or none: nothing of the live preview carries over. */
-    _resetLive: function () {
-        if (this._liveTimer) clearTimeout(this._liveTimer);
-        this._liveTimer = null;
-        this._lastChange = 0;
-        this._sampleLayout = null;
-        this._sampleTree = null;
-    },
-
-    /**
-     * Everything the layout reads besides the tree and the Classic settings: the preview
-     * mode, its grid settings (Sun and Flat, the dot size aside) and the globe. A layout
-     * made from other inputs is stale (_checkGrid, applyTree).
-     */
-    _layoutInputs: function () {
-        var strip = function (o) {
-            var c = {};
-            for (var k in o) if (o.hasOwnProperty(k) && k !== 'nodeSize') c[k] = o[k];
-            return c;
-        };
-        return JSON.stringify([
-            typeof TreePreview !== 'undefined' ? TreePreview.activeMode : '',
-            typeof TreePreviewSun !== 'undefined' ? strip(TreePreviewSun.settings) : null,
-            typeof TreePreviewFlat !== 'undefined' ? strip(TreePreviewFlat.settings) : null,
-            typeof TreeCore !== 'undefined' ? [TreeCore.globeX, TreeCore.globeY, TreeCore.globeRadius] : null
-        ]);
-    },
-
-    /** The preview's grid worked out now from the current settings (not the last frame's), off screen. */
-    _freshBaseData: function () {
-        if (typeof TreePreview === 'undefined') return null;
-        var mode = TreePreview.modes ? TreePreview.modes[TreePreview.activeMode] : null;
-        if (mode && typeof mode.render === 'function' && typeof TreePreviewHidden !== 'undefined') {
-            var w = TreePreview._width > 0 ? TreePreview._width : TreePreviewHidden.FALLBACK_SIZE;
-            var h = TreePreview._height > 0 ? TreePreview._height : TreePreviewHidden.FALLBACK_SIZE;
-            mode.render(TreePreviewHidden.nullContext(), w, h, TreePreview.schoolData || {});
-        }
-        return TreePreview.getOutput ? TreePreview.getOutput() : null;
-    },
-
-    /** Lay the whole tree out on baseData and note what it was made from. */
-    _layoutWhole: function (baseData) {
-        this._layoutData = ClassicLayout.layoutAllSchools(this._treeData, baseData, this.settings);
-        this._layoutInputsUsed = this._layoutInputs();
-        this._gridSignature = this._layoutInputsUsed;
-        this._lastChange = 0;
-        this._sampleLayout = null;
-        return this._layoutData;
-    },
-
-    /** Every school cut to its first SAMPLE_PER_SCHOOL spells, root first, parents before children (cached per tree). */
-    _sample: function () {
-        // A fresh copy each time: ClassicLayout edits the tree it is given
-        if (this._sampleTree && this._sampleTree.source === this._treeData) return JSON.parse(this._sampleTree.json);
-        var data = this._treeData, out = { schools: {} }, limit = this.SAMPLE_PER_SCHOOL;
-        for (var key in data) {
-            if (data.hasOwnProperty(key) && key !== 'schools') out[key] = data[key];
-        }
-        for (var name in data.schools) {
-            if (!data.schools.hasOwnProperty(name)) continue;
-            var school = data.schools[name], nodes = school.nodes || [], byId = {}, i;
-            for (i = 0; i < nodes.length; i++) byId[nodes[i].formId] = nodes[i];
-            var keep = {}, order = [], queue = [school.root || (nodes[0] && nodes[0].formId)];
-            while (queue.length && order.length < limit) {
-                var id = queue.shift(), n = byId[id];
-                if (!n || keep[id]) continue;
-                keep[id] = true;
-                order.push(n);
-                var kids = n.children || [];
-                for (var k = 0; k < kids.length; k++) queue.push(kids[k]);
-            }
-            var copy = {};
-            for (var sk in school) if (school.hasOwnProperty(sk) && sk !== 'nodes') copy[sk] = school[sk];
-            copy.nodes = order.map(function (n) {
-                var c = {};
-                for (var nk in n) if (n.hasOwnProperty(nk)) c[nk] = n[nk];
-                c.children = (n.children || []).filter(function (cid) { return keep[cid]; });
-                if (n.prerequisites) c.prerequisites = n.prerequisites.filter(function (pid) { return keep[pid]; });
-                return c;
-            });
-            out.schools[name] = copy;
-        }
-        // A copy kept as text so ClassicLayout's edits never reach the real tree nor the cache
-        var json = JSON.stringify(out);
-        this._sampleTree = { source: this._treeData, json: json };
-        return JSON.parse(json);
-    },
-
-    /** The preview's grid settings changed (Sun/Flat/globe): the layout on the old grid is stale. */
-    _checkGrid: function () {
-        var sig = this._layoutInputs();
-        if (this._gridSignature && sig !== this._gridSignature) this._relayoutSoon();
-        this._gridSignature = sig;
-    },
-
     /**
      * Render the Classic Growth overlay onto the shared canvas.
      *
@@ -241,6 +108,7 @@ var TreeGrowthClassic = {
      * @param {Object|null} baseData - Output from TreePreview.getOutput()
      */
     render: function (ctx, w, h, baseData) {
+        this._showingSample = false;
         if (!baseData) {
             // No base data — show placeholder message
             ctx.save();
@@ -283,11 +151,7 @@ var TreeGrowthClassic = {
         // here would mark it built and start its locks (TreeGrowth._treeBuilt) - wait for the new one
         var buildPending = typeof state !== 'undefined' && state._classicGrowthBuildPending;
         if (this._treeData && (!this._layoutData || !this._layoutData.schools) && (this._settling() || buildPending)) {
-            if (!this._sampleLayout || this._sampleLayout.source !== this._treeData) {
-                this._sampleLayout = ClassicLayout.layoutAllSchools(this._sample(), baseData, this.settings);
-                if (this._sampleLayout) this._sampleLayout.source = this._treeData;
-            }
-            drawLayout = this._sampleLayout;
+            drawLayout = this._sampleFor(baseData);
         }
 
         // 2. Lazy layout: if we have tree data but no layout yet, try now
@@ -349,93 +213,10 @@ var TreeGrowthClassic = {
             }
         }
 
-        if (drawLayout === this._sampleLayout) {
-            ctx.save();
-            ctx.font = '11px sans-serif';
-            ctx.fillStyle = 'rgba(217, 164, 65, 0.85)';
-            ctx.textAlign = 'left';
-            ctx.textBaseline = 'top';
-            ctx.fillText(typeof tOr === 'function' ? tOr('preview.classic.sampleShown', null, 'Quick preview (part of the tree)') : 'Quick preview (part of the tree)', 8, 8);
-            ctx.restore();
-        }
+        this._showingSample = drawLayout === this._sampleLayout;
 
-        // 4. Draw per-school tier zone arcs (visual debug overlay)
-        // Each school has its own tree height, so zone rings differ per school.
-        var zi = drawLayout.zoneInfo;
-        if (zi && this.settings.tierZones) {
-            var tierVis = [
-                { key: 'Novice',     color: 'rgba(100,180,100,' },
-                { key: 'Apprentice', color: 'rgba(80,150,200,' },
-                { key: 'Adept',      color: 'rgba(180,160,80,' },
-                { key: 'Expert',     color: 'rgba(200,120,60,' },
-                { key: 'Master',     color: 'rgba(180,60,60,' }
-            ];
-
-            ctx.save();
-            for (var zSchoolName in schools) {
-                if (!schools.hasOwnProperty(zSchoolName)) continue;
-                var zSchool = schools[zSchoolName];
-                var treeMaxR = zSchool.treeMaxRadius || 0;
-                var growRange = treeMaxR - zi.ringRadius;
-                if (growRange < 1) continue;
-
-                // Determine angular span for this school from its root nodes
-                var zNodes = zSchool.nodes || [];
-                var avgAngle = 0;
-                var rootCount = 0;
-                for (var zni = 0; zni < zNodes.length; zni++) {
-                    if (zNodes[zni].isRoot) {
-                        avgAngle += Math.atan2(zNodes[zni].y, zNodes[zni].x);
-                        rootCount++;
-                    }
-                }
-                if (rootCount === 0) continue;
-                avgAngle /= rootCount;
-
-                // Draw zone arcs as 60-degree wedge centered on school direction
-                var arcSpan = Math.PI / 3; // 60 degrees
-                var arcStart = avgAngle - arcSpan / 2;
-                var arcEnd = avgAngle + arcSpan / 2;
-
-                for (var tvi = 0; tvi < tierVis.length; tvi++) {
-                    var tv = tierVis[tvi];
-                    var zone = this.settings.tierZones[tv.key];
-                    if (!zone) continue;
-
-                    var innerR = zi.ringRadius + (zone.min / 100) * growRange;
-                    var outerR = zi.ringRadius + (zone.max / 100) * growRange;
-
-                    // Outer boundary arc
-                    ctx.beginPath();
-                    ctx.arc(cx, cy, outerR, arcStart, arcEnd);
-                    ctx.strokeStyle = tv.color + '0.3)';
-                    ctx.lineWidth = 1;
-                    ctx.setLineDash([3, 4]);
-                    ctx.stroke();
-
-                    // Inner boundary arc
-                    ctx.beginPath();
-                    ctx.arc(cx, cy, innerR, arcStart, arcEnd);
-                    ctx.strokeStyle = tv.color + '0.2)';
-                    ctx.lineWidth = 1;
-                    ctx.stroke();
-
-                    // Label at the midpoint of the outer arc
-                    if (tvi === 0 || tvi === 4) { // Only label Novice and Master to avoid clutter
-                        ctx.setLineDash([]);
-                        var labelAngle = avgAngle;
-                        var labelR = outerR + 6;
-                        ctx.font = '8px sans-serif';
-                        ctx.fillStyle = tv.color + '0.5)';
-                        ctx.textAlign = 'center';
-                        ctx.textBaseline = 'middle';
-                        ctx.fillText(tv.key, cx + Math.cos(labelAngle) * labelR, cy + Math.sin(labelAngle) * labelR);
-                    }
-                }
-            }
-            ctx.setLineDash([]);
-            ctx.restore();
-        }
+        // 4. Per-school tier zone arcs (ClassicRenderer)
+        ClassicRenderer.renderTierZones(ctx, cx, cy, schools, drawLayout.zoneInfo, this.settings.tierZones);
     },
 
     // =========================================================================
@@ -661,7 +442,13 @@ var TreeGrowthClassic = {
      * Return the current layout position map (formId → {x, y}) for preview rendering.
      * Returns null if no tree has been built yet.
      */
-    getPositionMap: function () {
+    getPositionMap: function (opts) {
+        // Locks measure distances on the whole tree: while a setting settles (only the sample is
+        // laid out) lay the whole tree out now rather than fall back to the old positions
+        if (opts && opts.layoutNow && this._treeData && (!this._layoutData || !this._layoutData.schools)) {
+            var baseData = this._freshBaseData();
+            if (baseData) this._layoutWhole(baseData);
+        }
         if (!this._layoutData || !this._layoutData.schools) return null;
         var posMap = {};
         var schools = this._layoutData.schools;
@@ -737,6 +524,13 @@ var TreeGrowthClassic = {
 // =============================================================================
 // SELF-REGISTRATION
 // =============================================================================
+
+// The live preview (classicLivePreview.js, loaded before this file)
+if (typeof ClassicLivePreview !== 'undefined') {
+    for (var livePreviewKey in ClassicLivePreview) {
+        if (ClassicLivePreview.hasOwnProperty(livePreviewKey)) TreeGrowthClassic[livePreviewKey] = ClassicLivePreview[livePreviewKey];
+    }
+}
 
 if (typeof TreeGrowth !== 'undefined') {
     TreeGrowth.registerMode('classic', TreeGrowthClassic);

@@ -122,13 +122,14 @@ var TreeBuilderSetting = {
         if (byCost) byCost.checked = this.tiersByCost();
     },
 
-    loadFrom: function(data) {
+    /** opts.keepSeed: a preset or the saved tree shape (scannerPresets.js) - the tree number stays the
+     *  player's; only the saved config sets it (an old snapshot on disk can still hold a treeSeed). */
+    loadFrom: function(data, opts) {
         settings.treeTypeGrouping = (data && data.treeTypeGrouping !== undefined) ?
             data.treeTypeGrouping : this.DEFAULT_TYPE_GROUPING;
         settings.treeTypeGrouping = this.typeGrouping();
         settings.treeTiersByCost = !!(data && data.treeTiersByCost === true);
-        // A preset without a seed leaves the player's (presets save the look, not this)
-        if (data && data.treeSeed !== undefined) settings.treeSeed = data.treeSeed;
+        if (!(opts && opts.keepSeed) && data && data.treeSeed !== undefined) settings.treeSeed = data.treeSeed;
         settings.treeSeed = this.seed();
         this.syncControls();
     },

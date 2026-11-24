@@ -172,6 +172,8 @@ function applyScannerPreset(name, opts) {
     console.log('[ScannerPresets] Applying preset:', name);
     applyScannerSettings(preset.settings);
     _activeScannerPreset = name;
+    // What the preset gives, to tell later whether the player changed anything (settingsPanel.js saveTo)
+    window._treeShapePresetCapture = JSON.stringify(captureScannerSettings());
     // A preset picked by the player replaces the settings kept from last time
     if (!atStart) {
         window._treeShapeRestored = true;
@@ -262,7 +264,7 @@ function applyScannerSettings(s) {
     // A preset from before they were saved gets the defaults (1.0, off), so a
     // preset gives the same build whatever was set before it
     if (typeof TreeBuilderSetting !== 'undefined') {
-        TreeBuilderSetting.loadFrom(s);
+        TreeBuilderSetting.loadFrom(s, { keepSeed: true });
     }
 
     // --- Tree Growth active mode ---

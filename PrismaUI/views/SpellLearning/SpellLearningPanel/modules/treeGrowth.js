@@ -381,6 +381,9 @@ var TreeGrowth = {
 
         ctx.restore();
 
+        // Labels that stay the same size whatever the zoom (screen space, after the DPR scale)
+        if (modeModule && typeof modeModule.renderScreen === 'function') modeModule.renderScreen(ctx, w, h);
+
         // Draw zoom level indicator
         ctx.font = '10px sans-serif';
         ctx.fillStyle = 'rgba(184, 168, 120, 0.4)';

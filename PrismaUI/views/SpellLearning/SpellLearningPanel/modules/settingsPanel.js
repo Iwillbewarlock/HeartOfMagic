@@ -861,8 +861,19 @@ function saveUnifiedConfig() {
     if (typeof RenderSettings !== 'undefined') RenderSettings.saveTo(unifiedConfig);
     if (typeof TreeBuilderSetting !== 'undefined') TreeBuilderSetting.saveTo(unifiedConfig);
     // The tree settings as the player left them (a restart re-applies the active preset first, then these)
+    // treeShapeChanged false: the player left the preset as it is, so a restart follows the preset
+    // (a later update to it reaches them). A flag, not a missing key: the C++ save merges into the
+    // file (MergeJsonNonNull), so an old snapshot left out of the text would stay on disk
     if (typeof captureScannerSettings === 'function') {
-        unifiedConfig.treeShapeCurrent = window._treeShapeRestored === false ? window._treeShapeSaved : captureScannerSettings();
+        if (window._treeShapeRestored === false) {
+            unifiedConfig.treeShapeCurrent = window._treeShapeSaved;
+            unifiedConfig.treeShapeChanged = true;
+        } else {
+            var shapeNow = captureScannerSettings();
+            unifiedConfig.treeShapeCurrent = shapeNow;
+            unifiedConfig.treeShapeChanged = !window._treeShapePresetCapture ||
+                JSON.stringify(shapeNow) !== window._treeShapePresetCapture;
+        }
     }
     if (typeof AutoBuildSetting !== 'undefined') AutoBuildSetting.saveTo(unifiedConfig);
 
@@ -1083,7 +1094,7 @@ window.onUnifiedConfigLoaded = function(dataStr) {
         if (typeof RenderSettings !== 'undefined') RenderSettings.loadFrom(data);
         if (typeof TreeBuilderSetting !== 'undefined') TreeBuilderSetting.loadFrom(data);
     // Kept until the presets are loaded and the active one applied (uiHelpers.js), then put back on top
-    if (data.treeShapeCurrent && typeof data.treeShapeCurrent === 'object') {
+    if (data.treeShapeChanged !== false && data.treeShapeCurrent && typeof data.treeShapeCurrent === 'object') {
         if (window._scannerPresetsApplied && window._treeShapeRestored !== false) {
             // The presets came first (or this is a second config reply): nothing will restore it later
             if (window._treeShapeRestored !== true && typeof applyScannerSettings === 'function') applyScannerSettings(data.treeShapeCurrent);
