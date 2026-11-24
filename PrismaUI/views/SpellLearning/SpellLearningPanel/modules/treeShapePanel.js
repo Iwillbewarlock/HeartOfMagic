@@ -60,15 +60,15 @@ var TreeShapePanel = {
             { key: 'gridReference', scope: 'sun', group: 'spacing', type: 'slider', sunOnly: true,
               min: this.SPACING_MIN, max: this.SPACING_MAX, step: 25,
               label: this._t('treeShape.pointSpacing', 'Point spacing'),
-              desc: this._t('treeShape.pointSpacingDesc', 'Higher spreads the free spots wider: a bigger tree with more room between spells.'),
+              desc: this._t('treeShape.pointSpacingDesc', 'Higher makes the whole tree bigger.'),
               text: function (v) { return String(v); } },
             { key: 'tierDensity', scope: 'sun', group: 'spacing', type: 'slider', sunOnly: true,
               min: 0, max: this.RING_MAX - this.RING_MIN, step: 1,
               toSlider: function (v) { return self.RING_MAX - Math.max(self.RING_MIN, Math.min(self.RING_MAX, v)); },
               fromSlider: function (s) { return self.RING_MAX - s; },
-              label: this._t('treeShape.ringSpacing', 'Ring spacing'),
-              desc: this._t('treeShape.ringSpacingDesc', 'How far apart the rings of free spots are. Right is wider.'),
-              text: function (v) { return self._t('treeShape.apart', '{{n}} apart', { n: Math.round(Math.min(40, 250 / v)) }); } },
+              label: this._t('treeShape.ringSpacing', 'Space between spells'),
+              desc: this._t('treeShape.ringSpacingDesc', 'How far a spell sits from its neighbours. Right is wider.'),
+              text: function (v) { return self._t('treeShape.apart', '{{n}}', { n: Math.round(Math.min(40, 250 / v)) }); } },
 
             { key: 'gridType', scope: 'sun', group: 'layout', type: 'choice', sunOnly: true,
               label: this._t('preview.sun.gridType', 'Point pattern'),
@@ -346,7 +346,7 @@ var TreeShapePanel = {
         // A ring spacing from before 1.11.0 above the range: kept, with a warning (the slider shows its left end)
         var ring = this._rowByKey('tierDensity'), ringDesc = document.getElementById('ts_tierDensity_desc');
         if (ringDesc) ringDesc.textContent = sun.tierDensity > self.RING_MAX
-            ? this._t('treeShape.ringTooTight', 'Your saved value ({{v}}) packs the rings so tight that branches tangle. Move the slider to fix it.', { v: sun.tierDensity })
+            ? this._t('treeShape.ringTooTight', 'Your saved value ({{v}}) packs spells so tight that branches tangle. Move the slider to fix it.', { v: sun.tierDensity })
             : ring.desc;
     }
 };
