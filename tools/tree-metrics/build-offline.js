@@ -235,7 +235,7 @@ function main() {
     var cppMs = Date.now() - started;
 
     var pristine = JSON.stringify(treeData);
-    var layoutMs = 0, declutterMs = 0;
+    var layoutMs = 0, declutterMs = 0, forward = null, touching = null;
     /** One pass over a fresh copy of the C++ tree (ClassicLayout edits the tree it is given) */
     var pass = function (withRadialOrder, withDeclutter) {
         var data = JSON.parse(pristine);
@@ -255,6 +255,13 @@ function main() {
             t0 = Date.now();
             P.LayoutDeclutter.apply(b.output);
             declutterMs = Date.now() - t0;
+            // classicMain.js applyTree does the same after its declutter
+            if (applied.classic.forwardOnly) {
+                forward = P.ClassicRadialOrder.pushOutward(b.output);
+                forward.touchingAfterPush = P.LayoutDeclutter._countOverlaps(P.LayoutDeclutter._collect(b.output, false).list);
+                P.ClassicRadialOrder.separateOnArcs(b.output, 2 * P.LayoutDeclutter.TOUCH_RADIUS);
+            }
+            touching = P.LayoutDeclutter._countOverlaps(P.LayoutDeclutter._collect(b.output, false).list);
         }
         return b;
     };
@@ -275,6 +282,8 @@ function main() {
         sun: P.TreePreviewSun.settings, set: opts.set };
     result.placed = built.posCount;
     if (stages) result.stages = stages;
+    result.forward = forward;
+    result.touching = touching;
     result.unplaced = spells.length - result.total.spells;
     result.ms = { cpp: cppMs, layout: layoutMs, declutter: declutterMs };
 
@@ -286,6 +295,7 @@ function main() {
         console.log('input ' + spells.length + ' spells, placed ' + result.total.spells + ', unplaced ' + result.unplaced +
             ', grid points ' + baseData.gridPoints.length + ' | C++ ' + cppMs + ' ms, layout ' + layoutMs +
             ' ms, declutter ' + declutterMs + ' ms' + (opts.set.length ? ' | set ' + opts.set.join(' ') : ''));
+        console.log('pairs of spells touching: ' + touching + (forward ? ' | pushed outward: ' + forward.moved + ', touching after the push: ' + forward.touchingAfterPush + ', still inward: ' + forward.left : ''));
         if (stages) {
             ['placed', 'swapped'].forEach(function (k) {
                 console.log('stage ' + k + ': crossings ' + stages[k].crossings + ', inward ' + stages[k].inward);

@@ -444,7 +444,14 @@ var TreeGrowthClassic = {
                 console.log('[ClassicGrowth] Apply: the build at game start had ended - not saved');
                 return;
             }
-            if (!SpellTreeSave.send(output, auto ? 'auto build' : 'apply', undefined, seen)) return;
+            // "Forward only": the declutter moves spells without regard to their lines'
+            // direction, so the rule is put back on the final coordinates
+            if (TreeGrowthClassic.settings.forwardOnly && typeof ClassicRadialOrder !== 'undefined') {
+                var pushed = ClassicRadialOrder.pushOutward(output);
+                var touching = ClassicRadialOrder.separateOnArcs(output, 2 * LayoutDeclutter.TOUCH_RADIUS);
+                console.log('[ClassicGrowth] Forward only: ' + pushed.moved + ' spells moved outward, ' +
+                    pushed.left + ' branches still inward, ' + touching + ' pairs touching');
+            }            if (!SpellTreeSave.send(output, auto ? 'auto build' : 'apply', undefined, seen)) return;
 
             // Load into the spell tree viewer so it displays immediately. The build at
             // game start with the panel closed leaves progress and known spells to the

@@ -42,6 +42,10 @@ var ClassicRadialOrder = {
     ALLOW: 1,           // a trade may lengthen the lines by this many tier spacings
     /** A child this much nearer the centre than its parent runs inward (world units) */
     INWARD_EPS: 0.01,
+    /** How far past its parent's distance pushOutward puts a child (world units) */
+    FORWARD_STEP: 1,
+    /** Rounds separateOnArcs gives the spells to move apart */
+    ARC_ROUNDS: 40,
     PASSES: 16,
 
     /**
@@ -251,7 +255,123 @@ var ClassicRadialOrder = {
         var x = a.x, y = a.y, g = a.gridIdx;
         a.x = b.x; a.y = b.y; a.gridIdx = b.gridIdx;
         b.x = x; b.y = y; b.gridIdx = g;
+    },
+
+    /**
+     * The saved tree's last step under "forward only": no branch runs toward the
+     * centre. Walks each school from its roots, parents before children, and moves a
+     * child that is nearer (0,0) than its parent straight out along its own ray to
+     * its parent's distance plus FORWARD_STEP. Its angle is kept, so it stays in its
+     * school's sector; a spell is only ever moved outward. Runs after the declutter
+     * (which moves spells without regard to their lines' direction) on the final
+     * coordinates, in JS only, whichever declutter ran. O(spells).
+     * Limit: it can put a spell on top of another (counted by the caller's metrics);
+     * the upgrade is to keep the rule inside the declutter's rounds, in both twins.
+     * @param {Object} output - the tree being saved ({ schools: { name: { nodes } }, layoutMode, noRotate })
+     * @returns {{moved: number, left: number}} spells moved, branches still inward (a loop in the data)
+     */
+    pushOutward: function(output) {
+        var result = { moved: 0, left: 0 };
+        if (!output || !output.schools || output.layoutMode === 'flat' || output.noRotate === true) return result;
+        var eps = this.INWARD_EPS, step = this.FORWARD_STEP;
+        var radius = function(n) { return Math.sqrt(n.x * n.x + n.y * n.y); };
+        for (var name in output.schools) {
+            if (!output.schools.hasOwnProperty(name)) continue;
+            var nodes = (output.schools[name] && output.schools[name].nodes) || [];
+            var byId = {}, hasParent = {}, i;
+            for (i = 0; i < nodes.length; i++) byId[nodes[i].formId] = nodes[i];
+            for (i = 0; i < nodes.length; i++) {
+                var kids = nodes[i].children || [];
+                for (var k = 0; k < kids.length; k++) if (byId[kids[k]] && !byId[kids[k]].isRoot) hasParent[kids[k]] = true;
+            }
+            var queue = [], seen = {};
+            for (i = 0; i < nodes.length; i++) {
+                if (!hasParent[nodes[i].formId]) { queue.push(nodes[i]); seen[nodes[i].formId] = true; }
+            }
+            for (var q = 0; q < queue.length; q++) {
+                var parent = queue[q], rp = radius(parent);
+                var children = parent.children || [];
+                for (var c = 0; c < children.length; c++) {
+                    var child = byId[children[c]];
+                    if (!child || child.isRoot) continue;
+                    if (seen[child.formId]) {
+                        if (radius(child) < rp - eps) result.left++;
+                        continue;
+                    }
+                    seen[child.formId] = true;
+                    var rc = radius(child);
+                    if (rc < rp - eps && rc > eps) {
+                        var scale = (rp + step) / rc;
+                        child.x = Math.round(child.x * scale * 100) / 100;
+                        child.y = Math.round(child.y * scale * 100) / 100;
+                        result.moved++;
+                    }
+                    queue.push(child);
+                }
+            }
+        }
+        return result;
+    },
+
+    /**
+     * After pushOutward: spells it put on top of each other move apart round the
+     * centre, each keeping its distance from it - so no branch's direction changes.
+     * Roots stay; a spell stays inside its school's sector (start/endAngle, degrees).
+     * O(rounds x spells^2) worst case over one school's touching pairs only; a school
+     * of 600 spells is a few ms.
+     * @param {Object} output - as pushOutward
+     * @param {number} minDist - centres nearer than this touch (world units)
+     * @returns {number} pairs still touching after ARC_ROUNDS
+     */
+    separateOnArcs: function(output, minDist) {
+        if (!output || !output.schools || !(minDist > 0)) return 0;
+        var left = 0;
+        for (var name in output.schools) {
+            if (!output.schools.hasOwnProperty(name)) continue;
+            var school = output.schools[name];
+            var nodes = (school && school.nodes) || [];
+            var lo = typeof school.startAngle === 'number' ? school.startAngle * Math.PI / 180 : null;
+            var hi = typeof school.endAngle === 'number' ? school.endAngle * Math.PI / 180 : null;
+            for (var round = 0; round < this.ARC_ROUNDS; round++) {
+                left = 0;
+                for (var i = 0; i < nodes.length; i++) {
+                    for (var j = i + 1; j < nodes.length; j++) {
+                        var a = nodes[i], b = nodes[j];
+                        var dx = b.x - a.x, dy = b.y - a.y;
+                        var d = Math.sqrt(dx * dx + dy * dy);
+                        if (d >= minDist) continue;
+                        left++;
+                        // b goes the way it already lies from a (by index when on one ray)
+                        var cross = a.x * b.y - a.y * b.x;
+                        var dir = Math.abs(cross) > 1e-6 ? (cross > 0 ? 1 : -1) : 1;
+                        var need = (minDist - d) / 2 + 0.5;
+                        this._turn(a, a.isRoot ? 0 : -dir * need, lo, hi);
+                        this._turn(b, b.isRoot ? 0 : dir * need, lo, hi);
+                    }
+                }
+                if (!left) break;
+            }
+        }
+        return left;
+    },
+
+    /** Move a spell `arc` world units round the centre (its distance kept), within [lo, hi] radians when given. */
+    _turn: function(n, arc, lo, hi) {
+        var r = Math.sqrt(n.x * n.x + n.y * n.y);
+        if (!arc || r < 1) return;
+        var angle = Math.atan2(n.y, n.x) + arc / r;
+        if (lo !== null && hi !== null && hi > lo) {
+            // The sector's angles as given, and the same angle a turn earlier or later
+            var best = angle, turns = [0, 2 * Math.PI, -2 * Math.PI], inside = false;
+            for (var k = 0; k < turns.length && !inside; k++) {
+                var cand = angle + turns[k];
+                if (cand >= lo && cand <= hi) { best = cand; inside = true; }
+            }
+            if (!inside) return;
+            angle = best;
+        }
+        n.x = Math.round(Math.cos(angle) * r * 100) / 100;
+        n.y = Math.round(Math.sin(angle) * r * 100) / 100;
     }
 };
-
 if (typeof window !== 'undefined') window.ClassicRadialOrder = ClassicRadialOrder;
