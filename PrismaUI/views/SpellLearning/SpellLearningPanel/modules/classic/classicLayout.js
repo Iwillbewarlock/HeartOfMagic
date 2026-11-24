@@ -37,6 +37,12 @@ var ClassicLayout = {
     /** Score a candidate point loses per line its own line would cross (avoid crossing, second search); direction is +-1, a tier zone +-5 */
     CROSSING_COST: 20,
 
+    // avoidCrossing's state for the school being laid out (_layoutOnGrid resets it)
+    _lines: [],
+    _placedById: {},
+    _placedAt: {},
+    _waitingFor: {},
+
     /** Minimum spacing between grid points added by _densifyGrid. */
     _densifyMinSpacing: function (tierSpacing) {
         var ratio = 1;
@@ -226,11 +232,11 @@ var ClassicLayout = {
                 var spellMap2 = this._spellMap || {};
                 var trades = ClassicRadialOrder.apply(positioned,
                     function (id) { return spellMap2[id] || null; }, grid.tierSpacing || grid.spacing || 30,
-                    { forwardOnly: !!ls.forwardOnly && mode !== 'flat' });
+                    { forwardOnly: ls.forwardOnly !== false && mode !== 'flat' });
                 console.log('[ClassicLayout] ' + sd2.name + ': ' + trades + ' radial order trades');
                 if (ls.avoidCrossing) {
                     var un = ClassicRadialOrder.untangle(positioned, grid.tierSpacing || grid.spacing || 30, {
-                        forwardOnly: !!ls.forwardOnly && mode !== 'flat', keepOrder: ls.untangleKeepOrder !== false,
+                        forwardOnly: ls.forwardOnly !== false && mode !== 'flat', keepOrder: ls.untangleKeepOrder !== false && mode !== 'flat',
                         spellOf: function (id) { return spellMap2[id] || null; } });
                     console.log('[ClassicLayout] ' + sd2.name + ': untangled ' + un.before + ' -> ' + un.after + ' crossings in ' + un.trades + ' trades');
                 }
@@ -349,7 +355,11 @@ var ClassicLayout = {
         var groups = this._buildGroups(rootFormId, rootChildren, schoolRoots, nodeLookup);
 
         var positioned = [];
-        this._lines = [];   // this school's lines so far (_noteLine), x1,y1,x2,y2 flat
+        // This school's lines so far (_notePlaced), x1,y1,x2,y2 flat, and its placed spells
+        this._lines = [];
+        this._placedById = {};
+        this._placedAt = {};
+        this._waitingFor = {};
         var placed = {};    // formId -> true (tree nodes already positioned)
         var occupied = {};  // grid point index -> true
         var queued = {};    // formId -> true (in BFS queue, prevents double-assign)
@@ -525,6 +535,7 @@ var ClassicLayout = {
                     isRoot: cur.parentFormId === null,
                     gridIdx: cur.gridIdx
                 });
+                this._notePlaced(positioned[positioned.length - 1]);
 
                 // Collect children for NEXT wave (not current)
                 var children = curNode.children || [];
@@ -762,6 +773,7 @@ var ClassicLayout = {
                         isRoot: false,
                         gridIdx: dfIdx
                     });
+                    this._notePlaced(positioned[positioned.length - 1]);
                     parentChildCount[bestAttachFormId] = (parentChildCount[bestAttachFormId] || 0) + 1;
 
                     // Enqueue children
@@ -939,11 +951,7 @@ var ClassicLayout = {
 
                 var fpPt = gridGraph.points[nearGridIdx];
                 var fpSpell = this._findSpell(fpId, spells);
-                if (this._avoidCrossing && fpParentId) {
-                    for (var fl = 0; fl < positioned.length; fl++) {
-                        if (positioned[fl].formId === fpParentId) { this._noteLine(positioned[fl], fpPt); break; }
-                    }
-                }
+
                 positioned.push({
                     formId: fpId,
                     x: fpPt.x,
@@ -956,6 +964,7 @@ var ClassicLayout = {
                     isRoot: false,
                     gridIdx: nearGridIdx
                 });
+                this._notePlaced(positioned[positioned.length - 1]);
                 if (fpParentId) {
                     parentChildCount[fpParentId] = (parentChildCount[fpParentId] || 0) + 1;
                 }
@@ -1110,14 +1119,27 @@ var ClassicLayout = {
                 if (slots.indexOf(more[m]) < 0) slots.push(more[m]);
             }
         }
-        var from = gridGraph.points[parentIdx];
-        for (var s = 0; s < slots.length; s++) this._noteLine(from, gridGraph.points[slots[s]]);
         return slots;
     },
 
-    /** A line the school now draws (parent to child), for _crossings. */
-    _noteLine: function (a, b) {
-        if (this._avoidCrossing && a && b) this._lines.push(a.x, a.y, b.x, b.y);
+    /**
+     * A spell was placed (every positioned.push): its line to its parent, when that is
+     * placed, becomes one of the school's lines for _crossings. The lines are the placed
+     * spells' own coordinates, so a root placed off its grid point counts where it is.
+     */
+    _notePlaced: function (entry) {
+        if (!this._avoidCrossing || !entry) return;
+        this._placedById[entry.formId] = entry;
+        if (typeof entry.gridIdx === 'number') this._placedAt[entry.gridIdx] = entry;
+        var parent = entry.parentFormId ? this._placedById[entry.parentFormId] : null;
+        if (parent) this._lines.push(parent.x, parent.y, entry.x, entry.y);
+        // A child placed before its parent: its line is noted when the parent comes
+        var waiting = this._waitingFor[entry.formId];
+        if (waiting) {
+            for (var w = 0; w < waiting.length; w++) this._lines.push(entry.x, entry.y, waiting[w].x, waiting[w].y);
+            delete this._waitingFor[entry.formId];
+        }
+        if (entry.parentFormId && !parent) (this._waitingFor[entry.parentFormId] = this._waitingFor[entry.parentFormId] || []).push(entry);
     },
 
     /**
@@ -1208,7 +1230,8 @@ var ClassicLayout = {
                     continue;
                 }
 
-                var lineCrossings = this._avoidCrossing ? this._crossings(parent.x, parent.y, n.x, n.y) : 0;
+                var from = this._avoidCrossing ? (this._placedAt[parentIdx] || parent) : parent;
+                var lineCrossings = this._avoidCrossing ? this._crossings(from.x, from.y, n.x, n.y) : 0;
                 if (strictNoCrossing && lineCrossings > 0) {
                     queue.push({ idx: nIdx, depth: curDepth + 1 });
                     continue;

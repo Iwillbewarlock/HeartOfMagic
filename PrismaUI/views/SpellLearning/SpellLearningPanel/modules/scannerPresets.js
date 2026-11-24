@@ -204,6 +204,9 @@ function applyScannerPreset(name) {
 
     // --- Classic Growth ---
     if (s.classicSettings && typeof TreeGrowthClassic !== 'undefined') {
+        // Options newer than the preset: their defaults, not the previous preset's (1.11.0)
+        if (!('forwardOnly' in s.classicSettings)) TreeGrowthClassic.settings.forwardOnly = true;
+        if (!('avoidCrossing' in s.classicSettings)) TreeGrowthClassic.settings.avoidCrossing = false;
         _deepCopy(s.classicSettings, TreeGrowthClassic.settings);
         _updateDragInputs({
             'tgClassicOpacity': TreeGrowthClassic.settings.ghostOpacity,

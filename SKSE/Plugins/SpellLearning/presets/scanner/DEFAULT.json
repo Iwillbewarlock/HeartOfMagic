@@ -32,7 +32,8 @@
           "min": 0
         }
       },
-      "forwardOnly": true
+      "forwardOnly": true,
+      "avoidCrossing": false
     },
     "flatSettings": {
       "direction": "horizontal",

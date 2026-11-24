@@ -343,8 +343,18 @@ var ClassicRadialOrder = {
         }
 
         out.before = total();
+        if (!out.before) return out;
         var reach = this.UNTANGLE_REACH * spacing;
         for (var pass = 0; pass < this.UNTANGLE_PASSES; pass++) {
+            // Only a spell with a crossing line can take a crossing away by moving
+            var crossed = {};
+            for (var e1 = 0; e1 < edges.length; e1++) {
+                for (var e2 = e1 + 1; e2 < edges.length; e2++) {
+                    if (!cross(edges[e1], edges[e2])) continue;
+                    crossed[edges[e1].p.formId] = crossed[edges[e1].c.formId] = true;
+                    crossed[edges[e2].p.formId] = crossed[edges[e2].c.formId] = true;
+                }
+            }
             var cells = {};
             for (i = 0; i < placed.length; i++) {
                 var ck = Math.floor(placed[i].x / reach) + ',' + Math.floor(placed[i].y / reach);
@@ -353,7 +363,7 @@ var ClassicRadialOrder = {
             var trades = 0;
             for (i = 0; i < placed.length; i++) {
                 var a = placed[i];
-                if (a.isRoot || !own[a.formId].length) continue;
+                if (a.isRoot || !crossed[a.formId]) continue;
                 var cx = Math.floor(a.x / reach), cy = Math.floor(a.y / reach);
                 var best = null, bestGain = 0;
                 for (var gx = -1; gx <= 1; gx++) {
@@ -401,23 +411,24 @@ var ClassicRadialOrder = {
      * centre. Walks each school from its roots, parents before children, and moves a
      * child that is nearer (0,0) than its parent straight out along its own ray, as far
      * past its parent as it was short of it (at least FORWARD_STEP), and the branch below
-     * it by the same distance, so that branch keeps its shape. Its angle is kept, so it stays in its
-     * school's sector; a spell is only ever moved outward. Runs after the declutter
-     * (which moves spells without regard to their lines' direction) on the final
+     * it by the same distance, so that branch keeps its shape. Its angle is kept, so it
+     * stays in its school's sector; a spell is only ever moved outward, and past the
+     * heart (the globe and its clearance) when the ray crosses it. Runs after the
+     * declutter (which moves spells without regard to their lines' direction) on the final
      * coordinates, in JS only, whichever declutter ran. O(spells).
-     * Limit: it can put a spell on top of another (counted by the caller's metrics);
-     * the upgrade is to keep the rule inside the declutter's rounds, in both twins.
-     * @param {Object} output - the tree being saved ({ schools: { name: { nodes } }, layoutMode, noRotate })
+     * Limit: it can put a spell on top of another; separateOnArcs moves those apart.
+     * Flat and unturned layouts have no centre to grow away from: left as they are.
+     * @param {Object} output - the tree being saved ({ schools: { name: { nodes } }, globe, layoutMode, noRotate })
+     * @param {Object} [options] - { heartClearance: world units kept clear round the globe (LayoutDeclutter.HEART_CLEARANCE) }
      * @returns {{moved: number, left: number}} spells moved, branches still inward (a loop in the data)
      */
-    pushOutward: function(output) {
+    pushOutward: function(output, options) {
         var result = { moved: 0, left: 0 };
-        if (!output || !output.schools || output.layoutMode === 'flat' || output.noRotate === true) return result;
-        var eps = this.INWARD_EPS, step = this.FORWARD_STEP;
+        if (!this._radial(output)) return result;
+        var heart = this._heart(output, options);
+        var self = this, eps = this.INWARD_EPS, step = this.FORWARD_STEP;
         var radius = function(n) { return Math.sqrt(n.x * n.x + n.y * n.y); };
-        for (var name in output.schools) {
-            if (!output.schools.hasOwnProperty(name)) continue;
-            var nodes = (output.schools[name] && output.schools[name].nodes) || [];
+        var visit = function(nodes, sector) {
             var byId = {}, hasParent = {}, i;
             for (i = 0; i < nodes.length; i++) byId[nodes[i].formId] = nodes[i];
             for (i = 0; i < nodes.length; i++) {
@@ -425,105 +436,194 @@ var ClassicRadialOrder = {
                 for (var k = 0; k < kids.length; k++) if (byId[kids[k]] && !byId[kids[k]].isRoot) hasParent[kids[k]] = true;
             }
             var queue = [], seen = {}, lift = {};
-            for (i = 0; i < nodes.length; i++) {
-                if (!hasParent[nodes[i].formId]) { queue.push(nodes[i]); seen[nodes[i].formId] = true; }
-            }
-            for (var q = 0; q < queue.length; q++) {
-                var parent = queue[q], rp = radius(parent);
-                var children = parent.children || [];
-                for (var c = 0; c < children.length; c++) {
-                    var child = byId[children[c]];
-                    if (!child || child.isRoot) continue;
-                    if (seen[child.formId]) {
-                        if (radius(child) < rp - eps) result.left++;
-                        continue;
-                    }
-                    seen[child.formId] = true;
-                    var rc = radius(child), carried = lift[parent.formId] || 0, extra = 0;
-                    if (rc > eps) {
-                        // The branch below a moved spell moves out with it, so it keeps its shape
+            var walk = function() {
+                for (var q = 0; q < queue.length; q++) {
+                    var parent = queue[q], rp = radius(parent);
+                    var children = parent.children || [];
+                    for (var c = 0; c < children.length; c++) {
+                        var child = byId[children[c]];
+                        if (!child || child.isRoot) continue;
+                        if (seen[child.formId]) {
+                            if (radius(child) < rp - eps) result.left++;
+                            continue;
+                        }
+                        seen[child.formId] = true;
+                        var rc = radius(child), carried = lift[parent.formId] || 0, extra = 0;
+                        // A child on the centre has no ray: it takes its parent's (or its school's middle)
+                        var ux, uy;
+                        if (rc > eps) { ux = child.x / rc; uy = child.y / rc; }
+                        else if (rp > eps) { ux = parent.x / rp; uy = parent.y / rp; }
+                        else if (sector) { ux = Math.cos(sector.mid); uy = Math.sin(sector.mid); }
+                        else { result.left++; lift[child.formId] = carried; queue.push(child); continue; }
                         var target = rc + carried;
-                        if (target < rp - eps) {
+                        if (target < rp) {
                             // As far past the parent as it was short of it (at least FORWARD_STEP):
                             // a row of children pushed out stays spread, not stacked on one ring
                             var mirrored = rp + Math.max(step, rp - target);
                             extra = mirrored - target;
                             target = mirrored;
                         }
-                        if (target !== rc) {
-                            var scale = target / rc;
-                            child.x = Math.round(child.x * scale * 100) / 100;
-                            child.y = Math.round(child.y * scale * 100) / 100;
+                        var clear = self._pastHeart(ux, uy, target, heart);
+                        extra += clear - target;
+                        target = clear;
+                        if (Math.abs(target - rc) > 0.005) {
+                            child.x = Math.round(ux * target * 100) / 100;
+                            child.y = Math.round(uy * target * 100) / 100;
+                            // Rounding may not pull it back inside its parent's distance
+                            if (radius(child) < rp) {
+                                child.x = Math.round(ux * (target + 0.01) * 100) / 100;
+                                child.y = Math.round(uy * (target + 0.01) * 100) / 100;
+                            }
                             result.moved++;
                         }
+                        lift[child.formId] = carried + extra;
+                        queue.push(child);
                     }
-                    lift[child.formId] = carried + extra;
-                    queue.push(child);
                 }
+            };
+            for (i = 0; i < nodes.length; i++) {
+                if (!hasParent[nodes[i].formId]) { queue.push(nodes[i]); seen[nodes[i].formId] = true; }
             }
+            walk();
+            // A loop with no way in from a root: start it at its innermost spell
+            for (;;) {
+                var start = null;
+                for (i = 0; i < nodes.length; i++) {
+                    if (!seen[nodes[i].formId] && (!start || radius(nodes[i]) < radius(start))) start = nodes[i];
+                }
+                if (!start) break;
+                seen[start.formId] = true;
+                queue = [start];
+                walk();
+            }
+        };
+        for (var name in output.schools) {
+            if (!output.schools.hasOwnProperty(name)) continue;
+            var school = output.schools[name];
+            visit((school && school.nodes) || [], this._sectorOf(school));
         }
         return result;
     },
 
     /**
-     * After pushOutward: spells it put on top of each other move apart round the
-     * centre, each keeping its distance from it - so no branch's direction changes.
-     * Roots stay; a spell stays inside its school's sector (start/endAngle, degrees).
-     * O(rounds x spells^2) worst case over one school's touching pairs only; a school
-     * of 600 spells is a few ms.
+     * After pushOutward: spells it put on top of each other (in one school or two) move
+     * apart round the centre, each keeping its distance from it - so no branch's
+     * direction changes. Roots stay; a spell stays inside its school's sector and out of
+     * the heart. Pairs are found through a grid of minDist cells, O(spells) a round.
      * @param {Object} output - as pushOutward
      * @param {number} minDist - centres nearer than this touch (world units)
-     * @returns {number} pairs still touching after ARC_ROUNDS
+     * @param {Object} [options] - as pushOutward
+     * @returns {number} pairs still touching after the last round
      */
-    separateOnArcs: function(output, minDist) {
-        if (!output || !output.schools || !(minDist > 0)) return 0;
-        var left = 0;
-        for (var name in output.schools) {
+    separateOnArcs: function(output, minDist, options) {
+        if (!this._radial(output) || !(minDist > 0)) return 0;
+        var heart = this._heart(output, options);
+        var all = [], name, i, j;
+        for (name in output.schools) {
             if (!output.schools.hasOwnProperty(name)) continue;
             var school = output.schools[name];
+            var sector = this._sectorOf(school);
             var nodes = (school && school.nodes) || [];
-            var lo = typeof school.startAngle === 'number' ? school.startAngle * Math.PI / 180 : null;
-            var hi = typeof school.endAngle === 'number' ? school.endAngle * Math.PI / 180 : null;
-            for (var round = 0; round < this.ARC_ROUNDS; round++) {
-                left = 0;
-                for (var i = 0; i < nodes.length; i++) {
-                    for (var j = i + 1; j < nodes.length; j++) {
-                        var a = nodes[i], b = nodes[j];
-                        var dx = b.x - a.x, dy = b.y - a.y;
-                        var d = Math.sqrt(dx * dx + dy * dy);
-                        if (d >= minDist) continue;
-                        left++;
-                        // b goes the way it already lies from a (by index when on one ray)
-                        var cross = a.x * b.y - a.y * b.x;
-                        var dir = Math.abs(cross) > 1e-6 ? (cross > 0 ? 1 : -1) : 1;
-                        var need = (minDist - d) / 2 + 0.5;
-                        this._turn(a, a.isRoot ? 0 : -dir * need, lo, hi);
-                        this._turn(b, b.isRoot ? 0 : dir * need, lo, hi);
+            for (i = 0; i < nodes.length; i++) all.push({ n: nodes[i], sector: sector });
+        }
+        var min2 = minDist * minDist, left = 0;
+        for (var round = 0; round < this.ARC_ROUNDS; round++) {
+            var cells = {};
+            for (i = 0; i < all.length; i++) {
+                var ck = Math.floor(all[i].n.x / minDist) + ',' + Math.floor(all[i].n.y / minDist);
+                (cells[ck] = cells[ck] || []).push(i);
+            }
+            left = 0;
+            var moved = false;
+            for (i = 0; i < all.length; i++) {
+                var a = all[i];
+                var cx = Math.floor(a.n.x / minDist), cy = Math.floor(a.n.y / minDist);
+                for (var gx = -1; gx <= 1; gx++) {
+                    for (var gy = -1; gy <= 1; gy++) {
+                        var cell = cells[(cx + gx) + ',' + (cy + gy)];
+                        if (!cell) continue;
+                        for (j = 0; j < cell.length; j++) {
+                            if (cell[j] <= i) continue;
+                            var b = all[cell[j]];
+                            var dx = b.n.x - a.n.x, dy = b.n.y - a.n.y;
+                            var d2 = dx * dx + dy * dy;
+                            if (d2 >= min2) continue;
+                            left++;
+                            // b goes the way it already lies from a (by index when on one ray)
+                            var crossZ = a.n.x * b.n.y - a.n.y * b.n.x;
+                            var dir = Math.abs(crossZ) > 1e-6 ? (crossZ > 0 ? 1 : -1) : 1;
+                            var need = (minDist - Math.sqrt(d2)) / 2 + 0.5;
+                            if (!a.n.isRoot && this._turn(a.n, -dir * need, a.sector, heart)) moved = true;
+                            if (!b.n.isRoot && this._turn(b.n, dir * need, b.sector, heart)) moved = true;
+                        }
                     }
                 }
-                if (!left) break;
             }
+            if (!left || !moved) break;
         }
         return left;
     },
 
-    /** Move a spell `arc` world units round the centre (its distance kept), within [lo, hi] radians when given. */
-    _turn: function(n, arc, lo, hi) {
+    /** False for a layout with no centre to grow away from (flat, unturned) or no schools. */
+    _radial: function(output) {
+        return !!(output && output.schools && output.layoutMode !== 'flat' && output.noRotate !== true);
+    },
+
+    /** The globe and the room kept round it, as LayoutDeclutter keeps it ({x, y, r}). */
+    _heart: function(output, options) {
+        var g = (output && output.globe) || {};
+        var num = function(v, fallback) { return typeof v === 'number' && isFinite(v) ? v : fallback; };
+        var clearance = options && typeof options.heartClearance === 'number' ? options.heartClearance : 0;
+        return { x: num(g.x, 0), y: num(g.y, 0), r: num(g.radius, 45) + clearance };
+    },
+
+    /** A school's sector in radians ({lo, span, mid}), or null without start/endAngle. */
+    _sectorOf: function(school) {
+        if (!school || typeof school.startAngle !== 'number' || typeof school.endAngle !== 'number') return null;
+        var lo = school.startAngle * Math.PI / 180;
+        var span = (school.endAngle - school.startAngle) * Math.PI / 180;
+        var full = 2 * Math.PI;
+        span = ((span % full) + full) % full;
+        if (!(span > 0)) return null;
+        return { lo: lo, span: span, mid: lo + span / 2 };
+    },
+
+    /** The distance along the ray (ux, uy) at or past `target` that is outside the heart. */
+    _pastHeart: function(ux, uy, target, heart) {
+        var dx = ux * target - heart.x, dy = uy * target - heart.y;
+        if (dx * dx + dy * dy >= heart.r * heart.r) return target;
+        // The ray leaves the circle at t = (u.c) + sqrt((u.c)^2 - |c|^2 + r^2)
+        var uc = ux * heart.x + uy * heart.y;
+        var disc = uc * uc - (heart.x * heart.x + heart.y * heart.y) + heart.r * heart.r;
+        return disc > 0 ? Math.max(target, uc + Math.sqrt(disc) + this.FORWARD_STEP) : target;
+    },
+
+    /**
+     * Move a spell `arc` world units round the centre (its distance kept), clamped inside
+     * its sector; not into the heart. Returns whether it moved.
+     */
+    _turn: function(n, arc, sector, heart) {
         var r = Math.sqrt(n.x * n.x + n.y * n.y);
-        if (!arc || r < 1) return;
+        if (!arc || r < 1) return false;
         var angle = Math.atan2(n.y, n.x) + arc / r;
-        if (lo !== null && hi !== null && hi > lo) {
-            // The sector's angles as given, and the same angle a turn earlier or later
-            var best = angle, turns = [0, 2 * Math.PI, -2 * Math.PI], inside = false;
-            for (var k = 0; k < turns.length && !inside; k++) {
-                var cand = angle + turns[k];
-                if (cand >= lo && cand <= hi) { best = cand; inside = true; }
+        if (sector) {
+            var full = 2 * Math.PI;
+            var rel = (((angle - sector.lo) % full) + full) % full;
+            if (rel > sector.span) {
+                // Past one edge: to the nearer one
+                rel = (rel - sector.span < full - rel) ? sector.span : 0;
             }
-            if (!inside) return;
-            angle = best;
+            angle = sector.lo + rel;
         }
-        n.x = Math.round(Math.cos(angle) * r * 100) / 100;
-        n.y = Math.round(Math.sin(angle) * r * 100) / 100;
+        var x = Math.round(Math.cos(angle) * r * 100) / 100, y = Math.round(Math.sin(angle) * r * 100) / 100;
+        if (heart) {
+            var hx = x - heart.x, hy = y - heart.y;
+            if (hx * hx + hy * hy < heart.r * heart.r) return false;
+        }
+        if (Math.abs(x - n.x) < 0.005 && Math.abs(y - n.y) < 0.005) return false;
+        n.x = x;
+        n.y = y;
+        return true;
     }
 };
 if (typeof window !== 'undefined') window.ClassicRadialOrder = ClassicRadialOrder;

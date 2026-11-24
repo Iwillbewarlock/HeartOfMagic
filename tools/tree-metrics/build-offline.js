@@ -257,10 +257,11 @@ function main() {
             P.LayoutDeclutter.apply(b.output);
             declutterMs = Date.now() - t0;
             // classicMain.js applyTree does the same after its declutter
-            if (applied.classic.forwardOnly) {
-                forward = P.ClassicRadialOrder.pushOutward(b.output);
+            if (applied.classic.forwardOnly !== false) {
+                var fwdOptions = { heartClearance: P.LayoutDeclutter.HEART_CLEARANCE };
+                forward = P.ClassicRadialOrder.pushOutward(b.output, fwdOptions);
                 forward.touchingAfterPush = P.LayoutDeclutter._countOverlaps(P.LayoutDeclutter._collect(b.output, false).list);
-                P.ClassicRadialOrder.separateOnArcs(b.output, 2 * P.LayoutDeclutter.TOUCH_RADIUS);
+                if (forward.moved) P.ClassicRadialOrder.separateOnArcs(b.output, 2 * P.LayoutDeclutter.TOUCH_RADIUS, fwdOptions);
             }
             touching = P.LayoutDeclutter._countOverlaps(P.LayoutDeclutter._collect(b.output, false).list);
         }
