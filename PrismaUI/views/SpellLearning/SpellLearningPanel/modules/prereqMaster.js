@@ -57,9 +57,34 @@
      * Unlike Array.sort(()=>Math.random()-0.5), this produces a truly uniform
      * random permutation.
      */
+    // The random numbers of one lock run. Seeded from the tree's own seed (the C++ builder
+    // writes the one it used into the tree, a fixed one or a time one), so the same tree
+    // gets the same locks; Math.random when the tree has no seed.
+    var _random = Math.random;
+
+    /** mulberry32: a small seeded generator, [0, 1). */
+    function _seededRandom(seed) {
+        var a = seed >>> 0;
+        return function() {
+            a = (a + 0x6D2B79F5) >>> 0;
+            var t = a;
+            t = Math.imul(t ^ (t >>> 15), t | 1);
+            t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+            return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+    }
+
+    /** The seed the active tree was built with, or null. */
+    function _treeSeed() {
+        if (typeof TreeGrowth === 'undefined' || !TreeGrowth.modes || !TreeGrowth.activeMode) return null;
+        var mode = TreeGrowth.modes[TreeGrowth.activeMode];
+        var seed = mode && mode._treeData ? Number(mode._treeData.seed) : NaN;
+        return isFinite(seed) && seed > 0 ? seed : null;
+    }
+
     function _fisherYatesShuffle(arr) {
         for (var i = arr.length - 1; i > 0; i--) {
-            var j = Math.floor(Math.random() * (i + 1));
+            var j = Math.floor(_random() * (i + 1));
             var tmp = arr[i];
             arr[i] = arr[j];
             arr[j] = tmp;
@@ -760,6 +785,9 @@
     }
 
     function buildLockRequest() {
+        // A run's numbers start again from the tree's seed (an XOR keeps them apart from the builder's own)
+        var treeSeed = _treeSeed();
+        _random = treeSeed !== null ? _seededRandom(treeSeed ^ 0x5EED10C5) : Math.random;
         var allNodes = _getAllNodes();
         if (!allNodes || allNodes.size === 0) {
             _prmLog('No tree data available (allNodes=' + (allNodes ? allNodes.size : 'null') + ')');
@@ -830,7 +858,7 @@
         } else { // random
             schoolNames.forEach(function(s) { schoolLockBudgets[s] = 0; });
             for (var i = 0; i < totalLocks; i++) {
-                var randomSchool = schoolNames[Math.floor(Math.random() * schoolNames.length)];
+                var randomSchool = schoolNames[Math.floor(_random() * schoolNames.length)];
                 schoolLockBudgets[randomSchool]++;
             }
         }
@@ -990,7 +1018,7 @@
                 for (var si = 0; si < topN.length; si++) {
                     totalScore += Math.max(topN[si].score, 0.01); // floor at 0.01 so 0-scored items have a small chance
                 }
-                var roll = Math.random() * totalScore;
+                var roll = _random() * totalScore;
                 var cumulative = 0;
                 var chosen = topN[0]; // fallback
                 for (var ci = 0; ci < topN.length; ci++) {
@@ -1240,7 +1268,7 @@
                 for (var ts = 0; ts < validCandidates.length; ts++) {
                     totalScore += Math.max(validCandidates[ts].score, 0.01);
                 }
-                var roll = Math.random() * totalScore;
+                var roll = _random() * totalScore;
                 var cumul = 0;
                 var chosen = validCandidates[0];
                 for (var wc = 0; wc < validCandidates.length; wc++) {

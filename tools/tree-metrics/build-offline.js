@@ -232,7 +232,8 @@ function main() {
     config.selected_roots = {};
 
     var started = Date.now();
-    var treeData = runCppBuilder(spells, config, opts.seed);
+    // In the game the request's config.seed is the seed (TreeBuilderSetting); the test exe's -s overrides it, so pass it there
+    var treeData = runCppBuilder(spells, config, config.seed > 0 ? config.seed : opts.seed);
     var cppMs = Date.now() - started;
 
     var pristine = JSON.stringify(treeData);

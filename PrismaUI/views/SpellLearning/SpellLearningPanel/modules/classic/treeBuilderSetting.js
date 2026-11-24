@@ -15,6 +15,12 @@
  *   "tiers_by_cost" (BuildConfig::tiersByCost). The spells' levels - XP, the
  *   spell card - stay as they are.
  *
+ *   Seed (settings.treeSeed, whole number, default 0) - 0: a new tree each build
+ *   (the builder takes a time seed); any other number: the same tree from the same
+ *   spells and settings, and the same locks (PreReqMaster seeds from the tree's seed).
+ *   Sent as the build config's "seed" (BuildConfig::seed). Same tree means the same
+ *   version of the mod with the same load order; another version may differ.
+ *
  * Takes effect at the next build; a built tree does not change.
  *
  * Depends on: settings (state.js), treePreviewUtils.js (settingHTML, bindInput),
@@ -26,6 +32,7 @@ var TreeBuilderSetting = {
     DEFAULT_TYPE_GROUPING: 1,
     MAX_TYPE_GROUPING: 2,
     TYPE_GROUPING_STEP: 0.1,
+    MAX_SEED: 2147483647,
 
     /** The saved strength, in range and on the step (a bad value gives the default). */
     typeGrouping: function() {
@@ -40,10 +47,18 @@ var TreeBuilderSetting = {
         return typeof settings !== 'undefined' && settings.treeTiersByCost === true;
     },
 
+    /** The saved seed: a whole number 1..MAX_SEED, or 0 (a new tree each build). */
+    seed: function() {
+        var v = (typeof settings !== 'undefined') ? Number(settings.treeSeed) : NaN;
+        if (!isFinite(v) || v < 1) return 0;
+        return Math.min(this.MAX_SEED, Math.floor(v));
+    },
+
     /** Put the player's options into a build request's config. */
     applyTo: function(config) {
         config.type_grouping = this.typeGrouping();
         config.tiers_by_cost = this.tiersByCost();
+        if (this.seed() > 0) config.seed = this.seed();
         return config;
     },
 
@@ -99,17 +114,22 @@ var TreeBuilderSetting = {
             data.treeTypeGrouping : this.DEFAULT_TYPE_GROUPING;
         settings.treeTypeGrouping = this.typeGrouping();
         settings.treeTiersByCost = !!(data && data.treeTiersByCost === true);
+        // A preset without a seed leaves the player's (presets save the look, not this)
+        if (data && data.treeSeed !== undefined) settings.treeSeed = data.treeSeed;
+        settings.treeSeed = this.seed();
         this.syncControls();
     },
 
     saveTo: function(config) {
         config.treeTypeGrouping = this.typeGrouping();
         config.treeTiersByCost = this.tiersByCost();
+        config.treeSeed = this.seed();
     },
 
     reset: function() {
         settings.treeTypeGrouping = this.DEFAULT_TYPE_GROUPING;
         settings.treeTiersByCost = false;
+        settings.treeSeed = 0;
         this.syncControls();
     }
 };
