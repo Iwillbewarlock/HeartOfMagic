@@ -46,6 +46,9 @@ var ClassicRadialOrder = {
     FORWARD_STEP: 1,
     /** Rounds separateOnArcs gives the spells to move apart */
     ARC_ROUNDS: 40,
+    /** untangle: how far apart (in tier spacings) two spells may be to change places, and its passes */
+    UNTANGLE_REACH: 4,
+    UNTANGLE_PASSES: 12,
     PASSES: 16,
 
     /**
@@ -251,6 +254,142 @@ var ClassicRadialOrder = {
         return total;
     },
 
+    /**
+     * "Avoid crossing", after the trades: two nearby spells of one school change places
+     * when that leaves fewer of the school's lines crossing. A trade must take at least
+     * one crossing away, so the passes end; with keepOrder it must not put a higher tier
+     * nearer the centre than a lower one it was outside of, with forwardOnly not add a
+     * line running toward the centre.
+     * Cost: each candidate pair tests its own lines (a handful) against all the school's
+     * lines, so a pass is O(spells x neighbours x lines) - about 600 x 20 x 600 for the
+     * largest school seen (7 M segment tests, tens of ms). A spatial grid over the lines
+     * (layoutLineGrid.js) is the upgrade for schools several times that size.
+     * @param {Array<Object>} placed - as apply()
+     * @param {number} spacing - tier spacing (world units)
+     * @param {Object} [options] - { forwardOnly, keepOrder, spellOf }
+     * @returns {{trades: number, before: number, after: number}} trades made, crossings before and after
+     */
+    untangle: function(placed, spacing, options) {
+        var out = { trades: 0, before: 0, after: 0 };
+        if (!placed || placed.length < 4 || !(spacing > 0)) return out;
+        options = options || {};
+        var byId = {}, i, j;
+        for (i = 0; i < placed.length; i++) byId[placed[i].formId] = placed[i];
+        var edges = [], own = {};
+        for (i = 0; i < placed.length; i++) own[placed[i].formId] = [];
+        for (i = 0; i < placed.length; i++) {
+            var up = byId[placed[i].parentFormId];
+            if (!up || up === placed[i]) continue;
+            var e = { p: up, c: placed[i] };
+            edges.push(e);
+            own[up.formId].push(e);
+            own[placed[i].formId].push(e);
+        }
+        if (edges.length < 2) return out;
+
+        var cross = function(e, f) {
+            if (e.p === f.p || e.p === f.c || e.c === f.p || e.c === f.c) return false;
+            var ax = e.p.x, ay = e.p.y, bx = e.c.x, by = e.c.y;
+            var o1 = (bx - ax) * (f.p.y - ay) - (by - ay) * (f.p.x - ax);
+            var o2 = (bx - ax) * (f.c.y - ay) - (by - ay) * (f.c.x - ax);
+            if (o1 * o2 >= 0) return false;
+            var dx = f.c.x - f.p.x, dy = f.c.y - f.p.y;
+            var o3 = dx * (ay - f.p.y) - dy * (ax - f.p.x);
+            var o4 = dx * (by - f.p.y) - dy * (bx - f.p.x);
+            return o3 * o4 < 0;
+        };
+        // Crossings on the lines of a and b (a line of both, and a pair of their lines, once)
+        var crossingsAt = function(a, b) {
+            var mine = own[a.formId].concat(own[b.formId].filter(function(e2) { return own[a.formId].indexOf(e2) < 0; }));
+            var count = 0;
+            for (var m = 0; m < mine.length; m++) {
+                for (var k = 0; k < edges.length; k++) {
+                    var other = edges[k];
+                    if (other === mine[m]) continue;
+                    var idx = mine.indexOf(other);
+                    if (idx >= 0 && idx < m) continue;
+                    if (cross(mine[m], other)) count++;
+                }
+            }
+            return count;
+        };
+        var total = function() {
+            var count = 0;
+            for (var a2 = 0; a2 < edges.length; a2++) for (var b2 = a2 + 1; b2 < edges.length; b2++) if (cross(edges[a2], edges[b2])) count++;
+            return count;
+        };
+        var eps = this.INWARD_EPS;
+        var inwardAt = function(a, b) {
+            var mine = own[a.formId].concat(own[b.formId].filter(function(e2) { return own[a.formId].indexOf(e2) < 0; }));
+            var count = 0;
+            for (var m = 0; m < mine.length; m++) {
+                var rp = Math.sqrt(mine[m].p.x * mine[m].p.x + mine[m].p.y * mine[m].p.y);
+                var rc = Math.sqrt(mine[m].c.x * mine[m].c.x + mine[m].c.y * mine[m].c.y);
+                if (rc < rp - eps) count++;
+            }
+            return count;
+        };
+        var keys = null;
+        if (options.keepOrder) {
+            var spellOf = options.spellOf || function() { return null; };
+            var info = {};
+            for (i = 0; i < placed.length; i++) {
+                var sp = spellOf(placed[i].formId) || {};
+                info[placed[i].formId] = { skillLevel: sp.skillLevel || placed[i].skillLevel || '', magickaCost: sp.magickaCost };
+            }
+            var ranks = this.costRanks(placed.map(function(n) { return n.formId; }), function(id) { return info[id]; });
+            keys = {};
+            for (i = 0; i < placed.length; i++) keys[placed[i].formId] = this.key(info[placed[i].formId].skillLevel, ranks[placed[i].formId]);
+        }
+
+        out.before = total();
+        var reach = this.UNTANGLE_REACH * spacing;
+        for (var pass = 0; pass < this.UNTANGLE_PASSES; pass++) {
+            var cells = {};
+            for (i = 0; i < placed.length; i++) {
+                var ck = Math.floor(placed[i].x / reach) + ',' + Math.floor(placed[i].y / reach);
+                (cells[ck] = cells[ck] || []).push(placed[i]);
+            }
+            var trades = 0;
+            for (i = 0; i < placed.length; i++) {
+                var a = placed[i];
+                if (a.isRoot || !own[a.formId].length) continue;
+                var cx = Math.floor(a.x / reach), cy = Math.floor(a.y / reach);
+                var best = null, bestGain = 0;
+                for (var gx = -1; gx <= 1; gx++) {
+                    for (var gy = -1; gy <= 1; gy++) {
+                        var cell = cells[(cx + gx) + ',' + (cy + gy)];
+                        if (!cell) continue;
+                        for (j = 0; j < cell.length; j++) {
+                            var b = cell[j];
+                            if (b === a || b.isRoot) continue;
+                            var ddx = b.x - a.x, ddy = b.y - a.y;
+                            if (ddx * ddx + ddy * ddy > reach * reach) continue;
+                            if (keys) {
+                                var ka = keys[a.formId], kb = keys[b.formId];
+                                var ra = Math.sqrt(a.x * a.x + a.y * a.y), rb = Math.sqrt(b.x * b.x + b.y * b.y);
+                                // After the trade a stands at rb and b at ra: out of order if the higher key ends up nearer
+                                if (ka !== null && kb !== null && (ka - kb) * (rb - ra) < 0) continue;
+                            }
+                            var was = crossingsAt(a, b);
+                            if (!was) continue;
+                            var inWas = options.forwardOnly ? inwardAt(a, b) : 0;
+                            this._swap(a, b);
+                            var now = crossingsAt(a, b);
+                            var ok = now < was && (!options.forwardOnly || inwardAt(a, b) <= inWas);
+                            this._swap(a, b);
+                            if (ok && was - now > bestGain) { bestGain = was - now; best = b; }
+                        }
+                    }
+                }
+                if (best) { this._swap(a, best); trades++; }
+            }
+            out.trades += trades;
+            if (!trades) break;
+        }
+        out.after = total();
+        return out;
+    },
     _swap: function(a, b) {
         var x = a.x, y = a.y, g = a.gridIdx;
         a.x = b.x; a.y = b.y; a.gridIdx = b.gridIdx;

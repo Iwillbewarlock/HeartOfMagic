@@ -10,7 +10,7 @@
  *        [--like <spell_tree.json>]   only the spells that tree holds (the game's scan filters)
  *        [--preset <scanner preset>]  default SKSE/Plugins/SpellLearning/presets/scanner/DEFAULT.json
  *        [--set key=value ...]        classic.<k>, sun.<k>, flat.<k>, builder.<k>, mode=sun|flat,
- *                                     globeX, globeY, globeRadius  (value: JSON, or a bare word)
+ *                                     globeX, globeY, globeRadius, gridReference  (value: JSON, or a bare word)
  *        [--seed <n>]                 C++ seed, default 42 (0 would be a time seed)
  *        [--size <px>]                the preview canvas the grid is worked out on, default 400
  *                                     (TreePreviewHidden.FALLBACK_SIZE: the build at game start)
@@ -149,6 +149,7 @@ function applyPreset(P, preset, overrides) {
         else if (group === 'flat') P.TreePreviewFlat.settings[name] = value;
         else if (group === 'builder') builder[name] = value;
         else if (key === 'mode') mode = value;
+        else if (key === 'gridReference') P.TreePreviewSun.GRID_REFERENCE_SIZE = value;   // experiments only: no setting of the panel's yet
         else if (key in core) core[key] = value;
         else fail('--set does not know "' + key + '" (classic.*, sun.*, flat.*, builder.*, mode, globeX, globeY, globeRadius).');
     });

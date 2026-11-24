@@ -34,6 +34,9 @@ var ClassicLayout = {
     DENSIFY_TOLERANCE: 0.9,
     DENSIFY_MAX_ROUNDS: 60,
 
+    /** Score a candidate point loses per line its own line would cross (avoid crossing, second search); direction is +-1, a tier zone +-5 */
+    CROSSING_COST: 20,
+
     /** Minimum spacing between grid points added by _densifyGrid. */
     _densifyMinSpacing: function (tierSpacing) {
         var ratio = 1;
@@ -64,6 +67,9 @@ var ClassicLayout = {
         // 0 = no radial preference, 100 = radial dominates direction score (~3x)
         // Direction score is ±1.0, so radialWeight of 3.0 at max fully overrides it.
         this._radialWeight = radialBias * 0.03;
+
+        // Avoid crossing: a child's point is chosen so its line crosses no line already drawn (_findSlots)
+        this._avoidCrossing = !!ls.avoidCrossing;
 
         // Spell Matching: 'simple' = no theme scoring, 'layered'/'smart' = theme-aware
         var matchMode = ls.spellMatching || 'layered';
@@ -222,6 +228,12 @@ var ClassicLayout = {
                     function (id) { return spellMap2[id] || null; }, grid.tierSpacing || grid.spacing || 30,
                     { forwardOnly: !!ls.forwardOnly && mode !== 'flat' });
                 console.log('[ClassicLayout] ' + sd2.name + ': ' + trades + ' radial order trades');
+                if (ls.avoidCrossing) {
+                    var un = ClassicRadialOrder.untangle(positioned, grid.tierSpacing || grid.spacing || 30, {
+                        forwardOnly: !!ls.forwardOnly && mode !== 'flat', keepOrder: ls.untangleKeepOrder !== false,
+                        spellOf: function (id) { return spellMap2[id] || null; } });
+                    console.log('[ClassicLayout] ' + sd2.name + ': untangled ' + un.before + ' -> ' + un.after + ' crossings in ' + un.trades + ' trades');
+                }
             }
             result.schools[sd2.name] = {
                 nodes: positioned,
@@ -337,6 +349,7 @@ var ClassicLayout = {
         var groups = this._buildGroups(rootFormId, rootChildren, schoolRoots, nodeLookup);
 
         var positioned = [];
+        this._lines = [];   // this school's lines so far (_noteLine), x1,y1,x2,y2 flat
         var placed = {};    // formId -> true (tree nodes already positioned)
         var occupied = {};  // grid point index -> true
         var queued = {};    // formId -> true (in BFS queue, prevents double-assign)
@@ -926,6 +939,11 @@ var ClassicLayout = {
 
                 var fpPt = gridGraph.points[nearGridIdx];
                 var fpSpell = this._findSpell(fpId, spells);
+                if (this._avoidCrossing && fpParentId) {
+                    for (var fl = 0; fl < positioned.length; fl++) {
+                        if (positioned[fl].formId === fpParentId) { this._noteLine(positioned[fl], fpPt); break; }
+                    }
+                }
                 positioned.push({
                     formId: fpId,
                     x: fpPt.x,
@@ -1078,6 +1096,52 @@ var ClassicLayout = {
      * @returns {number[]} array of grid point indices
      */
     _findSlots: function (gridGraph, occupied, parentIdx, count, growDirX, growDirY, minR2, skillLevel, bfsDepth, theme) {
+        if (!this._avoidCrossing) {
+            return this._findSlotsPass(gridGraph, occupied, parentIdx, count, growDirX, growDirY, minR2, skillLevel, bfsDepth, theme, false);
+        }
+        // "Avoid crossing": first only points whose line to the parent crosses no line
+        // already drawn in this school; what is still missing comes from a second search
+        // where a crossing costs score instead (the fewest crossings among the points
+        // searched, not a guarantee).
+        var slots = this._findSlotsPass(gridGraph, occupied, parentIdx, count, growDirX, growDirY, minR2, skillLevel, bfsDepth, theme, true);
+        if (slots.length < count) {
+            var more = this._findSlotsPass(gridGraph, occupied, parentIdx, count, growDirX, growDirY, minR2, skillLevel, bfsDepth, theme, false);
+            for (var m = 0; m < more.length && slots.length < count; m++) {
+                if (slots.indexOf(more[m]) < 0) slots.push(more[m]);
+            }
+        }
+        var from = gridGraph.points[parentIdx];
+        for (var s = 0; s < slots.length; s++) this._noteLine(from, gridGraph.points[slots[s]]);
+        return slots;
+    },
+
+    /** A line the school now draws (parent to child), for _crossings. */
+    _noteLine: function (a, b) {
+        if (this._avoidCrossing && a && b) this._lines.push(a.x, a.y, b.x, b.y);
+    },
+
+    /**
+     * How many of the school's lines so far the line a-b would cross (strictly: a line
+     * from the same point does not count). A plain scan, O(lines) per call - a school
+     * of 600 spells is 600 lines and a few thousand candidates; move to a spatial grid
+     * (layoutLineGrid.js) if a school ten times that size gets slow.
+     */
+    _crossings: function (ax, ay, bx, by) {
+        var L = this._lines, count = 0;
+        for (var i = 0; i < L.length; i += 4) {
+            var cx = L[i], cy = L[i + 1], dx = L[i + 2], dy = L[i + 3];
+            var o1 = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax);
+            var o2 = (bx - ax) * (dy - ay) - (by - ay) * (dx - ax);
+            if (o1 * o2 >= 0) continue;
+            var o3 = (dx - cx) * (ay - cy) - (dy - cy) * (ax - cx);
+            var o4 = (dx - cx) * (by - cy) - (dy - cy) * (bx - cx);
+            if (o3 * o4 < 0) count++;
+        }
+        return count;
+    },
+
+    /** One search of _findSlots. strictNoCrossing: a point whose line would cross another is passed through, not taken. */
+    _findSlotsPass: function (gridGraph, occupied, parentIdx, count, growDirX, growDirY, minR2, skillLevel, bfsDepth, theme, strictNoCrossing) {
         if (count <= 0 || parentIdx < 0) return [];
         minR2 = minR2 || 0;
 
@@ -1144,6 +1208,12 @@ var ClassicLayout = {
                     continue;
                 }
 
+                var lineCrossings = this._avoidCrossing ? this._crossings(parent.x, parent.y, n.x, n.y) : 0;
+                if (strictNoCrossing && lineCrossings > 0) {
+                    queue.push({ idx: nIdx, depth: curDepth + 1 });
+                    continue;
+                }
+
                 // Direction score: alignment with growth direction from parent
                 var dx = n.x - parent.x;
                 var dy = n.y - parent.y;
@@ -1159,7 +1229,7 @@ var ClassicLayout = {
                 // Prefer closer hops (depth penalty)
                 var depthPenalty = curDepth * 0.3;
 
-                var finalScore = dirScore + radialBonus - depthPenalty;
+                var finalScore = dirScore + radialBonus - depthPenalty - lineCrossings * this.CROSSING_COST;
 
                 // Tier zone scoring: bias placement toward correct RADIAL zone
                 // Uses physical radius from center so candidates at different rings
