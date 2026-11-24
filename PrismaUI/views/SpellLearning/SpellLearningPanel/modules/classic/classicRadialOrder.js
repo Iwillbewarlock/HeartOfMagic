@@ -399,8 +399,9 @@ var ClassicRadialOrder = {
     /**
      * The saved tree's last step under "forward only": no branch runs toward the
      * centre. Walks each school from its roots, parents before children, and moves a
-     * child that is nearer (0,0) than its parent straight out along its own ray to
-     * its parent's distance plus FORWARD_STEP. Its angle is kept, so it stays in its
+     * child that is nearer (0,0) than its parent straight out along its own ray, as far
+     * past its parent as it was short of it (at least FORWARD_STEP), and the branch below
+     * it by the same distance, so that branch keeps its shape. Its angle is kept, so it stays in its
      * school's sector; a spell is only ever moved outward. Runs after the declutter
      * (which moves spells without regard to their lines' direction) on the final
      * coordinates, in JS only, whichever declutter ran. O(spells).
@@ -423,7 +424,7 @@ var ClassicRadialOrder = {
                 var kids = nodes[i].children || [];
                 for (var k = 0; k < kids.length; k++) if (byId[kids[k]] && !byId[kids[k]].isRoot) hasParent[kids[k]] = true;
             }
-            var queue = [], seen = {};
+            var queue = [], seen = {}, lift = {};
             for (i = 0; i < nodes.length; i++) {
                 if (!hasParent[nodes[i].formId]) { queue.push(nodes[i]); seen[nodes[i].formId] = true; }
             }
@@ -438,13 +439,25 @@ var ClassicRadialOrder = {
                         continue;
                     }
                     seen[child.formId] = true;
-                    var rc = radius(child);
-                    if (rc < rp - eps && rc > eps) {
-                        var scale = (rp + step) / rc;
-                        child.x = Math.round(child.x * scale * 100) / 100;
-                        child.y = Math.round(child.y * scale * 100) / 100;
-                        result.moved++;
+                    var rc = radius(child), carried = lift[parent.formId] || 0, extra = 0;
+                    if (rc > eps) {
+                        // The branch below a moved spell moves out with it, so it keeps its shape
+                        var target = rc + carried;
+                        if (target < rp - eps) {
+                            // As far past the parent as it was short of it (at least FORWARD_STEP):
+                            // a row of children pushed out stays spread, not stacked on one ring
+                            var mirrored = rp + Math.max(step, rp - target);
+                            extra = mirrored - target;
+                            target = mirrored;
+                        }
+                        if (target !== rc) {
+                            var scale = target / rc;
+                            child.x = Math.round(child.x * scale * 100) / 100;
+                            child.y = Math.round(child.y * scale * 100) / 100;
+                            result.moved++;
+                        }
                     }
+                    lift[child.formId] = carried + extra;
                     queue.push(child);
                 }
             }
