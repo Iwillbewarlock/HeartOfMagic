@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tree settings mockup</title>
+<style>
+  :root { --bg:#0b0b0d; --panel:#111114; --line:#2a2a30; --line2:#3a3a42; --ink:#e8e4da; --mute:#8d8a82; --dim:#5d5b56;
+          --gold:#c9b27a; --good:#7fbf8a; --warn:#d9a441; --bad:#d06a5a; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:13px/1.45 "Segoe UI", sans-serif; letter-spacing:.02em; }
+  .frame { max-width:1180px; margin:16px auto; border:1px solid var(--line); background:var(--panel); }
+  .head { display:flex; justify-content:space-between; align-items:center; padding:12px 18px; border-bottom:1px solid var(--line); }
+  .head h1 { margin:0; font-size:15px; font-weight:500; letter-spacing:.18em; text-transform:uppercase; }
+  .head .mode { color:var(--mute); font-size:12px; }
+  .goals { display:flex; gap:8px; padding:12px 18px; border-bottom:1px solid var(--line); align-items:center; flex-wrap:wrap; }
+  .goals .label { color:var(--mute); font-size:11px; text-transform:uppercase; letter-spacing:.14em; margin-right:6px; }
+  .chip { border:1px solid var(--line2); padding:6px 12px; cursor:pointer; color:var(--ink); background:transparent; font:inherit; }
+  .chip.on { border-color:var(--gold); color:var(--gold); }
+  .chip small { display:block; color:var(--dim); font-size:11px; }
+  .body { display:grid; grid-template-columns: 1.15fr 1fr; }
+  .left { border-right:1px solid var(--line); padding:6px 0 12px; }
+  .group { padding:10px 18px 4px; }
+  .group h2 { margin:6px 0 8px; font-size:11px; font-weight:500; color:var(--gold); text-transform:uppercase; letter-spacing:.16em; display:flex; justify-content:space-between; }
+  .group h2 span { color:var(--dim); text-transform:none; letter-spacing:0; }
+  .row { display:grid; grid-template-columns: 170px 1fr 92px 22px; gap:10px; align-items:center; padding:6px 8px; border:1px solid transparent; cursor:default; }
+  .row:hover, .row.focus { border-color:var(--line2); background:#16161a; }
+  .row .name { color:var(--ink); }
+  .row .name .changed { color:var(--gold); margin-left:4px; }
+  .row .val { color:var(--mute); text-align:right; font-variant-numeric:tabular-nums; }
+  .row .val b { color:var(--ink); font-weight:500; }
+  .row .reset { color:var(--dim); cursor:pointer; text-align:center; }
+  .row.off .name, .row.off .val { color:var(--dim); }
+  .row .why { grid-column: 1 / -1; color:var(--dim); font-size:11px; margin-top:-2px; }
+  input[type=range] { width:100%; accent-color:var(--gold); }
+  .seg { display:flex; } .seg button { flex:1; background:transparent; border:1px solid var(--line2); color:var(--mute); padding:4px; font:inherit; font-size:12px; }
+  .seg button.on { color:var(--ink); border-color:var(--gold); }
+  .toggle { width:34px; height:18px; border:1px solid var(--line2); position:relative; cursor:pointer; }
+  .toggle::after { content:""; position:absolute; top:2px; left:2px; width:12px; height:12px; background:var(--dim); transition:.15s; }
+  .toggle.on { border-color:var(--gold); } .toggle.on::after { left:18px; background:var(--gold); }
+  .num { width:100%; background:#0d0d10; border:1px solid var(--line2); color:var(--ink); padding:4px 6px; font:inherit; }
+  .right { padding:14px 18px; display:flex; flex-direction:column; gap:12px; }
+  .preview { border:1px solid var(--line); aspect-ratio: 1 / 0.82; position:relative; background:#0a0a0c; }
+  .preview svg { width:100%; height:100%; display:block; }
+  .preview .tag { position:absolute; left:8px; top:6px; color:var(--dim); font-size:11px; }
+  .preview .stale { position:absolute; right:8px; top:6px; color:var(--warn); font-size:11px; display:none; }
+  .explain { border:1px solid var(--line); padding:12px 14px; min-height:168px; }
+  .explain h3 { margin:0 0 4px; font-size:13px; font-weight:500; }
+  .explain p { margin:0 0 8px; color:var(--mute); }
+  .explain .ud { display:grid; grid-template-columns: 1fr 1fr; gap:10px; }
+  .explain .ud div { border:1px solid var(--line); padding:6px 8px; }
+  .explain .ud em { display:block; font-style:normal; color:var(--dim); font-size:11px; margin-bottom:4px; }
+  .explain .ud svg { width:100%; height:62px; display:block; }
+  .explain .ud span { color:var(--ink); font-size:12px; }
+  .room h4, .summary h4 { margin:0 0 8px; font-size:11px; font-weight:500; color:var(--gold); text-transform:uppercase; letter-spacing:.16em; }
+  .bar { display:grid; grid-template-columns: 88px 1fr 70px; gap:8px; align-items:center; margin:4px 0; font-size:12px; }
+  .bar .track { height:8px; border:1px solid var(--line2); position:relative; }
+  .bar .fill { position:absolute; inset:0 auto 0 0; }
+  .bar .n { color:var(--mute); text-align:right; font-variant-numeric:tabular-nums; }
+  .summary { border-top:1px solid var(--line); padding:12px 18px; display:flex; gap:28px; align-items:center; flex-wrap:wrap; }
+  .summary .k { color:var(--dim); font-size:11px; text-transform:uppercase; letter-spacing:.12em; }
+  .summary .v { font-size:15px; font-variant-numeric:tabular-nums; }
+  .summary .v.good { color:var(--good); } .summary .v.warn { color:var(--warn); }
+  .summary .btns { margin-left:auto; display:flex; gap:8px; }
+  .btn { border:1px solid var(--line2); background:transparent; color:var(--ink); padding:7px 14px; font:inherit; cursor:pointer; }
+  .btn.primary { border-color:var(--gold); color:var(--gold); }
+  .note { max-width:1180px; margin:0 auto 24px; color:var(--dim); font-size:11px; padding:0 4px; }
+</style>
+</head>
+<body>
+<div class="frame">
+  <div class="head"><h1>Tree shape</h1><div class="mode">Scan &gt; Complex &gt; Tree shape &nbsp;·&nbsp; Easy mode keeps its presets</div></div>
+
+  <div class="goals">
+    <span class="label">Start from</span>
+    <button class="chip on" data-goal="default">Default<small>tidy, outward</small></button>
+    <button class="chip" data-goal="straight">Straight out<small>long, clean branches</small></button>
+    <button class="chip" data-goal="dense">Compact<small>small, close together</small></button>
+    <button class="chip" data-goal="wide">Spread out<small>roomy, more space</small></button>
+    <button class="chip" data-goal="classic">Like 1.10<small>the old look</small></button>
+  </div>
+
+  <div class="body">
+    <div class="left">
+      <div class="group">
+        <h2>1 · Branch rules <span>how branches grow</span></h2>
+        <div class="row focus" data-k="forward"><div class="name">Grow outward only</div><div><div class="toggle on" data-t="forward"></div></div><div class="val"><b>On</b></div><div class="reset" title="Back to default">↺</div></div>
+        <div class="row" data-k="cross"><div class="name">Avoid crossing</div><div><div class="toggle" data-t="cross"></div></div><div class="val">Off · <span style="color:var(--warn)">slower</span></div><div class="reset">↺</div></div>
+        <div class="row" data-k="children"><div class="name">Branches per spell</div><div class="seg"><button class="on">Auto</button><button>2</button><button>3</button><button>4</button><button>5</button></div><div class="val"><b>Auto</b> (3–5)</div><div class="reset">↺</div></div>
+      </div>
+
+      <div class="group">
+        <h2>2 · Spacing <span>how close spells sit</span></h2>
+        <div class="row" data-k="crowd"><div class="name">Crowding limit</div><input type="range" min="0" max="100" step="5" value="0" data-r="crowd"><div class="val">up to <b id="crowdV">8</b> nearby</div><div class="reset">↺</div></div>
+        <div class="row" data-k="gap"><div class="name">Point spacing</div><input type="range" min="400" max="700" step="50" value="550" data-r="gap"><div class="val"><b id="gapV">550</b></div><div class="reset">↺</div></div>
+        <div class="row" data-k="ring"><div class="name">Ring spacing</div><input type="range" min="5" max="20" step="1" value="5" data-r="ring"><div class="val"><b id="ringV">40</b> apart</div><div class="reset">↺</div></div>
+      </div>
+
+      <div class="group">
+        <h2>3 · Tree layout <span>where branches start</span></h2>
+        <div class="row" data-k="grid"><div class="name">Point pattern</div><div class="seg"><button>Rings</button><button>Linear</button><button>Even area</button><button class="on">Spiral</button><button>Square</button></div><div class="val"><b>Spiral</b></div><div class="reset">↺</div></div>
+        <div class="row" data-k="roots"><div class="name">Starting spells per school</div><input type="range" min="1" max="5" step="1" value="1"><div class="val"><b>1</b></div><div class="reset">↺</div></div>
+        <div class="row off" data-k="clump"><div class="name">Pull starts together</div><input type="range" min="0" max="100" value="0" disabled><div class="val">–</div><div class="reset">↺</div><div class="why">Only does something with 2 or more starting spells.</div></div>
+        <div class="row" data-k="dir"><div class="name">Growth direction</div><div class="seg"><button class="on">Outward</button><button>Inward</button></div><div class="val"><b>Outward</b></div><div class="reset">↺</div></div>
+      </div>
+
+      <div class="group">
+        <h2>4 · Grouping <span>which spells share a branch</span></h2>
+        <div class="row" data-k="type"><div class="name">Keep kinds together</div><input type="range" min="0" max="2" step="0.1" value="1"><div class="val"><b>1.0</b></div><div class="reset">↺</div></div>
+        <div class="row" data-k="match"><div class="name">Spell matching</div><div class="seg"><button>Simple</button><button class="on">Layered</button><button>Smart</button></div><div class="val"><b>Layered</b></div><div class="reset">↺</div></div>
+      </div>
+
+      <div class="group">
+        <h2>5 · Same tree again <span>repeatable builds</span></h2>
+        <div class="row" data-k="seed"><div class="name">Tree number</div><input class="num" value="0"><div class="val"><b>0</b> = new each time</div><div class="reset">↺</div></div>
+      </div>
+
+      <div class="group">
+        <h2>6 · Preview only <span>does not change the tree</span></h2>
+        <div class="row" data-k="node"><div class="name">Dot size</div><input type="range" min="1" max="20" value="5"><div class="val"><b>5</b></div><div class="reset">↺</div></div>
+      </div>
+    </div>
+
+    <div class="right">
+      <div class="preview">
+        <span class="tag">Preview · the tree as it will be saved</span><span class="stale" id="stale">Build again to see this</span>
+        <svg id="tree" viewBox="-220 -200 440 360"></svg>
+      </div>
+
+      <div class="explain" id="explain"></div>
+
+      <div class="room">
+        <h4>Room per school</h4>
+        <div id="bars"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="summary">
+    <div><div class="k">Crossing branches</div><div class="v good">286</div></div>
+    <div><div class="k">Branches back toward the centre</div><div class="v good">0</div></div>
+    <div><div class="k">Spells squeezed in</div><div class="v warn">52</div></div>
+    <div><div class="k">Changed from preset</div><div class="v">0</div></div>
+    <div class="btns"><button class="btn">Copy settings</button><button class="btn">Paste</button><button class="btn primary">Build tree</button></div>
+  </div>
+</div>
+<div class="note">Mockup only: layout and wording, with made-up preview pictures and numbers (the summary numbers are the offline measurement of the new defaults). Hover a row: its explanation shows in the box on the right.</div>
+
+<script>
+var TEXT = {
+  forward: { t:'Grow outward only', d:'A branch never runs back toward the centre. Spells further along a path always sit further out.', lo:'Off: some branches turn back inward', hi:'On: every branch heads outward', lv:'off', hv:'on' },
+  cross:   { t:'Avoid crossing', d:'Spells pick spots where their branch crosses no other branch, when there is one. Takes longer to build.', lo:'Off: faster, a few more crossings', hi:'On: fewer crossings, slower build', lv:'off', hv:'on' },
+  children:{ t:'Branches per spell', d:'How many spells can grow from one spell. Auto lets the builder decide (3 to 5).', lo:'Fewer: long, thin branches', hi:'More: short, bushy branches', lv:'few', hv:'many' },
+  crowd:   { t:'Crowding limit', d:'How many spells may already sit around a free spot before a new spell takes it. The number on the right is that limit.', lo:'Low: spells spread apart, branches get longer', hi:'High (up to 8): spells sit close, branches stay short', lv:'few', hv:'many' },
+  gap:     { t:'Point spacing', d:'How far apart the spots spells can sit on are. Same result on every screen size.', lo:'Smaller: a tight tree', hi:'Larger: a roomy tree, fewer crossings', lv:'tight', hv:'roomy' },
+  ring:    { t:'Ring spacing', d:'Distance between the rings of spots. Values 5 and 6 give the same 40.', lo:'Low: rings far apart', hi:'High: rings close together', lv:'far', hv:'close' },
+  grid:    { t:'Point pattern', d:'The pattern of spots spells can sit on. Spiral spreads them most evenly.', lo:'', hi:'', lv:'', hv:'' },
+  roots:   { t:'Starting spells per school', d:'How many spells each school starts with. More than 3 or 4 leaves some starts empty.', lo:'1: one trunk per school', hi:'More: several trunks', lv:'one', hv:'many' },
+  clump:   { t:'Pull starts together', d:'Moves the starting spells toward the middle of their school. Needs 2 or more starting spells.', lo:'0%: evenly spread', hi:'100%: all in the middle', lv:'spread', hv:'together' },
+  dir:     { t:'Growth direction', d:'Outward: branches grow away from the centre. Inward: toward it (Grow outward only is then not used).', lo:'', hi:'', lv:'', hv:'' },
+  type:    { t:'Keep kinds together', d:'How strongly spells of one kind (runes, bound weapons) and one element (fire, frost, shock) stay on one branch.', lo:'0: mixed branches', hi:'2: strictly sorted branches', lv:'mixed', hv:'sorted' },
+  match:   { t:'Spell matching', d:'How related spells are found. Layered uses the spell themes; Smart works them out again from the spell texts.', lo:'', hi:'', lv:'', hv:'' },
+  seed:    { t:'Tree number', d:'0 builds a new tree every time. Any other number builds the same tree (and the same locks) from the same spells and settings.', lo:'0: a new tree each time', hi:'A number: the same tree again', lv:'new', hv:'same' },
+  node:    { t:'Dot size', d:'Only the preview here. The saved tree is not changed.', lo:'Small dots', hi:'Big dots', lv:'small', hv:'big' }
+};
+function mini(kind) {
+  // little before/after pictures: a parent and a few children
+  var p = '<circle cx="50" cy="52" r="3" fill="#c9b27a"/>';
+  var pts = { off:[[30,30],[80,58],[62,18]], on:[[30,18],[50,12],[72,20]], few:[[50,10]], many:[[30,20],[45,12],[60,12],[75,22],[85,38]],
+              tight:[[42,36],[58,36],[50,28]], roomy:[[20,14],[50,6],[82,16]], far:[[30,14],[70,14]], close:[[35,34],[50,30],[65,34]],
+              one:[[50,10]], spread:[[20,20],[80,20]], together:[[46,18],[54,18]], mixed:[[30,20],[50,12],[70,20]], sorted:[[30,20],[38,12],[46,6]],
+              new:[[30,20],[70,14]], same:[[30,20],[70,14]], small:[[30,20],[70,20]], big:[[30,20],[70,20]] }[kind] || [];
+  var s = '';
+  pts.forEach(function (q) { s += '<line x1="50" y1="52" x2="' + q[0] + '" y2="' + q[1] + '" stroke="#5d5b56"/><circle cx="' + q[0] + '" cy="' + q[1] + '" r="' + (kind==='big'?5:3) + '" fill="#8d8a82"/>'; });
+  if (kind === 'off') s += '<line x1="80" y1="58" x2="70" y2="62" stroke="#d06a5a"/>';
+  return '<svg viewBox="0 0 100 64">' + s + p + '</svg>';
+}
+function show(k) {
+  var x = TEXT[k]; if (!x) return;
+  document.querySelectorAll('.row').forEach(function (r) { r.classList.toggle('focus', r.dataset.k === k); });
+  var ud = x.lo ? '<div class="ud"><div><em>Lower</em>' + mini(x.lv) + '<span>' + x.lo + '</span></div><div><em>Higher</em>' + mini(x.hv) + '<span>' + x.hi + '</span></div></div>' : '';
+  document.getElementById('explain').innerHTML = '<h3>' + x.t + '</h3><p>' + x.d + '</p>' + ud;
+  document.getElementById('stale').style.display = (k === 'node' || k === 'grid' || k === 'ring' || k === 'gap') ? 'none' : 'block';
+}
+document.querySelectorAll('.row').forEach(function (r) { r.addEventListener('mouseenter', function () { show(r.dataset.k); }); });
+document.querySelectorAll('.toggle').forEach(function (t) { t.addEventListener('click', function () { t.classList.toggle('on'); }); });
+document.querySelectorAll('.chip').forEach(function (c) { c.addEventListener('click', function () { document.querySelectorAll('.chip').forEach(function (o) { o.classList.remove('on'); }); c.classList.add('on'); }); });
+var crowd = document.querySelector('[data-r=crowd]'); crowd.oninput = function () { document.getElementById('crowdV').textContent = Math.max(1, Math.round(8 - crowd.value * 0.07)); };
+var gap = document.querySelector('[data-r=gap]'); gap.oninput = function () { document.getElementById('gapV').textContent = gap.value; };
+var ring = document.querySelector('[data-r=ring]'); ring.oninput = function () { document.getElementById('ringV').textContent = Math.round(Math.min(40, 250 / ring.value)); };
+show('forward');
+// room bars
+var schools = [['Alteration',131,'#3cad5a'],['Conjuration',617,'#9b5ad2'],['Destruction',351,'#dc463c'],['Illusion',108,'#3c96dc'],['Restoration',220,'#dcb428']];
+var room = 1000;
+document.getElementById('bars').innerHTML = schools.map(function (s) {
+  var pct = Math.min(100, s[1] / room * 100), col = pct > 55 ? 'var(--warn)' : 'var(--good)';
+  return '<div class="bar"><span>' + s[0] + '</span><div class="track"><div class="fill" style="width:' + pct + '%;background:' + col + '"></div></div><span class="n">' + s[1] + ' / ' + room + '</span></div>';
+}).join('');
+// preview: a simple outward tree per school
+var svg = document.getElementById('tree'), out = '';
+var seed = 7; function rnd() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
+schools.forEach(function (s, si) {
+  var mid = -Math.PI / 2 + si * 2 * Math.PI / 5, nodes = [{ a: mid, r: 30 }];
+  for (var i = 1; i < 34; i++) {
+    var p = nodes[Math.floor(rnd() * Math.min(nodes.length, 8 + i / 2))];
+    var n = { a: p.a + (rnd() - 0.5) * 0.35, r: p.r + 14 + rnd() * 10 };
+    n.a = Math.max(mid - 0.6, Math.min(mid + 0.6, n.a));
+    out += '<line x1="' + (Math.cos(p.a) * p.r) + '" y1="' + (Math.sin(p.a) * p.r) + '" x2="' + (Math.cos(n.a) * n.r) + '" y2="' + (Math.sin(n.a) * n.r) + '" stroke="' + s[2] + '" stroke-opacity=".45"/>';
+    nodes.push(n);
+  }
+  nodes.forEach(function (n, i) { out += '<circle cx="' + (Math.cos(n.a) * n.r) + '" cy="' + (Math.sin(n.a) * n.r) + '" r="' + (i ? 2.2 : 4) + '" fill="' + s[2] + '"/>'; });
+});
+svg.innerHTML = '<circle r="18" fill="none" stroke="#3a3a42"/>' + out;
+</script>
+</body>
+</html>
