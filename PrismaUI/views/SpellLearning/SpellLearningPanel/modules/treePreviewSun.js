@@ -20,6 +20,10 @@ var TreePreviewSun = {
     LABEL_HEIGHT: 12,                // css px, for the fit
     LABEL_GAP: 6,                    // css px between an arrow's tip and its school's name
     ARROW_REACH: 18,                 // css px an outward arrow reaches past its root (_drawArrow: 2 + 16)
+    // The square the grid's reach is worked out from, whatever the canvas is: the size
+    // the build at game start has always used (TreePreviewHidden.FALLBACK_SIZE), so
+    // those trees stay as they were and a build with the panel open now matches them
+    GRID_REFERENCE_SIZE: 400,
 
     settings: {
         ringTier: 3,
@@ -207,7 +211,12 @@ var TreePreviewSun = {
         // Tier spacing scales to keep things fitting nicely
         var tierSpacing = Math.min(40, 250 / tiers);
         var ringRadius = s.ringTier * tierSpacing;
-        var maxExtent = Math.sqrt(w * w + h * h) * 3;
+        // How far out the grid's points go. Not the canvas's size: the fibonacci and
+        // equal-area grids spread a fixed number of points over this radius, so a
+        // larger preview canvas used to mean points farther apart and another tree
+        // (at 900 px the spells no longer reached a neighbouring point at all).
+        var ref = this.GRID_REFERENCE_SIZE;
+        var maxExtent = Math.sqrt(ref * ref + ref * ref) * 3;
 
         // --- Calculate school arcs early (needed for grid point coloring) ---
         var totalAngle = Math.PI * 2;
