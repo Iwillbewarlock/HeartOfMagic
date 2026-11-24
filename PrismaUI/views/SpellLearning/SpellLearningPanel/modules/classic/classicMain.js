@@ -517,12 +517,20 @@ var TreeGrowthClassic = {
         if (!auto && this._refuseWhileBuilding()) return false;
         if (!auto && typeof AutoBuild !== 'undefined') AutoBuild.yieldTo('apply');
 
-        // Get base data for mode and root directions
+        // Get base data for mode and root directions; worked out off screen when the preview has
+        // not drawn (Easy mode, a hidden panel: TreePreviewHidden)
         var baseData = null;
         if (typeof TreePreview !== 'undefined' && TreePreview.getOutput) {
             baseData = TreePreview.getOutput();
         }
+        if (!baseData && typeof TreePreviewHidden !== 'undefined') baseData = TreePreviewHidden.ensure();
 
+        // A setting moved and the preview has not laid the whole tree out again yet (or is not
+        // drawing: Easy mode, panel hidden): lay it out now, the tree Apply saves is never the sample
+        if (baseData && (!this._layoutData || !this._layoutData.schools)) {
+            this._layoutData = ClassicLayout.layoutAllSchools(this._treeData, baseData, this.settings);
+            this._lastChange = 0;
+        }
         var built = ClassicTreeOutput.build(this._treeData, this._layoutData, baseData);
         var output = built.output;
         var posCount = built.posCount;
