@@ -2004,6 +2004,7 @@
                     <div class="hom-modal-tabs" role="tablist">
                         <button type="button" id="blacklist-tab-btn-spell" class="hom-modal-tab active" role="tab" aria-selected="true" data-i18n="modals.blacklist.tabBySpell">By spell</button>
                         <button type="button" id="blacklist-tab-btn-plugin" class="hom-modal-tab" role="tab" aria-selected="false" data-i18n="modals.blacklist.tabByPlugin">By plugin</button>
+                        <button type="button" id="blacklist-tab-btn-similar" class="hom-modal-tab" role="tab" aria-selected="false" data-i18n="modals.blacklist.tabSimilar">Similar spells</button>
                     </div>
                 </div>
                 <button class="modal-close" id="blacklist-modal-close"><span class="hom-icon" data-icon="close" aria-hidden="true"></span></button>
@@ -2059,6 +2060,31 @@
                         <div id="blacklist-esp-spells" class="hom-pane-scroll"></div>
                     </div>
                 </div>
+            </div>
+            <div class="modal-body hom-modal-similar-body hidden" id="blacklist-tab-similar">
+                <div class="hom-sim-notice" data-i18n="modals.blacklist.simNotice">Excludes chosen spells from the tree only (their tomes still teach them if read). Review candidates before excluding.</div>
+                <div class="hom-sim-toolbar">
+                    <div class="hom-sim-modes" id="blacklist-similar-modes">
+                        <button type="button" class="btn btn-sm hom-sim-mode-btn active" data-sim-mode="all" data-i18n="modals.blacklist.simModeAll">All</button>
+                        <button type="button" class="btn btn-sm hom-sim-mode-btn" data-sim-mode="name" data-i18n="modals.blacklist.simModeName">Similar name</button>
+                        <button type="button" class="btn btn-sm hom-sim-mode-btn" data-sim-mode="function" data-i18n="modals.blacklist.simModeFunc">Similar function</button>
+                    </div>
+                    <label class="hom-sim-cross-label">
+                        <input type="checkbox" id="blacklist-similar-cross" checked>
+                        <span data-i18n="modals.blacklist.simCrossPlugin">Different mods only</span>
+                    </label>
+                    <select id="blacklist-similar-school" class="hom-sim-select">
+                        <option value="all" data-i18n="modals.blacklist.simAllSchools">All schools</option>
+                        <option value="Destruction" data-i18n="chips.school.destruction">Destruction</option>
+                        <option value="Restoration" data-i18n="chips.school.restoration">Restoration</option>
+                        <option value="Alteration" data-i18n="chips.school.alteration">Alteration</option>
+                        <option value="Conjuration" data-i18n="chips.school.conjuration">Conjuration</option>
+                        <option value="Illusion" data-i18n="chips.school.illusion">Illusion</option>
+                    </select>
+                    <input type="text" id="blacklist-similar-search" class="spawn-search hom-sim-search" placeholder="Filter similar spells or mods..." data-i18n-placeholder="modals.blacklist.simSearchPlaceholder">
+                </div>
+                <div class="hom-sim-summary" id="blacklist-similar-summary"></div>
+                <div id="blacklist-similar-list" class="hom-pane-scroll hom-sim-list"></div>
             </div>
             <div class="modal-footer hom-modal-footer-split">
                 <span class="hom-footer-note" data-i18n="modals.common.appliesNextBuild">Changes apply the next time you build the tree.</span>
@@ -2306,6 +2332,8 @@
     <script src="modules/resetConfirm.js"></script>
     <script src="modules/settingsPanel.js"></script>
     <script src="modules/blacklistByPlugin.js"></script>
+    <script src="modules/similarSpellsEngine.js"></script>
+    <script src="modules/similarSpellsFinder.js"></script>
     <script src="modules/settingsCategories.js"></script>
     <script src="modules/gateReview.js"></script>
     <script src="modules/spellCard.js"></script>
@@ -2365,6 +2393,9 @@
     <script src="modules/classic/classicLivePreview.js"></script>
     <script src="modules/classic/classicMain.js"></script>
     <script src="modules/treeShapeGoals.js"></script>
+    <script src="modules/treeShapeMetrics.js"></script>
+    <script src="modules/treeShapeShare.js"></script>
+    <script src="modules/treeShapeExtras.js"></script>
     <script src="modules/treeShapePanel.js"></script>
     <script src="modules/treeGrowth.js"></script>
     <script src="modules/treeGrowthStatus.js"></script>

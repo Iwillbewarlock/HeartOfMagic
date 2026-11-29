@@ -365,6 +365,157 @@
     margin-left: auto;
 }
 
+/* Similar Spells Finder tab inside Blacklist modal */
+.hom-modal-similar-body {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 0;
+    min-height: 0;
+    padding: 0.65em 0.9em;
+    gap: 0.5em;
+}
+.hom-modal-similar-body.hidden { display: none; }
+.hom-sim-notice {
+    font-size: 0.8em;
+    color: var(--text-secondary);
+}
+.hom-sim-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.45em 0.7em;
+}
+.hom-sim-modes {
+    display: inline-flex;
+    gap: 0.25em;
+    flex-wrap: wrap;
+}
+.modal-content .btn.hom-sim-mode-btn {
+    padding: 0.25em 0.6em;
+    font-size: 0.82em;
+    border: 1px solid var(--divider);
+    background: transparent;
+    color: var(--text-secondary);
+}
+.modal-content .btn.hom-sim-mode-btn.active {
+    border-color: var(--accent-gold);
+    color: var(--accent-gold-hover, var(--accent-gold));
+    background: var(--btn-bg-hover, rgba(184, 168, 120, 0.14));
+}
+.hom-sim-cross-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35em;
+    font-size: 0.82em;
+    color: var(--text-primary);
+    cursor: pointer;
+    white-space: nowrap;
+}
+.hom-sim-select {
+    background: var(--panel-bg-solid, #141414);
+    color: var(--text-primary);
+    border: 1px solid var(--divider);
+    padding: 0.25em 0.45em;
+    font-family: inherit;
+    font-size: 0.82em;
+}
+.hom-sim-search {
+    flex: 1 1 12em;
+    min-width: 0;
+    margin-bottom: 0;
+}
+.hom-sim-summary {
+    font-size: 0.8em;
+    color: var(--text-secondary);
+}
+.hom-sim-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.55em;
+    padding-right: 0.2em;
+}
+.hom-sim-card {
+    border: 1px solid var(--divider);
+    background: var(--btn-bg, rgba(255, 255, 255, 0.02));
+}
+.hom-sim-card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5em;
+    flex-wrap: wrap;
+    padding: 0.45em 0.7em;
+    border-bottom: 1px solid var(--divider);
+}
+.hom-sim-card-meta {
+    display: flex;
+    align-items: center;
+    gap: 0.45em;
+    flex-wrap: wrap;
+}
+.hom-sim-school {
+    font-size: 0.84em;
+    font-weight: 600;
+    color: var(--text-primary);
+}
+.hom-sim-badge {
+    font-size: 0.75em;
+    padding: 0.08em 0.45em;
+    border: 1px solid var(--divider);
+    color: var(--text-secondary);
+}
+.hom-sim-badge-both {
+    border-color: var(--accent-gold);
+    color: var(--accent-gold);
+}
+.hom-sim-badge-function {
+    border-color: var(--accent-gold);
+    color: var(--text-primary);
+}
+.hom-sim-badge-name,
+.hom-sim-badge-exactName {
+    border-color: var(--status-working, #e8a84c);
+    color: var(--status-working, #e8a84c);
+}
+.hom-sim-count {
+    font-size: 0.78em;
+    color: var(--text-secondary);
+}
+.hom-sim-keep-btn:disabled {
+    opacity: 0.45;
+    cursor: default;
+}
+.hom-sim-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.6em;
+    padding: 0.42em 0.7em;
+    border-bottom: 1px solid var(--divider);
+}
+.hom-sim-row:last-child { border-bottom: 0; }
+.hom-sim-row.is-excluded { opacity: 0.55; }
+.hom-sim-row-info { min-width: 0; flex: 1; }
+.hom-sim-row-name {
+    font-size: 0.88em;
+    color: var(--text-primary);
+    overflow-wrap: anywhere;
+}
+.hom-sim-row-sub {
+    font-size: 0.76em;
+    color: var(--text-secondary);
+    margin-top: 0.12em;
+    overflow-wrap: anywhere;
+}
+.hom-sim-tag-muted {
+    font-size: 0.82em;
+    color: var(--status-working, #e8a84c);
+    margin-left: 0.35em;
+}
+.hom-sim-expand-btn {
+    margin: 0.4em 0.7em;
+}
+
 /* Narrow viewport / 4:3: stack split modals vertically as a flex column */
 @media (max-width: 1080px) {
     #blacklist-modal .blacklist-modal.blacklist-modal-wide,

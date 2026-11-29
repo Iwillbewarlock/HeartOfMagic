@@ -356,6 +356,7 @@ var TreeGrowthClassic = {
         var built = ClassicTreeOutput.build(this._treeData, this._layoutData, baseData);
         var output = built.output;
         var posCount = built.posCount;
+        var layoutStats = this._layoutData ? this._layoutData.stats : null;
         var spellCount = SpellTreeSave.countSpellNodes(output);
         if (spellCount === 0) {
             console.error('[ClassicGrowth] Apply: no spell was placed (layout ' + (this._layoutData ? 'empty' : 'missing') +
@@ -388,6 +389,9 @@ var TreeGrowthClassic = {
                     pushed.left + ' branches still inward, ' + touching + ' pairs touching');
             }
             if (!SpellTreeSave.send(output, auto ? 'auto build' : 'apply', undefined, seen)) return;
+            if (!auto && typeof TreeShapeExtras !== 'undefined' && TreeShapeExtras.scheduleMetrics) {
+                TreeShapeExtras.scheduleMetrics(output, { source: 'saved', stats: layoutStats });
+            }
 
             // Load into the spell tree viewer so it displays immediately. The build at
             // game start with the panel closed leaves progress and known spells to the
@@ -487,6 +491,7 @@ var TreeGrowthClassic = {
         if (this._treeData && typeof AutoBuild !== 'undefined') AutoBuild.yieldTo('clear');
         this._treeData = null;
         this._layoutData = null;
+        if (typeof TreeShapeExtras !== 'undefined' && TreeShapeExtras.clearMetrics) TreeShapeExtras.clearMetrics();
 
         ClassicSettings.setTreeBuilt(false);
         if (typeof updateScanStatus === 'function') updateScanStatus(t('status.treeCleared'), '', 'status.treeCleared');

@@ -195,6 +195,13 @@ var TreeShapePanel = {
         '</div>';
     },
 
+    GOAL_ITEMS: [
+        ['standard',  'treeShape.goalStandard',  'Standard',  false],
+        ['compact',   'treeShape.goalCompact',   'Compact',   true],
+        ['spreadOut', 'treeShape.goalSpreadOut', 'Spread out', true],
+        ['like110',   'treeShape.goalLike110',   'Like 1.10', true]
+    ],
+
     _html: function () {
         var rows = this._rows(), self = this;
         var groupHTML = function (g) {
@@ -203,9 +210,38 @@ var TreeShapePanel = {
                 '<div class="tree-preview-settings-title">' + self._t(g[1], g[2]) + '</div>' +
                 inGroup.map(function (r) { return self._rowHTML(r); }).join('') + '</div>';
         };
-        return '<div class="tree-preview-header"><div class="tree-preview-title">' + this._t('treeShape.title', 'Tree shape') + '</div></div>' +
+        var goalsHTML = this.GOAL_ITEMS.map(function (g) {
+            return '<button type="button" class="tree-preview-toggle-btn tree-shape-goal-btn" data-goal="' + g[0] + '"' +
+                (g[3] ? ' data-sun-only="1"' : '') + '>' + self._t(g[1], g[2]) + '</button>';
+        }).join('');
+        var shareBarHTML =
+            '<div class="tree-shape-share-bar hidden" id="ts_shareBar">' +
+                '<div class="ts-share-note">' + this._t('treeShape.shareNote', 'Shares Tree shape settings (layout, grouping, seed).') + '</div>' +
+                '<div class="ts-share-row">' +
+                    '<input type="text" id="ts_shareOutput" class="tree-shape-share-input" readonly>' +
+                    '<button type="button" class="tree-shape-rebuild" data-share-action="copy">' + this._t('treeShape.shareCopy', 'Copy code') + '</button>' +
+                '</div>' +
+                '<div class="ts-share-row">' +
+                    '<input type="text" id="ts_shareInput" class="tree-shape-share-input" placeholder="' + this._t('treeShape.sharePlaceholder', 'Paste HOM1|... code here') + '">' +
+                    '<button type="button" class="tree-shape-rebuild" data-share-action="paste">' + this._t('treeShape.sharePaste', 'Paste') + '</button>' +
+                    '<button type="button" class="tree-shape-rebuild" data-share-action="apply">' + this._t('treeShape.shareApply', 'Apply') + '</button>' +
+                '</div>' +
+                '<div class="ts-share-status" id="ts_shareStatus"></div>' +
+            '</div>';
+        return '<div class="tree-preview-header tree-shape-header">' +
+                '<div class="tree-preview-title">' + this._t('treeShape.title', 'Tree shape') + '</div>' +
+                '<button type="button" class="tree-shape-rebuild" id="ts_shareToggle" data-share-action="toggle">' +
+                    this._t('treeShape.shareBtn', 'Share code') + '</button>' +
+            '</div>' +
             '<div class="tree-shape-intro">' + this._t('treeShape.intro', 'These settings decide how the tree is laid out. The preview below follows every change.') + '</div>' +
+            '<div class="tree-shape-goals-row" id="ts_goalsRow">' +
+                '<span class="tree-shape-goals-label">' + this._t('treeShape.goalsLabel', 'Quick presets') + '</span>' +
+                '<div class="tree-preview-toggle-row">' + goalsHTML + '</div>' +
+            '</div>' +
+            shareBarHTML +
             '<div class="tree-shape-flat-note" id="ts_flatNote">' + this._t('treeShape.flatNote', 'Flat mode: the size, pattern and starting point rows apply to Sun mode only. Flat has its own settings in the Root Base section below.') + '</div>' +
+            '<div class="tree-shape-help" id="ts_helpBox"></div>' +
+            '<div class="tree-shape-metrics hidden" id="ts_metricsBox"></div>' +
             '<div class="tree-shape-groups">' + this.COLUMNS.map(function (col) {
                 return '<div class="tree-shape-column">' + col.map(groupHTML).join('') + '</div>';
             }).join('') + '</div>' +
@@ -220,10 +256,19 @@ var TreeShapePanel = {
         if (!el) return;
         var open = el.querySelector('details.tree-shape-more');
         var wasOpen = !!(open && open.open);
+        var prevShareInput = document.getElementById('ts_shareInput');
+        var savedInputVal = prevShareInput ? prevShareInput.value : '';
         el.innerHTML = this._html();
         if (wasOpen) el.querySelector('details.tree-shape-more').open = true;
+        var newShareInput = document.getElementById('ts_shareInput');
+        if (newShareInput && savedInputVal) newShareInput.value = savedInputVal;
         if (!this._bound) this._bind(el);
         this.sync();
+        if (typeof TreeShapeExtras !== 'undefined') {
+            TreeShapeExtras.renderHelp();
+            TreeShapeExtras.renderMetrics();
+            TreeShapeExtras.syncShareBar();
+        }
     },
 
     // ---- Events ----------------------------------------------------------------
@@ -254,6 +299,23 @@ var TreeShapePanel = {
         el.addEventListener('click', function (e) {
             var t = e.target;
             if (!t || !t.getAttribute) return;
+            var shareAction = t.getAttribute('data-share-action');
+            if (shareAction && typeof TreeShapeExtras !== 'undefined') {
+                if (shareAction === 'toggle') TreeShapeExtras.toggleShareBar();
+                else if (shareAction === 'copy') TreeShapeExtras.copyShareCode();
+                else if (shareAction === 'paste') TreeShapeExtras.pasteFromClipboard();
+                else if (shareAction === 'apply') TreeShapeExtras.applyShareCode();
+                return;
+            }
+            var goal = t.getAttribute('data-goal');
+            if (goal && !t.disabled && typeof TreeShapeShare !== 'undefined') {
+                if (TreeShapeShare.applyGoal(goal, null, null, { flat: self._flat() }) && typeof TreeShapeExtras !== 'undefined') {
+                    TreeShapeExtras._afterBulkApply(false);
+                } else {
+                    self.sync();
+                }
+                return;
+            }
             var resetKey = t.getAttribute('data-reset');
             if (resetKey) {
                 var rrow = self._rowByKey(resetKey), pv = rrow ? self._presetValue(rrow) : undefined;
@@ -269,6 +331,16 @@ var TreeShapePanel = {
             var row = self._rowByKey(key);
             if (row && row.options && row.options[Number(idx)]) self._set(row, row.options[Number(idx)][0]);
         });
+        var pickHelp = function (e) {
+            var t = e.target;
+            if (!t || typeof t.closest !== 'function') return;
+            var rowEl = t.closest('.tree-shape-row');
+            if (rowEl && typeof TreeShapeExtras !== 'undefined') {
+                TreeShapeExtras.showHelp(rowEl.getAttribute('data-key'));
+            }
+        };
+        el.addEventListener('mouseover', pickHelp);
+        el.addEventListener('focusin', pickHelp);
     },
 
     // ---- Showing the settings ----------------------------------------------------
@@ -312,8 +384,26 @@ var TreeShapePanel = {
             if (rb) rb.style.display = built ? '' : 'none';
         });
         this._syncDependencies(flat);
+        this._syncGoals(flat);
+        if (typeof TreeShapeExtras !== 'undefined') TreeShapeExtras.syncShareBar();
         var note = document.getElementById('ts_flatNote');
         if (note) note.style.display = flat ? '' : 'none';
+    },
+
+    /** Highlight the matching goal chip and hide Sun-only goals in Flat mode. */
+    _syncGoals: function (flat) {
+        var row = typeof document !== 'undefined' ? document.getElementById('ts_goalsRow') : null;
+        if (!row) return;
+        var btns = row.querySelectorAll('.tree-shape-goal-btn');
+        for (var i = 0; i < btns.length; i++) {
+            var b = btns[i];
+            var sunOnly = b.getAttribute('data-sun-only') === '1';
+            b.style.display = (sunOnly && flat) ? 'none' : '';
+            b.disabled = !!(sunOnly && flat);
+            var g = b.getAttribute('data-goal');
+            var active = !b.disabled && typeof TreeShapeShare !== 'undefined' && TreeShapeShare.matchesGoal(g, null, null, { flat: flat });
+            b.classList.toggle('active', !!active);
+        }
     },
 
     /** Rows that do nothing in the current state: greyed with the reason in their description. */

@@ -390,6 +390,9 @@ window.onClipboardContent = function(content) {
 
     if (targetEl) {
         targetEl.value = content.trim();
+        if (typeof targetEl.dispatchEvent === 'function' && typeof Event === 'function') {
+            targetEl.dispatchEvent(new Event('input', { bubbles: true }));
+        }
 
         if (targetId === 'import-textarea') {
             // Clear any previous error

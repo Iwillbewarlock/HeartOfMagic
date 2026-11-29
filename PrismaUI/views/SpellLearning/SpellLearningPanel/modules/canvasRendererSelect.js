@@ -34,11 +34,16 @@
             var focusEnabled = (typeof settings === 'undefined') || settings.focusOnClick !== false;
             if (focusEnabled && typeof TreeCamera !== 'undefined') {
                 TreeCamera.focusNode(node, focusOpts);
-            } else if (focusEnabled || (typeof settings !== 'undefined' && settings.focusRotate === true)) {
-                // No camera module: the wheel turning to the school is all that is
-                // left, so do it rather than leave the selection off screen. When
-                // the player turned focus off, only an explicit focusRotate asks.
-                this.rotateSchoolToTop(node.school);
+            } else {
+                if (focusEnabled || (typeof settings !== 'undefined' && settings.focusRotate === true)) {
+                    // No camera module: the wheel turning to the school is all that is
+                    // left, so do it rather than leave the selection off screen. When
+                    // the player turned focus off, only an explicit focusRotate asks.
+                    this.rotateSchoolToTop(node.school);
+                }
+                if (focusOpts && typeof focusOpts.onComplete === 'function') {
+                    focusOpts.onComplete();
+                }
             }
         },
 

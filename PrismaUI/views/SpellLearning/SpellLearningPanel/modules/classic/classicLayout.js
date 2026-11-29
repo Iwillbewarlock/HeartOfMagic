@@ -223,14 +223,30 @@ var ClassicLayout = {
 
         // ---- Pass 2 (or only pass): Layout with tier zones using per-school height ----
         var globalMaxGridR = 0;
+        var finalStats = {
+            flat: mode === 'flat',
+            inwardMode: false,
+            schools: {}
+        };
         for (var p2i = 0; p2i < schoolDataList.length; p2i++) {
             var sd2 = schoolDataList[p2i];
             // Set per-school simulated max radius for tier zone scoring
             this._simulatedMaxRadius = schoolHeights[sd2.name] || 0;
             this._seed = this._hashString(sd2.name);
+            this._lastSchoolStats = null;
             var positioned = this._layoutOnGrid(
                 sd2.tree, sd2.info, sd2.roots, grid, sd2.gridPts, mode
             );
+            var schoolStats = this._lastSchoolStats || {
+                target: sd2.tree && sd2.tree.nodes ? sd2.tree.nodes.length : 0,
+                placed: positioned.length,
+                availableGridPoints: sd2.gridPts.length,
+                addedGridPoints: 0,
+                forcePlaced: 0,
+                inwardMode: mode !== 'flat' && sd2.roots.length > 0 && !this._isOutward(sd2.roots[0])
+            };
+            if (schoolStats.inwardMode) finalStats.inwardMode = true;
+            finalStats.schools[sd2.name] = schoolStats;
             // Nearby spells trade places: higher tier, then dearer, farther out (ClassicRadialOrder)
             if (typeof ClassicRadialOrder !== 'undefined') {
                 var spellMap2 = this._spellMap || {};
@@ -257,11 +273,16 @@ var ClassicLayout = {
                 ' nodes on ' + sd2.gridPts.length + ' grid points');
         }
 
-        // Store zone info for visual debug rendering
+        // Store zone info, globe center, and final-pass placement stats for summary & room bars
         result.zoneInfo = {
             ringRadius: ringRadius,
             maxGridRadius: globalMaxGridR
         };
+        result.globe = {
+            x: this._globeX || 0,
+            y: this._globeY || 0
+        };
+        result.stats = finalStats;
 
         return result;
     },
@@ -282,14 +303,39 @@ var ClassicLayout = {
         // Center mask: non-root nodes cannot be placed inside this radius
         var centerMaskR = (this._centerMask || 0) * tierSpacing;
         var centerMaskR2 = centerMaskR * centerMaskR;
+        var inwardMode = !isFlat && schoolRoots && schoolRoots.length > 0 && !this._isOutward(schoolRoots[0]);
+        var nodeCount = schoolTree.nodes ? schoolTree.nodes.length : 0;
 
         if (!schoolGridPts || schoolGridPts.length === 0) {
             console.warn('[ClassicLayout] No grid points for school');
+            this._lastSchoolStats = {
+                target: nodeCount,
+                placed: 0,
+                availableGridPoints: 0,
+                addedGridPoints: 0,
+                forcePlaced: 0,
+                inwardMode: inwardMode
+            };
             return [];
         }
 
+        // Count usable pre-expansion grid points (outside center mask, plus root spots)
+        var initialGridPtsCount = schoolGridPts.length;
+        var initialUsablePts = 0;
+        var gx0 = this._globeX || 0;
+        var gy0 = this._globeY || 0;
+        for (var ugi = 0; ugi < schoolGridPts.length; ugi++) {
+            var ugp = schoolGridPts[ugi];
+            if (centerMaskR2 > 0 && !isFlat) {
+                var udx = ugp.x - gx0;
+                var udy = ugp.y - gy0;
+                if (udx * udx + udy * udy < centerMaskR2) continue;
+            }
+            initialUsablePts++;
+        }
+        initialUsablePts = Math.max(initialUsablePts, schoolRoots ? schoolRoots.length : 0);
+
         // Count tree nodes to check if grid has enough capacity
-        var nodeCount = schoolTree.nodes ? schoolTree.nodes.length : 0;
         var deficit = nodeCount - schoolGridPts.length;
         // Also check grid depth: estimate tiers needed and ensure grid extends far enough
         if (nodeCount > 0) {
@@ -980,9 +1026,19 @@ var ClassicLayout = {
             for (var sui = 0; sui < allNodeIds.length; sui++) {
                 if (!placed[allNodeIds[sui]]) stillUnplaced++;
             }
-            console.log('[ClassicLayout] Phase 4 done: ' + (unplacedIds.length - stillUnplaced) +
+            var forcePlacedCount = unplacedIds.length - stillUnplaced;
+            console.log('[ClassicLayout] Phase 4 done: ' + forcePlacedCount +
                 ' force-placed, ' + stillUnplaced + ' could not fit (grid full)');
         }
+
+        this._lastSchoolStats = {
+            target: nodeCount,
+            placed: positioned.length,
+            availableGridPoints: initialUsablePts,
+            addedGridPoints: Math.max(0, gridGraph.points.length - initialGridPtsCount),
+            forcePlaced: typeof forcePlacedCount === 'number' ? forcePlacedCount : 0,
+            inwardMode: inwardMode
+        };
 
         return positioned;
     },

@@ -57,6 +57,10 @@ var LANGUAGE_REFRESH_STEPS = [
         if (typeof updatePrimedCount === 'function' && typeof state !== 'undefined' && state.lastSpellData) updatePrimedCount();
     }],
     ['tree shape section', function() { if (typeof TreeShapePanel !== 'undefined') TreeShapePanel.render(); }],
+    ['blacklist modal tabs', function() {
+        if (typeof BlacklistByPlugin !== 'undefined') BlacklistByPlugin.refreshIfVisible();
+        if (typeof SimilarSpellsFinder !== 'undefined') SimilarSpellsFinder.refreshIfVisible();
+    }],
     ['tree previews', function() {
         // Their school names are drawn on the canvas (TreePreviewSun, TreePreviewFlat)
         if (typeof PreReqMaster !== 'undefined' && PreReqMaster.renderPreview) PreReqMaster.renderPreview();

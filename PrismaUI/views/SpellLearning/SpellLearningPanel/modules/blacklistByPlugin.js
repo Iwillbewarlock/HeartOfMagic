@@ -266,27 +266,37 @@ var BlacklistByPlugin = {
     openTab: function(tab, preselectPlugin) {
         this._ensureBound();
         this.clearTimers();
-        this._activeTab = (tab === 'plugin') ? 'plugin' : 'spell';
+        if (typeof SimilarSpellsFinder !== 'undefined' && SimilarSpellsFinder.clearTimers) SimilarSpellsFinder.clearTimers();
+        this._activeTab = (tab === 'plugin' || tab === 'similar') ? tab : 'spell';
         this._requestedPlugin = '';
 
         var spellPane = document.getElementById('blacklist-tab-spell');
         var pluginPane = document.getElementById('blacklist-tab-plugin');
+        var similarPane = document.getElementById('blacklist-tab-similar');
         var btnSpell = document.getElementById('blacklist-tab-btn-spell');
         var btnPlugin = document.getElementById('blacklist-tab-btn-plugin');
+        var btnSimilar = document.getElementById('blacklist-tab-btn-similar');
         var modalContent = document.querySelector('#blacklist-modal .blacklist-modal');
 
+        var isSpell = this._activeTab === 'spell';
         var isPlugin = this._activeTab === 'plugin';
-        if (spellPane) spellPane.classList.toggle('hidden', isPlugin);
+        var isSimilar = this._activeTab === 'similar';
+        if (spellPane) spellPane.classList.toggle('hidden', !isSpell);
         if (pluginPane) pluginPane.classList.toggle('hidden', !isPlugin);
+        if (similarPane) similarPane.classList.toggle('hidden', !isSimilar);
         if (btnSpell) {
-            btnSpell.classList.toggle('active', !isPlugin);
-            btnSpell.setAttribute('aria-selected', !isPlugin ? 'true' : 'false');
+            btnSpell.classList.toggle('active', isSpell);
+            btnSpell.setAttribute('aria-selected', isSpell ? 'true' : 'false');
         }
         if (btnPlugin) {
             btnPlugin.classList.toggle('active', isPlugin);
             btnPlugin.setAttribute('aria-selected', isPlugin ? 'true' : 'false');
         }
-        if (modalContent) modalContent.classList.toggle('blacklist-modal-wide', isPlugin);
+        if (btnSimilar) {
+            btnSimilar.classList.toggle('active', isSimilar);
+            btnSimilar.setAttribute('aria-selected', isSimilar ? 'true' : 'false');
+        }
+        if (modalContent) modalContent.classList.toggle('blacklist-modal-wide', isPlugin || isSimilar);
 
         if (isPlugin) {
             this._visibleLimit = this.PAGE_SIZE;
@@ -303,6 +313,8 @@ var BlacklistByPlugin = {
             this.render();
             var focusTarget = document.getElementById('blacklist-esp-search');
             if (focusTarget && !preselectPlugin) focusTarget.focus();
+        } else if (isSimilar) {
+            if (typeof SimilarSpellsFinder !== 'undefined') SimilarSpellsFinder.onTabActivated();
         } else if (typeof renderBlacklistEntries === 'function') {
             renderBlacklistEntries();
         }
@@ -321,8 +333,10 @@ var BlacklistByPlugin = {
 
         var btnSpell = document.getElementById('blacklist-tab-btn-spell');
         var btnPlugin = document.getElementById('blacklist-tab-btn-plugin');
+        var btnSimilar = document.getElementById('blacklist-tab-btn-similar');
         if (btnSpell) btnSpell.addEventListener('click', function() { self.openTab('spell'); });
         if (btnPlugin) btnPlugin.addEventListener('click', function() { self.openTab('plugin'); });
+        if (btnSimilar) btnSimilar.addEventListener('click', function() { self.openTab('similar'); });
 
         var espInput = document.getElementById('blacklist-esp-search');
         if (espInput) {

@@ -177,6 +177,7 @@ loadModule('spellCardNeedsTest', './modules/spellCardNeedsTest.js');
 loadModule('spellCardMasteryTest', './modules/spellCardMasteryTest.js');
 loadModule('panelAuditTest', './modules/panelAuditTest.js');
 loadModule('scanModalsTest', './modules/scanModalsTest.js');
+loadModule('nexusHandoffTest', './modules/nexusHandoffTest.js');
 loadModule('unificationTest', './modules/unificationTest.js');
 
 console.log('');

@@ -36,6 +36,7 @@ var ClassicLivePreview = {
         this._lastChange = this._now();
         this._layoutData = null;
         this._sampleStale = true;
+        if (typeof TreeShapeExtras !== 'undefined' && TreeShapeExtras.markStale) TreeShapeExtras.markStale();
         if (!this._sampleTimer) {
             var wait = Math.max(0, this.SAMPLE_MIN_MS - (this._lastChange - this._sampleMadeAt));
             this._sampleTimer = setTimeout(function () {
@@ -113,6 +114,9 @@ var ClassicLivePreview = {
         this._lastChange = 0;
         this._sampleLayout = null;
         this._sampleMadeAt = 0;   // the next change draws its sample at once
+        if (typeof TreeShapeExtras !== 'undefined' && TreeShapeExtras.scheduleMetrics && this._layoutData) {
+            TreeShapeExtras.scheduleMetrics(this._layoutData, { source: 'preview' });
+        }
         return this._layoutData;
     },
 

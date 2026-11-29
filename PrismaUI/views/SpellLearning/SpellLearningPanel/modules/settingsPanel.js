@@ -2136,6 +2136,10 @@ function initializeHeartSettings() {
         focusOnClickToggle.checked = settings.focusOnClick !== false;
         focusOnClickToggle.addEventListener('change', function() {
             settings.focusOnClick = this.checked;
+            if (!this.checked && typeof TreeCamera !== 'undefined' && TreeCamera.cancel) TreeCamera.cancel();
+            if (typeof RenderSettings !== 'undefined' && RenderSettings.syncCameraDependencies) {
+                RenderSettings.syncCameraDependencies();
+            }
             autoSaveSettings();
         });
     }
@@ -2146,8 +2150,15 @@ function initializeHeartSettings() {
         focusZoomToggle.checked = settings.focusZoomOnClick !== false;
         focusZoomToggle.addEventListener('change', function() {
             settings.focusZoomOnClick = this.checked;
+            if (!this.checked && typeof TreeCamera !== 'undefined' && TreeCamera.cancel) TreeCamera.cancel();
+            if (typeof RenderSettings !== 'undefined' && RenderSettings.syncCameraDependencies) {
+                RenderSettings.syncCameraDependencies();
+            }
             autoSaveSettings();
         });
+    }
+    if (typeof RenderSettings !== 'undefined' && RenderSettings.syncCameraDependencies) {
+        RenderSettings.syncCameraDependencies();
     }
 
     // Rotate the wheel on focus toggle
@@ -2393,10 +2404,11 @@ function showBlacklistModal(initialTab, preselectPlugin) {
     renderBlacklistEntries();
     setupBlacklistListeners();
 
+    var targetTab = (initialTab === 'plugin' || initialTab === 'similar') ? initialTab : 'spell';
     if (typeof BlacklistByPlugin !== 'undefined') {
-        BlacklistByPlugin.openTab(initialTab === 'plugin' ? 'plugin' : 'spell', preselectPlugin);
+        BlacklistByPlugin.openTab(targetTab, preselectPlugin);
     }
-    if (initialTab !== 'plugin') {
+    if (targetTab === 'spell') {
         // Re-query after setupBlacklistListeners() which clones and replaces #blacklist-search
         var freshInput = document.getElementById('blacklist-search');
         if (freshInput) freshInput.focus();
@@ -2408,6 +2420,9 @@ function hideBlacklistModal() {
     if (modal) modal.classList.add('hidden');
     if (typeof BlacklistByPlugin !== 'undefined' && BlacklistByPlugin.clearTimers) {
         BlacklistByPlugin.clearTimers();
+    }
+    if (typeof SimilarSpellsFinder !== 'undefined' && SimilarSpellsFinder.clearTimers) {
+        SimilarSpellsFinder.clearTimers();
     }
     autoSaveSettings();
     if (typeof updatePrimedCount === 'function') updatePrimedCount();
@@ -2537,30 +2552,45 @@ function renderBlacklistSearchResults(searchTerm) {
     dropdown.classList.remove('hidden');
 }
 
-function addToBlacklist(spell, keepOpen) {
+/** Shared duplicate check + append for single and batch blacklist adds (handles legacy formId-only entries). */
+function _appendBlacklistEntry(spell, stableSet, legacyFormIds) {
+    if (!spell || !spell.formId) return false;
     if (!settings.spellBlacklist) settings.spellBlacklist = [];
 
-    // Use stable plugin:localFormId key for matching (survives load order changes)
     var localId = typeof getLocalFormId === 'function' ? getLocalFormId(spell.formId) : '';
     var plugin = (typeof spellPluginName === 'function' ? spellPluginName(spell) : '') || spell.plugin || '';
+    var stableKey = (plugin && localId) ? (foldPluginName(plugin) + ':' + String(localId).toLowerCase()) : '';
 
-    var exists = settings.spellBlacklist.some(function(entry) {
-        // Match by stable key if available, fall back to raw formId
-        if (entry.plugin && entry.localFormId && plugin && localId) {
-            return foldPluginName(entry.plugin) === foldPluginName(plugin) &&
-                String(entry.localFormId).toLowerCase() === String(localId).toLowerCase();
-        }
-        return !entry.plugin && entry.formId === spell.formId;
-    });
-
-    if (!exists) {
-        settings.spellBlacklist.push({
-            formId: spell.formId,
-            name: spell.name || spell.formId,
-            school: spell.school || 'Unknown',
-            plugin: plugin,
-            localFormId: localId
+    if (stableSet && legacyFormIds) {
+        if ((stableKey && stableSet[stableKey]) || legacyFormIds[spell.formId]) return false;
+    } else {
+        var exists = settings.spellBlacklist.some(function(entry) {
+            if (entry.plugin && entry.localFormId && plugin && localId) {
+                return foldPluginName(entry.plugin) === foldPluginName(plugin) &&
+                    String(entry.localFormId).toLowerCase() === String(localId).toLowerCase();
+            }
+            return !entry.plugin && entry.formId === spell.formId;
         });
+        if (exists) return false;
+    }
+
+    settings.spellBlacklist.push({
+        formId: spell.formId,
+        name: spell.name || spell.formId,
+        school: spell.school || 'Unknown',
+        plugin: plugin,
+        localFormId: localId
+    });
+    if (stableSet && stableKey) stableSet[stableKey] = true;
+    if (legacyFormIds && !plugin) legacyFormIds[spell.formId] = true;
+    return true;
+}
+
+function addToBlacklist(spell, keepOpen) {
+    if (!spell || !spell.formId) return;
+    if (_appendBlacklistEntry(spell, null, null)) {
+        var localId = typeof getLocalFormId === 'function' ? getLocalFormId(spell.formId) : '';
+        var plugin = (typeof spellPluginName === 'function' ? spellPluginName(spell) : '') || spell.plugin || '';
         console.log('[SpellLearning] Blacklisted spell:', spell.name, '(' + plugin + ':' + localId + ')');
     }
 
@@ -2573,8 +2603,42 @@ function addToBlacklist(spell, keepOpen) {
 
     renderBlacklistEntries();
     if (typeof BlacklistByPlugin !== 'undefined') BlacklistByPlugin.refreshIfVisible();
+    if (typeof SimilarSpellsFinder !== 'undefined') SimilarSpellsFinder.refreshIfVisible();
     if (typeof updatePrimedCount === 'function') updatePrimedCount();
     autoSaveSettings();
+}
+
+/** Add several spells to settings.spellBlacklist with a single refresh and save. */
+function addSpellsToBlacklistBatch(spells) {
+    if (!Array.isArray(spells) || spells.length === 0) return 0;
+    if (!settings.spellBlacklist) settings.spellBlacklist = [];
+
+    var byStable = {};
+    var legacyFormIds = {};
+    for (var i = 0; i < settings.spellBlacklist.length; i++) {
+        var existing = settings.spellBlacklist[i];
+        if (!existing) continue;
+        if (existing.plugin && existing.localFormId) {
+            byStable[foldPluginName(existing.plugin) + ':' + String(existing.localFormId).toLowerCase()] = true;
+        } else if (!existing.plugin && existing.formId) {
+            legacyFormIds[existing.formId] = true;
+        }
+    }
+
+    var added = 0;
+    for (var j = 0; j < spells.length; j++) {
+        if (_appendBlacklistEntry(spells[j], byStable, legacyFormIds)) added++;
+    }
+
+    if (added > 0) {
+        console.log('[SpellLearning] Blacklisted spell batch:', added, 'spells');
+        renderBlacklistEntries();
+        if (typeof BlacklistByPlugin !== 'undefined') BlacklistByPlugin.refreshIfVisible();
+        if (typeof SimilarSpellsFinder !== 'undefined') SimilarSpellsFinder.refreshIfVisible();
+        if (typeof updatePrimedCount === 'function') updatePrimedCount();
+        autoSaveSettings();
+    }
+    return added;
 }
 
 function removeFromBlacklist(plugin, localFormId, formId) {
@@ -2601,6 +2665,7 @@ function removeFromBlacklist(plugin, localFormId, formId) {
     console.log('[SpellLearning] Removed from blacklist:', plugin + ':' + localFormId);
     renderBlacklistEntries();
     if (typeof BlacklistByPlugin !== 'undefined') BlacklistByPlugin.refreshIfVisible();
+    if (typeof SimilarSpellsFinder !== 'undefined') SimilarSpellsFinder.refreshIfVisible();
     if (typeof updatePrimedCount === 'function') updatePrimedCount();
     autoSaveSettings();
 }
@@ -2610,6 +2675,7 @@ function clearBlacklist() {
     console.log('[SpellLearning] Blacklist cleared');
     renderBlacklistEntries();
     if (typeof BlacklistByPlugin !== 'undefined') BlacklistByPlugin.refreshIfVisible();
+    if (typeof SimilarSpellsFinder !== 'undefined') SimilarSpellsFinder.refreshIfVisible();
     if (typeof updatePrimedCount === 'function') updatePrimedCount();
     autoSaveSettings();
 }
