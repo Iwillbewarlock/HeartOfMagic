@@ -5,7 +5,6 @@
         "author": "Claude (traducción automática)",
         "version": "2.0.0"
     },
-
     "buildProgress.analyzingSpellRelationships": "Analizando relaciones entre hechizos...",
     "buildProgress.buildFailed": "Construcción fallida",
     "buildProgress.statusNoSpells": "No hay hechizos escaneados: escanea primero",
@@ -25,7 +24,6 @@
     "buildProgress.retry": "Reintentar",
     "buildProgress.retrying": "Reintentando...",
     "buildProgress.scoringPrereqCandidates": "Ejecutando Pre Req Master...",
-
     "buttons.activeRenderer": "Renderizador activo",
     "buttons.applyTree": "Aplicar Árbol",
     "buttons.buildTree": "Construir Árbol",
@@ -166,7 +164,6 @@
     "tree.schoolShort.restoration": "Rest.",
     "tree.rendererCanvas": "Lienzo",
     "tree.rendererSvg": "SVG",
-
     "details.description": "Descripción",
     "details.effects": "Efectos",
     "details.learningProgress": "Progreso de Aprendizaje",
@@ -220,20 +217,16 @@
     "details.statusMastered": "DOMINADO",
     "details.unlockSpell": "Desbloquear Hechizo",
     "details.xpUnit": "XP",
-
     "easyMode.choosePreset": "Elegir un Preset",
     "easyMode.statusWrap": "Estado: <span id=\"easyStatus\">Esperando escaneo...</span>",
-
     "editMode.editTree": "Editar Árbol",
     "editMode.exitEditMode": "Salir del Modo de Edición",
     "editMode.nothingToUndo": "Nada que deshacer",
     "editMode.undoAction": "Deshacer: {{action}}",
     "editMode.rootNotDeleted": "No eliminado: {{name}} es la raíz de su escuela",
-
     "filter.blacklist": "Lista Negra",
     "filter.title": "Filtros",
     "filter.whitelist": "Lista Blanca",
-
     "footer.import": "Importar",
     "footer.legendAvailable": "Disponible",
     "footer.legendLearning": "Aprendiendo",
@@ -245,11 +238,8 @@
     "footer.newSpells": "Nuevos",
     "footer.nextGoals": "Próximos",
     "footer.unlockedLabel": "desbloqueados",
-
-
     "header.panelTitle": "HEART OF MAGIC",
     "header.title": "Heart of Magic",
-
     "howto.currentSettings": "Ajustes Actuales",
     "howto.gainingXp": "Ganar XP",
     "howto.loading": "Cargando...",
@@ -259,12 +249,11 @@
     "howto.tips": "Consejos",
     "howto.tipSetTargets": "Establece objetivos de aprendizaje (uno por escuela)",
     "howto.title": "Cómo Aprender Hechizos",
-
     "modals.blacklist.clearAll": "Limpiar Todo",
     "modals.blacklist.done": "Hecho",
     "modals.blacklist.empty": "No hay hechizos en la lista negra",
     "modals.blacklist.listHeader": "Hechizos en Lista Negra",
-    "modals.blacklist.searchPlaceholder": "Buscar hechizos para bloquear...",
+    "modals.blacklist.searchPlaceholder": "Buscar hechizos o plugins para excluir...",
     "modals.blacklist.title": "Lista Negra de Hechizos",
     "modals.gateReview.header": "Hechizos para revisar",
     "modals.gateReview.description": "Puede que no sean hechizos para el jugador. Quita uno o consérvalo.",
@@ -304,10 +293,8 @@
     "modals.whitelist.modPlugins": "Plugins de Mods",
     "modals.whitelist.none": "Ninguno",
     "modals.whitelist.title": "Lista Blanca de Plugins",
-
     "presets.save": "Guardar",
     "presets.title": "Presets",
-
     "preview.clumping": "Agrupamiento",
     "preview.dragHandles": "arrastra los controles para ajustar",
     "preview.equal": "Igual",
@@ -320,7 +307,6 @@
     "preview.scanToPreview": "Escanea hechizos para ver la vista previa",
     "preview.sectionSplit": "División de Sección",
     "preview.title": "Vista Previa de Base Raíz",
-
     "preview.classic.dynamicExpansion": "Expansión Dinámica de Cuadrícula",
     "preview.classic.globeMask": "Máscara de Globo",
     "preview.classic.layered": "En Capas",
@@ -346,7 +332,6 @@
     "preview.classic.tiersByCostHint": "Los hechizos de cada escuela se reparten en cinco niveles por coste de magia, de menor a mayor, en lugar de Novato a Maestro. Los que no tienen coste conservan el nivel de su rango. Su rango (PX, ficha) no cambia. Se aplica en la próxima generación.",
     "preview.classic.typeGrouping": "Agrupar por tipo",
     "preview.classic.typeGroupingHint": "Cuánto se mantienen en una rama los hechizos de un tipo (armas invocadas, runas) y de un elemento (fuego, escarcha, rayo). 0 = como en 1.2.0. Se aplica en la próxima generación.",
-
     "preview.flat.direction": "Dirección",
     "preview.flat.horizontal": "Horizontal",
     "preview.flat.invert": "Invertir",
@@ -354,7 +339,6 @@
     "preview.flat.normal": "Normal",
     "preview.flat.title": "Ajustes de Línea Raíz",
     "preview.flat.vertical": "Vertical",
-
     "preview.sun.equalArea": "Área Igual",
     "preview.sun.fibonacci": "Fibonacci",
     "preview.sun.gridType": "Tipo de Cuadrícula",
@@ -367,7 +351,6 @@
     "preview.sun.square": "Cuadrado",
     "preview.sun.tierDensity": "Densidad de Nivel",
     "preview.sun.title": "Ajustes de Anillo Raíz",
-
     "prm.applyLocks": "Aplicar Bloqueos",
     "prm.buildTreeFirst": "Construye un árbol primero",
     "prm.clearLocks": "Limpiar",
@@ -403,7 +386,6 @@
     "prm.tierMaster": "Maestro",
     "prm.tierNovice": "Novato",
     "prm.vOffset": "Desplazamiento V",
-
     "progression.available": "Disponible",
     "progression.fullPower": "100% Poder",
     "progression.fullXp": "100% XP",
@@ -447,7 +429,6 @@
     "progression.stoppedLearning": "Se detuvo el aprendizaje de {{name}} - hechizo eliminado",
     "progression.unlocked": "Desbloqueado",
     "progression.unlocking": "Desbloqueando {{name}}...",
-
     "scanner.complexStatusWrap": "Estado: <span id=\"tgStatus\">Esperando escaneo...</span>",
     "scanner.modeComplex": "Complejo",
     "scanner.modeEasy": "Fácil",
@@ -479,9 +460,7 @@
     "scan.pluginsSome": "Plugins: {{on}} de {{total}}",
     "scan.pluginsNone": "Plugins: ninguno (ningún hechizo entra en el árbol)",
     "scanner.totalSpells": "Total de Hechizos",
-
     "scannerPresets.overwriteConfirm": "Ya existe un preset llamado «{{name}}». ¿Sobrescribir?",
-
     "settings.actions.resetDefaults": "Restaurar Valores Predeterminados",
     "settings.actions.resetConfirm": "Haz clic otra vez para restaurar",
     "settings.cat.display": "Pantalla",
@@ -739,12 +718,9 @@
     "settings.progression.moddedCap": "Límite",
     "settings.progression.moddedMultiplier": "Multiplicador",
     "settings.ui.title": "Pantalla de UI",
-
     "settingsPanel.pressAKey": "Presiona una tecla...",
-
     "settingsPresets.overwriteConfirm": "Ya existe un preset llamado «{{name}}». ¿Sobrescribir?",
     "status.buildResultUnreadable": "No se pudo leer el resultado del constructor del árbol",
-
     "status.cannotSaveNoBridge": "No se puede guardar - puente C++ no está listo",
     "status.changesSaved": "Cambios guardados",
     "status.clipboardEmpty": "El portapapeles está vacío",
@@ -789,14 +765,12 @@
     "status.treeValidationFailed": "Validación del árbol fallida: {{error}}",
     "status.unknownError": "Error desconocido",
     "status.warningUnreachable": "ADVERTENCIA: {{count}} hechizos inalcanzables - regenera el árbol",
-
     "tabs.return": "Volver",
     "tabs.returnTitle": "Volver al Árbol de Hechizos",
     "tabs.scan": "Escaneo",
     "tabs.scanTitle": "Escáner de Hechizos",
     "tabs.settings": "Ajustes",
     "tabs.settingsTitle": "Ajustes",
-
     "tree.emptyState.goToScanner": "Ir al Escáner",
     "tree.emptyState.hint": "Escanea tus hechizos y construye un árbol para comenzar.",
     "tree.emptyState.title": "No hay árbol de hechizos cargado",
@@ -814,16 +788,50 @@
     "tree.findNoSpells": "No hay hechizos en el árbol",
     "tree.orphanRepair": "Reparar hechizos inalcanzables ({{count}})",
     "tree.orphanRepairTitle": "{{orphans}} hechizos inalcanzables, {{missing}} enlaces de requisitos rotos",
-
     "treeGrowth.nodesPlaced": "{{placed}}/{{total}} nodos colocados",
     "treeGrowth.treeBuilt": "Árbol construido",
     "treeGrowth.readyToBuild": "Listo para construir",
-
     "treeViewer.noSettingsAvailable": "No hay ajustes disponibles",
     "treeViewer.treeGrowthPreview": "Vista Previa de Crecimiento del Árbol",
     "details.masteryRank": "Rango de dominio {{rank}}/{{ranks}}",
     "hud.masteryRankUp": "{{spell}}: rango de dominio {{rank}} de {{ranks}}",
     "settings.progression.masteryRanks": "Rangos de dominio",
     "settings.progression.masteryEnable": "Rangos tras el dominio",
-    "settings.progression.masteryEnableDesc": "Lanzar un hechizo dominado otorga EXP de dominio para subir de rango (3 por defecto). Los valores están en config.json, bajo \"mastery\"."
+    "settings.progression.masteryEnableDesc": "Lanzar un hechizo dominado otorga EXP de dominio para subir de rango (3 por defecto). Los valores están en config.json, bajo \"mastery\".",
+    "scan.startingSpellsAuto": "Hechizos iniciales: automático",
+    "scan.startingSpellsFixed": "Hechizos iniciales: {{count}} fijos",
+    "modals.blacklist.tabBySpell": "Por hechizo",
+    "modals.blacklist.tabByPlugin": "Por plugin",
+    "modals.blacklist.searchPluginPlaceholder": "Buscar plugins (.esp/.esm)...",
+    "modals.blacklist.searchInPluginDefault": "Buscar hechizos en el plugin...",
+    "modals.blacklist.searchInPluginPlaceholder": "Buscar hechizos en {{plugin}}...",
+    "modals.blacklist.noMatchingPlugins": "Sin plugins coincidentes",
+    "modals.blacklist.selectPluginPrompt": "Selecciona un plugin a la izquierda",
+    "modals.blacklist.pluginRowMeta": "{{total}} hechizos · {{excluded}} excluidos",
+    "modals.blacklist.pluginIncluded": "Incluido",
+    "modals.blacklist.pluginAllExcluded": "Todo excluido",
+    "modals.blacklist.pluginPartialExcluded": "{{count}} excluidos",
+    "modals.blacklist.pluginDisabledNote": "Plugin entero excluido ({{total}} hechizos omitidos)",
+    "modals.blacklist.pluginDetailMeta": "{{total}} candidatos · {{excluded}} excluidos",
+    "modals.blacklist.excludeEntirePlugin": "Excluir todo el plugin",
+    "modals.blacklist.includeEntirePlugin": "Volver a incluir plugin",
+    "modals.blacklist.excludeBtn": "Excluir",
+    "modals.blacklist.excludedRemoveBtn": "Excluido · Quitar",
+    "modals.whitelist.inspectSpells": "Hechizos",
+    "modals.common.appliesNextBuild": "Los cambios se aplicarán al volver a construir el árbol.",
+    "modals.common.showMore": "Mostrar más ({{count}} restantes)",
+    "modals.startingSpells.title": "Hechizos iniciales por escuela",
+    "modals.startingSpells.searchDefault": "Buscar hechizos o plugin...",
+    "modals.startingSpells.searchPlaceholder": "Buscar hechizos de {{school}} o plugin...",
+    "modals.startingSpells.noviceOnly": "Solo principiante",
+    "modals.startingSpells.useAuto": "Usar automático en esta escuela",
+    "modals.startingSpells.autoLabel": "Automático",
+    "modals.startingSpells.fixedLabel": "{{name}} (fijo)",
+    "modals.startingSpells.showingNovice": "Mostrando {{count}} hechizos de principiante en {{school}}",
+    "modals.startingSpells.showingAll": "Mostrando todos los {{count}} hechizos en {{school}}",
+    "modals.startingSpells.noNoviceFallback": "Sin hechizos de principiante en {{school}} — mostrando los {{count}}",
+    "modals.startingSpells.currentFixed": "Fijo: {{name}}",
+    "modals.startingSpells.currentAuto": "Actual: Automático",
+    "modals.startingSpells.fixedBtn": "Fijo",
+    "modals.startingSpells.setStartBtn": "Fijar como inicio"
 }

@@ -5,7 +5,6 @@
         "author": "Titouling",
         "version": "2.0.0"
     },
-
     "buildProgress.analyzingSpellRelationships": "Analyse des liens entre les sorts...",
     "buildProgress.buildFailed": "Construction échouée",
     "buildProgress.statusNoSpells": "Aucun sort scanné — lancez d'abord un scan",
@@ -25,7 +24,6 @@
     "buildProgress.retry": "Réessayer",
     "buildProgress.retrying": "Nouvelle tentative...",
     "buildProgress.scoringPrereqCandidates": "Exécution de Pre Req Master...",
-
     "buttons.activeRenderer": "Moteur de rendu actif",
     "buttons.applyTree": "Appliquer l'arbre",
     "buttons.buildTree": "Générer l'arbre",
@@ -166,7 +164,6 @@
     "tree.schoolShort.restoration": "Guér.",
     "tree.rendererCanvas": "Canevas",
     "tree.rendererSvg": "SVG",
-
     "details.description": "Description",
     "details.effects": "Effets",
     "details.learningProgress": "Progression d'apprentissage",
@@ -220,20 +217,16 @@
     "details.statusMastered": "MAÎTRISÉ",
     "details.unlockSpell": "Débloquer le sort",
     "details.xpUnit": "XP",
-
     "easyMode.choosePreset": "Choisir un préréglage",
     "easyMode.statusWrap": "Statut : <span id=\"easyStatus\">En attente d'analyse...</span>",
-
     "editMode.editTree": "Modifier l'arbre",
     "editMode.exitEditMode": "Quitter le mode édition",
     "editMode.nothingToUndo": "Rien à annuler",
     "editMode.undoAction": "Annuler : {{action}}",
     "editMode.rootNotDeleted": "Non supprimé : {{name}} est la racine de son école",
-
     "filter.blacklist": "Liste noire",
     "filter.title": "Filtres",
     "filter.whitelist": "Liste blanche",
-
     "footer.import": "Importer",
     "footer.legendAvailable": "Disponible",
     "footer.legendLearning": "En apprentissage",
@@ -245,11 +238,8 @@
     "footer.newSpells": "Nouveaux",
     "footer.nextGoals": "Prochains",
     "footer.unlockedLabel": "débloqués",
-
-
     "header.panelTitle": "CŒUR DE MAGIE",
     "header.title": "Heart of Magic",
-
     "howto.currentSettings": "Paramètres actuels",
     "howto.gainingXp": "Gagner de l'XP",
     "howto.loading": "Chargement...",
@@ -259,12 +249,11 @@
     "howto.tips": "Astuces",
     "howto.tipSetTargets": "Définissez des objectifs d'apprentissage (un par école)",
     "howto.title": "Comment apprendre des sorts",
-
     "modals.blacklist.clearAll": "Tout effacer",
     "modals.blacklist.done": "Terminé",
     "modals.blacklist.empty": "Aucun sort en liste noire",
     "modals.blacklist.listHeader": "Sorts en liste noire",
-    "modals.blacklist.searchPlaceholder": "Rechercher des sorts à ajouter en liste noire...",
+    "modals.blacklist.searchPlaceholder": "Rechercher des sorts ou plugins à exclure...",
     "modals.blacklist.title": "Liste noire des sorts",
     "modals.gateReview.header": "Sorts à examiner",
     "modals.gateReview.description": "Ce ne sont peut-être pas des sorts pour le joueur. Retirez-en un ou gardez-le.",
@@ -304,10 +293,8 @@
     "modals.whitelist.modPlugins": "Plugins de mods",
     "modals.whitelist.none": "Aucun",
     "modals.whitelist.title": "Liste blanche des plugins",
-
     "presets.save": "Enregistrer",
     "presets.title": "Préréglages",
-
     "preview.clumping": "Amas",
     "preview.dragHandles": "faites glisser les poignées pour ajuster",
     "preview.equal": "Égal",
@@ -320,7 +307,6 @@
     "preview.scanToPreview": "Analysez les sorts pour voir l'aperçu",
     "preview.sectionSplit": "Répartition des sections",
     "preview.title": "Aperçu de la base des racines",
-
     "preview.classic.dynamicExpansion": "Extension dynamique de la grille",
     "preview.classic.globeMask": "Masque de globe",
     "preview.classic.layered": "En couches",
@@ -346,7 +332,6 @@
     "preview.classic.tiersByCostHint": "Les sorts de chaque école sont répartis en cinq paliers selon leur coût en magie, du moins cher au plus cher, au lieu de Novice à Maître. Sans coût, un sort garde le palier de son niveau. Son niveau (XP, fiche) ne change pas. Appliqué à la prochaine génération.",
     "preview.classic.typeGrouping": "Regroupement par type",
     "preview.classic.typeGroupingHint": "À quel point les sorts d'un même type (armes invoquées, runes) et d'un même élément (feu, givre, foudre) restent sur une branche. 0 = comme en 1.2.0. Appliqué à la prochaine génération.",
-
     "preview.flat.direction": "Direction",
     "preview.flat.horizontal": "Horizontal",
     "preview.flat.invert": "Inverser",
@@ -354,7 +339,6 @@
     "preview.flat.normal": "Normal",
     "preview.flat.title": "Paramètres de ligne des racines",
     "preview.flat.vertical": "Vertical",
-
     "preview.sun.equalArea": "Surface égale",
     "preview.sun.fibonacci": "Fibonacci",
     "preview.sun.gridType": "Type de grille",
@@ -367,7 +351,6 @@
     "preview.sun.square": "Carré",
     "preview.sun.tierDensity": "Densité par rang",
     "preview.sun.title": "Paramètres d'anneaux des racines",
-
     "prm.applyLocks": "Appliquer les verrous",
     "prm.buildTreeFirst": "Générez d'abord un arbre",
     "prm.clearLocks": "Effacer",
@@ -403,7 +386,6 @@
     "prm.tierMaster": "Maître",
     "prm.tierNovice": "Novice",
     "prm.vOffset": "Décalage V",
-
     "progression.available": "Disponible",
     "progression.fullPower": "Puissance à 100 %",
     "progression.fullXp": "XP à 100 %",
@@ -447,7 +429,6 @@
     "progression.stoppedLearning": "Apprentissage arrêté : {{name}} - sort retiré",
     "progression.unlocked": "Débloqué",
     "progression.unlocking": "Déblocage de {{name}}...",
-
     "scanner.complexStatusWrap": "Statut : <span id=\"tgStatus\">En attente d'analyse...</span>",
     "scanner.modeComplex": "Complexe",
     "scanner.modeEasy": "Facile",
@@ -479,9 +460,7 @@
     "scan.pluginsSome": "Plugins : {{on}} sur {{total}}",
     "scan.pluginsNone": "Plugins : aucun (aucun sort n'ira dans l'arbre)",
     "scanner.totalSpells": "Total des sorts",
-
     "scannerPresets.overwriteConfirm": "Un préréglage nommé \"{{name}}\" existe déjà. L'écraser ?",
-
     "settings.actions.resetDefaults": "Réinitialiser",
     "settings.actions.resetConfirm": "Cliquez à nouveau pour réinitialiser",
     "settings.cat.display": "Affichage",
@@ -739,12 +718,9 @@
     "settings.progression.moddedCap": "Plafond",
     "settings.progression.moddedMultiplier": "Multiplicateur",
     "settings.ui.title": "Affichage de l'interface",
-
     "settingsPanel.pressAKey": "Appuyez sur une touche...",
-
     "settingsPresets.overwriteConfirm": "Un préréglage nommé \"{{name}}\" existe déjà. L'écraser ?",
     "status.buildResultUnreadable": "Le résultat du constructeur d'arbre est illisible",
-
     "status.cannotSaveNoBridge": "Impossible d'enregistrer : pont C++ non prêt",
     "status.changesSaved": "Modifications enregistrées",
     "status.clipboardEmpty": "Le presse-papiers est vide",
@@ -789,14 +765,12 @@
     "status.treeValidationFailed": "Échec de validation de l'arbre : {{error}}",
     "status.unknownError": "Erreur inconnue",
     "status.warningUnreachable": "AVERTISSEMENT : {{count}} sorts inaccessibles - régénérez l'arbre",
-
     "tabs.return": "Retour",
     "tabs.returnTitle": "Retour à l'arbre de sorts",
     "tabs.scan": "Analyser",
     "tabs.scanTitle": "Analyseur de sorts",
     "tabs.settings": "Paramètres",
     "tabs.settingsTitle": "Paramètres",
-
     "tree.emptyState.goToScanner": "Aller à l'analyseur",
     "tree.emptyState.hint": "Analysez vos sorts et générez un arbre pour commencer.",
     "tree.emptyState.title": "Aucun arbre de sorts chargé",
@@ -814,16 +788,50 @@
     "tree.findNoSpells": "Aucun sort sur l'arbre",
     "tree.orphanRepair": "Réparer les sorts inaccessibles ({{count}})",
     "tree.orphanRepairTitle": "{{orphans}} sorts inaccessibles, {{missing}} liens de prérequis manquants",
-
     "treeGrowth.nodesPlaced": "{{placed}}/{{total}} nœuds placés",
     "treeGrowth.treeBuilt": "Arbre généré",
     "treeGrowth.readyToBuild": "Prêt à générer",
-
     "treeViewer.noSettingsAvailable": "Aucun paramètre disponible",
     "treeViewer.treeGrowthPreview": "Aperçu de la croissance de l'arbre",
     "details.masteryRank": "Rang de maîtrise {{rank}}/{{ranks}}",
     "hud.masteryRankUp": "{{spell}} : rang de maîtrise {{rank}} sur {{ranks}}",
     "settings.progression.masteryRanks": "Rangs de maîtrise",
     "settings.progression.masteryEnable": "Rangs au-delà de la maîtrise",
-    "settings.progression.masteryEnableDesc": "Lancer un sort maîtrisé confère de l'XP de maîtrise pour gagner des rangs (3 par défaut). Les valeurs se trouvent dans config.json, sous \"mastery\"."
+    "settings.progression.masteryEnableDesc": "Lancer un sort maîtrisé confère de l'XP de maîtrise pour gagner des rangs (3 par défaut). Les valeurs se trouvent dans config.json, sous \"mastery\".",
+    "scan.startingSpellsAuto": "Sorts de départ : auto",
+    "scan.startingSpellsFixed": "Sorts de départ : {{count}} fixés",
+    "modals.blacklist.tabBySpell": "Par sort",
+    "modals.blacklist.tabByPlugin": "Par plugin",
+    "modals.blacklist.searchPluginPlaceholder": "Rechercher des plugins (.esp/.esm)...",
+    "modals.blacklist.searchInPluginDefault": "Rechercher des sorts dans le plugin...",
+    "modals.blacklist.searchInPluginPlaceholder": "Rechercher des sorts dans {{plugin}}...",
+    "modals.blacklist.noMatchingPlugins": "Aucun plugin correspondant",
+    "modals.blacklist.selectPluginPrompt": "Choisissez un plugin à gauche",
+    "modals.blacklist.pluginRowMeta": "{{total}} sorts · {{excluded}} exclus",
+    "modals.blacklist.pluginIncluded": "Inclus",
+    "modals.blacklist.pluginAllExcluded": "Tout exclu",
+    "modals.blacklist.pluginPartialExcluded": "{{count}} exclus",
+    "modals.blacklist.pluginDisabledNote": "Plugin entier exclu ({{total}} sorts ignorés)",
+    "modals.blacklist.pluginDetailMeta": "{{total}} candidats · {{excluded}} exclus",
+    "modals.blacklist.excludeEntirePlugin": "Exclure tout le plugin",
+    "modals.blacklist.includeEntirePlugin": "Réinclure ce plugin",
+    "modals.blacklist.excludeBtn": "Exclure",
+    "modals.blacklist.excludedRemoveBtn": "Exclu · Retirer",
+    "modals.whitelist.inspectSpells": "Sorts",
+    "modals.common.appliesNextBuild": "Les modifications s'appliqueront à la prochaine génération de l'arbre.",
+    "modals.common.showMore": "Afficher plus ({{count}} restants)",
+    "modals.startingSpells.title": "Sorts de départ par école",
+    "modals.startingSpells.searchDefault": "Rechercher un sort ou un plugin...",
+    "modals.startingSpells.searchPlaceholder": "Rechercher un sort de {{school}} ou un plugin...",
+    "modals.startingSpells.noviceOnly": "Novice uniquement",
+    "modals.startingSpells.useAuto": "Automatique pour cette école",
+    "modals.startingSpells.autoLabel": "Auto",
+    "modals.startingSpells.fixedLabel": "{{name}} (fixé)",
+    "modals.startingSpells.showingNovice": "{{count}} sorts Novice en {{school}}",
+    "modals.startingSpells.showingAll": "Tous les {{count}} sorts en {{school}}",
+    "modals.startingSpells.noNoviceFallback": "Aucun sort Novice en {{school}} — affichage des {{count}} sorts",
+    "modals.startingSpells.currentFixed": "Fixé : {{name}}",
+    "modals.startingSpells.currentAuto": "Actuel : Auto",
+    "modals.startingSpells.fixedBtn": "Fixé",
+    "modals.startingSpells.setStartBtn": "Définir au départ"
 }

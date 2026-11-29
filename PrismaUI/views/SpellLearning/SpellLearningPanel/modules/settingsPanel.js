@@ -2376,7 +2376,7 @@ function applyHeartSettingsToRenderer() {
 // SPELL BLACKLIST PANEL
 // =============================================================================
 
-function showBlacklistModal() {
+function showBlacklistModal(initialTab, preselectPlugin) {
     var modal = document.getElementById('blacklist-modal');
     if (!modal) return;
 
@@ -2385,7 +2385,6 @@ function showBlacklistModal() {
     var searchInput = document.getElementById('blacklist-search');
     if (searchInput) {
         searchInput.value = '';
-        searchInput.focus();
     }
 
     var dropdown = document.getElementById('blacklist-search-results');
@@ -2393,11 +2392,23 @@ function showBlacklistModal() {
 
     renderBlacklistEntries();
     setupBlacklistListeners();
+
+    if (typeof BlacklistByPlugin !== 'undefined') {
+        BlacklistByPlugin.openTab(initialTab === 'plugin' ? 'plugin' : 'spell', preselectPlugin);
+    }
+    if (initialTab !== 'plugin') {
+        // Re-query after setupBlacklistListeners() which clones and replaces #blacklist-search
+        var freshInput = document.getElementById('blacklist-search');
+        if (freshInput) freshInput.focus();
+    }
 }
 
 function hideBlacklistModal() {
     var modal = document.getElementById('blacklist-modal');
     if (modal) modal.classList.add('hidden');
+    if (typeof BlacklistByPlugin !== 'undefined' && BlacklistByPlugin.clearTimers) {
+        BlacklistByPlugin.clearTimers();
+    }
     autoSaveSettings();
     if (typeof updatePrimedCount === 'function') updatePrimedCount();
 }
@@ -2410,24 +2421,34 @@ function loadBlacklistSpellSources() {
     var allSpells = [];
     var seenIds = {};
 
-    function addSpell(formId, name, school) {
+    function addSpell(formId, name, school, plugin, skillLevel, persistentId) {
         if (!formId || seenIds[formId]) return;
         seenIds[formId] = true;
-        allSpells.push({ formId: formId, name: name || formId, school: school || 'Unknown' });
+        allSpells.push({
+            formId: formId,
+            name: name || formId,
+            school: school || 'Unknown',
+            plugin: plugin || '',
+            skillLevel: skillLevel || '',
+            persistentId: persistentId || ''
+        });
     }
 
     // Source 1: Scanned spell data. Copies (duplicateOf) stay in the list: the tree
     // already leaves them out, and blacklisting one does no harm (modules/README.md)
     if (state.lastSpellData && state.lastSpellData.spells) {
         state.lastSpellData.spells.forEach(function(spell) {
-            addSpell(spell.formId || spell.id, spell.name || spell.spellName, spell.school);
+            var plug = typeof spellPluginName === 'function' ? spellPluginName(spell) : (spell.plugin || spell.source || '');
+            addSpell(spell.formId || spell.id, spell.name || spell.spellName, spell.school,
+                plug, spell.skillLevel || spell.level || '', spell.persistentId || '');
         });
     }
 
     // Source 2: CanvasRenderer nodes
     if (typeof CanvasRenderer !== 'undefined' && CanvasRenderer.nodes) {
         CanvasRenderer.nodes.forEach(function(node) {
-            addSpell(node.formId || node.id, node.name, node.school);
+            var plug = typeof spellPluginName === 'function' ? spellPluginName(node) : (node.plugin || '');
+            addSpell(node.formId || node.id, node.name, node.school, plug, node.skillLevel || node.level || '', node.persistentId || '');
         });
     }
 
@@ -2438,7 +2459,9 @@ function loadBlacklistSpellSources() {
             var school = rawSchools[schoolName];
             if (school.nodes) {
                 school.nodes.forEach(function(node) {
-                    addSpell(node.formId || node.id || node.spellId, node.name || node.spellName, schoolName);
+                    var plug = typeof spellPluginName === 'function' ? spellPluginName(node) : (node.plugin || '');
+                    addSpell(node.formId || node.id || node.spellId, node.name || node.spellName, schoolName,
+                        plug, node.skillLevel || node.level || '', node.persistentId || '');
                 });
             }
         }
@@ -2460,23 +2483,32 @@ function renderBlacklistSearchResults(searchTerm) {
     var term = searchTerm.toLowerCase();
 
     var blacklistedIds = {};
+    var blacklistedKeys = {};
     (settings.spellBlacklist || []).forEach(function(entry) {
-        blacklistedIds[entry.formId] = true;
+        if (entry.plugin && entry.localFormId) {
+            blacklistedKeys[foldPluginName(entry.plugin) + ':' + String(entry.localFormId).toLowerCase()] = true;
+        } else if (entry.formId) {
+            blacklistedIds[entry.formId] = true;
+        }
     });
 
     var filtered = allSpells.filter(function(spell) {
         if (blacklistedIds[spell.formId]) return false;
+        if (spell.plugin && spell.formId && typeof getLocalFormId === 'function' &&
+                blacklistedKeys[foldPluginName(spell.plugin) + ':' + getLocalFormId(spell.formId)]) return false;
         var nameMatch = (spell.name || '').toLowerCase().indexOf(term) !== -1;
         var schoolMatch = (spell.school || '').toLowerCase().indexOf(term) !== -1;
+        var schoolLocMatch = (typeof schoolText === 'function' ? schoolText(spell.school) : '').toLowerCase().indexOf(term) !== -1;
         var idMatch = (spell.formId || '').toLowerCase().indexOf(term) !== -1;
-        return nameMatch || schoolMatch || idMatch;
+        var pluginMatch = (spell.plugin || '').toLowerCase().indexOf(term) !== -1;
+        return nameMatch || schoolMatch || schoolLocMatch || idMatch || pluginMatch;
     });
 
     filtered.sort(function(a, b) {
         return (a.name || '').localeCompare(b.name || '');
     });
 
-    filtered = filtered.slice(0, 10);
+    filtered = filtered.slice(0, 25);
 
     if (filtered.length === 0) {
         dropdown.innerHTML = '<div class="spawn-no-results"></div>';
@@ -2489,9 +2521,11 @@ function renderBlacklistSearchResults(searchTerm) {
     filtered.forEach(function(spell) {
         var item = document.createElement('div');
         item.className = 'spawn-spell-item';
+        var subtitle = schoolText(spell.school);
+        if (spell.plugin) subtitle += (subtitle ? ' · ' : '') + spell.plugin;
         item.innerHTML =
             '<div class="spawn-spell-name">' + escapeHtml(spell.name || spell.formId) + '</div>' +
-            '<div class="spawn-spell-info"><span>' + escapeHtml(schoolText(spell.school)) + '</span></div>';
+            '<div class="spawn-spell-info"><span>' + escapeHtml(subtitle) + '</span></div>';
 
         item.addEventListener('click', function() {
             addToBlacklist(spell);
@@ -2503,19 +2537,20 @@ function renderBlacklistSearchResults(searchTerm) {
     dropdown.classList.remove('hidden');
 }
 
-function addToBlacklist(spell) {
+function addToBlacklist(spell, keepOpen) {
     if (!settings.spellBlacklist) settings.spellBlacklist = [];
 
     // Use stable plugin:localFormId key for matching (survives load order changes)
     var localId = typeof getLocalFormId === 'function' ? getLocalFormId(spell.formId) : '';
-    var plugin = spell.plugin || '';
+    var plugin = (typeof spellPluginName === 'function' ? spellPluginName(spell) : '') || spell.plugin || '';
 
     var exists = settings.spellBlacklist.some(function(entry) {
         // Match by stable key if available, fall back to raw formId
         if (entry.plugin && entry.localFormId && plugin && localId) {
-            return foldPluginName(entry.plugin) === foldPluginName(plugin) && entry.localFormId === localId;
+            return foldPluginName(entry.plugin) === foldPluginName(plugin) &&
+                String(entry.localFormId).toLowerCase() === String(localId).toLowerCase();
         }
-        return entry.formId === spell.formId;
+        return !entry.plugin && entry.formId === spell.formId;
     });
 
     if (!exists) {
@@ -2529,29 +2564,44 @@ function addToBlacklist(spell) {
         console.log('[SpellLearning] Blacklisted spell:', spell.name, '(' + plugin + ':' + localId + ')');
     }
 
-    var searchInput = document.getElementById('blacklist-search');
-    if (searchInput) searchInput.value = '';
-    var dropdown = document.getElementById('blacklist-search-results');
-    if (dropdown) dropdown.classList.add('hidden');
+    if (!keepOpen) {
+        var searchInput = document.getElementById('blacklist-search');
+        if (searchInput) searchInput.value = '';
+        var dropdown = document.getElementById('blacklist-search-results');
+        if (dropdown) dropdown.classList.add('hidden');
+    }
 
     renderBlacklistEntries();
+    if (typeof BlacklistByPlugin !== 'undefined') BlacklistByPlugin.refreshIfVisible();
+    if (typeof updatePrimedCount === 'function') updatePrimedCount();
     autoSaveSettings();
 }
 
 function removeFromBlacklist(plugin, localFormId, formId) {
     if (!settings.spellBlacklist) return;
 
+    var wantStable = !!(plugin && localFormId);
+    var wantPlugFold = wantStable ? foldPluginName(plugin) : '';
+    var wantLocalLow = wantStable ? String(localFormId).toLowerCase() : '';
+
     settings.spellBlacklist = settings.spellBlacklist.filter(function(entry) {
-        // Match by stable key if available
-        if (plugin && localFormId && entry.plugin && entry.localFormId) {
-            return !(foldPluginName(entry.plugin) === foldPluginName(plugin) && entry.localFormId === localFormId);
+        var entryStable = !!(entry.plugin && entry.localFormId);
+        // Match by stable key when both sides have it (case-insensitive localFormId)
+        if (wantStable && entryStable) {
+            return !(foldPluginName(entry.plugin) === wantPlugFold &&
+                String(entry.localFormId).toLowerCase() === wantLocalLow);
         }
-        // Fall back to raw formId
-        return entry.formId !== formId;
+        // Only fall back to raw formId when removing or matching a legacy entry without a stable key
+        if (!wantStable || !entryStable) {
+            return entry.formId !== formId;
+        }
+        return true;
     });
 
     console.log('[SpellLearning] Removed from blacklist:', plugin + ':' + localFormId);
     renderBlacklistEntries();
+    if (typeof BlacklistByPlugin !== 'undefined') BlacklistByPlugin.refreshIfVisible();
+    if (typeof updatePrimedCount === 'function') updatePrimedCount();
     autoSaveSettings();
 }
 
@@ -2559,6 +2609,8 @@ function clearBlacklist() {
     settings.spellBlacklist = [];
     console.log('[SpellLearning] Blacklist cleared');
     renderBlacklistEntries();
+    if (typeof BlacklistByPlugin !== 'undefined') BlacklistByPlugin.refreshIfVisible();
+    if (typeof updatePrimedCount === 'function') updatePrimedCount();
     autoSaveSettings();
 }
 
@@ -2883,11 +2935,27 @@ function createWhitelistEntry(plugin, count, isEnabled) {
             '<input type="checkbox" class="whitelist-checkbox" ' + (isEnabled ? 'checked' : '') + '>' +
             '<span class="whitelist-entry-name">' + escapeHtml(plugin) + '</span>' +
         '</div>' +
-        '<span class="whitelist-entry-count">(' +
-            escapeHtml(tOr('modals.whitelist.spellCount', { count: count }, '{{count}} spells')) + ')</span>';
+        '<div class="whitelist-entry-right">' +
+            '<span class="whitelist-entry-count">(' +
+                escapeHtml(tOr('modals.whitelist.spellCount', { count: count }, '{{count}} spells')) + ')</span>' +
+            (count > 0
+                ? '<button type="button" class="whitelist-inspect-btn">' +
+                    escapeHtml(tOr('modals.whitelist.inspectSpells', null, 'Spells')) + ' &#8250;</button>'
+                : '') +
+        '</div>';
+
+    var inspectBtn = div.querySelector('.whitelist-inspect-btn');
+    if (inspectBtn) {
+        inspectBtn.addEventListener('click', function(e) {
+            e.stopPropagation();
+            hideWhitelistModal();
+            showBlacklistModal('plugin', plugin);
+        });
+    }
 
     // Click anywhere on the row to toggle
     div.addEventListener('click', function(e) {
+        if (e.target && e.target.classList && e.target.classList.contains('whitelist-inspect-btn')) return;
         var checkbox = div.querySelector('.whitelist-checkbox');
         if (e.target !== checkbox) {
             checkbox.checked = !checkbox.checked;
@@ -2905,8 +2973,13 @@ function updateWhitelistEntry(plugin, enabled) {
     if (!settings.pluginWhitelist) settings.pluginWhitelist = [];
 
     var found = false;
+    var targetFold = foldPluginName(plugin);
+    var targetLower = String(plugin || '').toLowerCase();
     settings.pluginWhitelist.forEach(function(entry) {
-        if (foldPluginName(entry.plugin) === foldPluginName(plugin)) {
+        if (!entry || !entry.plugin) return;
+        var entryFold = foldPluginName(entry.plugin);
+        if (entryFold === targetFold || String(entry.plugin).toLowerCase() === targetLower) {
+            entry.plugin = plugin; // normalize legacy non-ASCII lowered entries on update
             entry.enabled = enabled;
             found = true;
         }

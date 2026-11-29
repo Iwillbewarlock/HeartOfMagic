@@ -1,0 +1,419 @@
+/* =============================================================================
+   panel-modals.css - Scan filter modals (Blacklist by plugin, Whitelist,
+   Starting spells by school). Proportional sizing (em/vw/vh, no fixed px
+   widths, no box-shadow); wide = 2 columns, narrow (<=1080px / 4:3) = stacked
+   flex column. Theme variables only so every design preset stays legible.
+   ============================================================================= */
+
+#blacklist-modal .blacklist-modal {
+    width: min(92vw, 44em);
+    max-width: 92vw;
+    max-height: 84vh;
+}
+#blacklist-modal .blacklist-modal.blacklist-modal-wide {
+    width: min(92vw, 56em);
+    height: min(84vh, 44em);
+}
+#whitelist-modal .whitelist-modal {
+    width: min(92vw, 44em);
+    max-width: 92vw;
+    max-height: 84vh;
+}
+#starting-spells-modal .starting-spells-modal {
+    width: min(92vw, 52em);
+    max-width: 92vw;
+    height: min(84vh, 44em);
+    max-height: 84vh;
+}
+
+.hom-modal-title-group {
+    display: flex;
+    align-items: center;
+    gap: 1em;
+    flex-wrap: wrap;
+    min-width: 0;
+}
+
+.hom-modal-tabs {
+    display: inline-flex;
+    gap: 0.25em;
+}
+.hom-modal-tab {
+    padding: 0.25em 0.8em;
+    font-family: inherit;
+    font-size: 0.85em;
+    border: 1px solid var(--divider);
+    background: transparent;
+    color: var(--text-secondary);
+    cursor: pointer;
+}
+.hom-modal-tab.active {
+    border-color: var(--accent-gold);
+    color: var(--accent-gold-hover, var(--accent-gold));
+    background: var(--btn-bg-hover, rgba(184, 168, 120, 0.14));
+}
+
+.hom-modal-split-body {
+    padding: 0;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+}
+.hom-modal-split-body.hidden { display: none; }
+
+.hom-modal-split {
+    flex: 1 1 0;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: minmax(15em, 0.82fr) 1.35fr;
+    grid-template-rows: minmax(0, 1fr);
+    overflow: hidden;
+}
+.hom-modal-split.roots-split {
+    grid-template-columns: minmax(13.5em, 0.72fr) 1.45fr;
+}
+
+.hom-split-left {
+    border-right: 1px solid var(--divider);
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    min-width: 0;
+}
+.hom-split-right {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    min-width: 0;
+}
+
+.hom-pane-toolbar {
+    padding: 0.65em 0.9em;
+    border-bottom: 1px solid var(--divider);
+    display: flex;
+    align-items: center;
+    gap: 0.6em;
+    flex-shrink: 0;
+}
+.hom-pane-toolbar .spawn-search {
+    flex: 1 1 auto;
+    min-width: 0;
+    margin: 0;
+}
+
+.hom-pane-scroll {
+    flex: 1 1 0;
+    min-height: 0;
+    overflow-y: auto;
+}
+
+.esp-browser-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1em;
+    padding: 0.55em 0.9em;
+    border-bottom: 1px solid var(--divider);
+    cursor: pointer;
+}
+.esp-browser-row:hover {
+    background: var(--btn-bg-hover, rgba(184, 168, 120, 0.08));
+}
+.esp-browser-row.active {
+    background: var(--btn-bg-hover, rgba(184, 168, 120, 0.14));
+    border-left: 2px solid var(--accent-gold);
+    padding-left: calc(0.9em - 2px);
+}
+.esp-browser-main { min-width: 0; flex: 1; }
+.esp-browser-name {
+    font-size: 0.9em;
+    color: var(--text-primary);
+    overflow-wrap: anywhere;
+    line-height: 1.3;
+}
+.esp-browser-meta {
+    font-size: 0.78em;
+    color: var(--text-muted);
+    margin-top: 0.12em;
+}
+.esp-browser-badge {
+    font-size: 0.75em;
+    padding: 0.12em 0.45em;
+    border: 1px solid var(--divider);
+    color: var(--text-secondary);
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+.esp-browser-badge.off {
+    border-color: var(--accent-red);
+    color: var(--accent-red);
+}
+.esp-browser-badge.partial {
+    border-color: var(--accent-gold);
+    color: var(--accent-gold);
+}
+
+.esp-detail-header {
+    padding: 0.7em 1em;
+    border-bottom: 1px solid var(--divider);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.8em;
+    flex-wrap: wrap;
+    flex-shrink: 0;
+}
+.esp-detail-title { min-width: 0; flex: 1 1 12em; }
+.esp-detail-name {
+    font-size: 0.95em;
+    color: var(--text-primary);
+    overflow-wrap: anywhere;
+}
+.esp-detail-sub {
+    font-size: 0.8em;
+    color: var(--text-secondary);
+    margin-top: 0.12em;
+}
+.modal-content .btn.esp-toggle-all-btn {
+    padding: 0.35em 0.8em;
+    font-size: 0.84em;
+    border: 1px solid var(--accent-red);
+    color: var(--accent-red);
+    background: transparent;
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+.modal-content .btn.esp-toggle-all-btn.is-disabled {
+    border-color: var(--accent-gold);
+    color: var(--accent-gold-hover, var(--accent-gold));
+}
+
+.esp-spell-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.8em;
+    padding: 0.55em 1em;
+    border-bottom: 1px solid var(--divider);
+}
+.esp-spell-row.excluded {
+    background: rgba(196, 116, 108, 0.08);
+}
+.esp-spell-row.selected-root {
+    background: var(--btn-bg-hover, rgba(184, 168, 120, 0.14));
+    border-left: 2px solid var(--accent-gold);
+    padding-left: calc(1em - 2px);
+}
+.esp-spell-left {
+    display: flex;
+    align-items: center;
+    gap: 0.65em;
+    min-width: 0;
+    flex: 1;
+}
+.hom-school-dot {
+    width: 0.55em;
+    height: 0.55em;
+    flex-shrink: 0;
+    display: inline-block;
+}
+.esp-spell-info { min-width: 0; flex: 1; }
+.esp-spell-name {
+    font-size: 0.92em;
+    color: var(--text-primary);
+    overflow-wrap: anywhere;
+}
+.esp-spell-row.excluded .esp-spell-name {
+    color: var(--text-secondary);
+    text-decoration: line-through;
+}
+.esp-spell-sub {
+    font-size: 0.78em;
+    color: var(--text-muted);
+    margin-top: 0.1em;
+    overflow-wrap: anywhere;
+}
+.modal-content .btn.esp-row-action-btn {
+    padding: 0.25em 0.75em;
+    font-size: 0.82em;
+    border: 1px solid var(--divider);
+    background: transparent;
+    color: var(--text-primary);
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+.modal-content .btn.esp-row-action-btn.excluded {
+    border-color: var(--accent-red);
+    color: var(--accent-red);
+}
+.modal-content .btn.esp-row-action-btn.selected {
+    border-color: var(--accent-gold);
+    color: var(--accent-gold-hover, var(--accent-gold));
+    background: var(--btn-bg-hover, rgba(184, 168, 120, 0.14));
+}
+
+.hom-load-more-row {
+    padding: 0.65em 1em;
+    text-align: center;
+    border-bottom: 1px solid var(--divider);
+}
+
+/* Starting Spells modal specifics */
+.roots-school-item {
+    display: flex;
+    align-items: center;
+    gap: 0.6em;
+    padding: 0.65em 0.9em;
+    border-bottom: 1px solid var(--divider);
+    cursor: pointer;
+}
+.roots-school-item:hover {
+    background: var(--btn-bg-hover, rgba(184, 168, 120, 0.08));
+}
+.roots-school-item.active {
+    background: var(--btn-bg-hover, rgba(184, 168, 120, 0.14));
+    border-left: 2px solid var(--accent-gold);
+    padding-left: calc(0.9em - 2px);
+}
+.roots-school-text { min-width: 0; flex: 1; }
+.roots-school-name { font-size: 0.92em; color: var(--text-primary); }
+.roots-school-root {
+    font-size: 0.78em;
+    color: var(--text-muted);
+    margin-top: 0.12em;
+    overflow-wrap: anywhere;
+}
+.roots-school-root.fixed { color: var(--accent-gold); }
+
+.modal-content .btn.roots-novice-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4em;
+    padding: 0.35em 0.75em;
+    font-size: 0.84em;
+    border: 1px solid var(--divider);
+    background: transparent;
+    color: var(--text-secondary);
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+.modal-content .btn.roots-novice-toggle.active {
+    border-color: var(--accent-gold);
+    color: var(--accent-gold-hover, var(--accent-gold));
+    background: var(--btn-bg-hover, rgba(184, 168, 120, 0.14));
+}
+.roots-toggle-dot {
+    width: 0.5em;
+    height: 0.5em;
+    border: 1px solid currentColor;
+    display: inline-block;
+}
+.roots-novice-toggle.active .roots-toggle-dot {
+    background: currentColor;
+}
+
+.roots-filter-hint {
+    padding: 0.45em 1em;
+    border-bottom: 1px solid var(--divider);
+    font-size: 0.8em;
+    color: var(--text-secondary);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.8em;
+    flex-wrap: wrap;
+    flex-shrink: 0;
+}
+
+/* Whitelist row right side: spell count + "Spells ›" link */
+.whitelist-entry-right {
+    display: flex;
+    align-items: center;
+    gap: 0.6em;
+    flex-shrink: 0;
+}
+.whitelist-inspect-btn {
+    padding: 0.18em 0.55em;
+    font-family: inherit;
+    font-size: 0.8em;
+    border: 1px solid var(--divider);
+    background: transparent;
+    color: var(--text-secondary);
+    cursor: pointer;
+    white-space: nowrap;
+}
+.whitelist-inspect-btn:hover {
+    border-color: var(--accent-gold);
+    color: var(--accent-gold-hover, var(--accent-gold));
+}
+
+.hom-modal-footer-split {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.8em;
+    flex-wrap: wrap;
+}
+.hom-footer-note {
+    font-size: 0.82em;
+    color: var(--text-secondary);
+}
+.hom-footer-actions {
+    display: flex;
+    gap: 0.55em;
+    margin-left: auto;
+}
+
+/* Narrow viewport / 4:3: stack split modals vertically as a flex column */
+@media (max-width: 1080px) {
+    #blacklist-modal .blacklist-modal.blacklist-modal-wide,
+    #starting-spells-modal .starting-spells-modal {
+        width: 94vw;
+        height: 88vh;
+    }
+    .hom-modal-split,
+    .hom-modal-split.roots-split {
+        display: flex;
+        flex-direction: column;
+    }
+    .hom-split-left {
+        border-right: 0;
+        border-bottom: 1px solid var(--divider);
+        flex: 0 0 auto;
+        max-height: 32vh;
+    }
+    .hom-split-left .hom-pane-scroll {
+        flex: 0 1 auto;
+        min-height: 0;
+        max-height: 22vh;
+        overflow-y: auto;
+    }
+    .hom-split-right {
+        flex: 1 1 0;
+        min-height: 0;
+    }
+    .roots-split .hom-split-left {
+        max-height: none;
+    }
+    .roots-split .hom-split-left .hom-pane-scroll {
+        flex: none;
+        min-height: auto;
+        max-height: none;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.35em;
+        padding: 0.55em 0.8em;
+        overflow-y: visible;
+    }
+    .roots-split .roots-school-item {
+        border: 1px solid var(--divider);
+        padding: 0.4em 0.65em;
+        flex: 1 1 auto;
+    }
+    .roots-split .roots-school-item.active {
+        border-color: var(--accent-gold);
+        border-left: 1px solid var(--accent-gold);
+        padding-left: 0.65em;
+    }
+}

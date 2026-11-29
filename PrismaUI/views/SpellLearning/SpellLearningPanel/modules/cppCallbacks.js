@@ -218,22 +218,35 @@ window.updateSpellData = function(jsonStr) {
 
         // Enable scan-dependent buttons after successful scan
         if (data.spells && data.spells.length > 0) {
-            var postScanBtns = ['blacklistBtn', 'whitelistBtn', 'saveBtn'];
+            var postScanBtns = ['blacklistBtn', 'whitelistBtn', 'startingSpellsBtn', 'saveBtn'];
             postScanBtns.forEach(function(id) {
                 var btn = document.getElementById(id);
                 if (btn) btn.disabled = false;
             });
-            // Migrate legacy blacklist entries: add plugin + localFormId from scan data
+            // Migrate legacy blacklist entries: fill missing plugin or localFormId only when
+            // school (and name when stored) also match, so a load order shift cannot bind another mod's spell
             if (settings.spellBlacklist && data.spells && typeof getLocalFormId === 'function') {
                 var spellLookup = {};
                 data.spells.forEach(function(s) { if (s.formId) spellLookup[s.formId] = s; });
                 var migrated = 0;
                 settings.spellBlacklist.forEach(function(entry) {
-                    if (!entry.localFormId && entry.formId && spellLookup[entry.formId]) {
+                    if ((!entry.localFormId || !entry.plugin) && entry.formId && spellLookup[entry.formId]) {
                         var spell = spellLookup[entry.formId];
-                        entry.plugin = spell.plugin || '';
-                        entry.localFormId = getLocalFormId(entry.formId);
-                        migrated++;
+                        var schoolOk = !entry.school || entry.school === 'Unknown' || !spell.school || entry.school === spell.school;
+                        var hasName = entry.name && entry.name !== entry.formId;
+                        var nameOk = !hasName || !spell.name || entry.name === spell.name;
+                        if (!schoolOk || !nameOk) return;
+                        var plug = typeof spellPluginName === 'function' ? spellPluginName(spell) : (spell.plugin || '');
+                        var changed = false;
+                        if (plug && !entry.plugin) {
+                            entry.plugin = plug;
+                            changed = true;
+                        }
+                        if (!entry.localFormId) {
+                            entry.localFormId = getLocalFormId(entry.formId);
+                            changed = true;
+                        }
+                        if (changed) migrated++;
                     }
                 });
                 if (migrated > 0) {

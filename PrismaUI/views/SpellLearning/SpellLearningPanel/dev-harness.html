@@ -15,6 +15,7 @@
     <!-- 2.0 layout, one sheet per page: Settings categories, Scan stage, spell card, tree frame -->
     <link rel="stylesheet" href="panel-settings.css">
     <link rel="stylesheet" href="panel-scan.css">
+    <link rel="stylesheet" href="panel-modals.css">
     <link rel="stylesheet" href="panel-card.css">
     <link rel="stylesheet" href="panel-tree.css">
     <style>
@@ -199,6 +200,9 @@
                             </button>
                             <button id="whitelistBtn" class="btn btn-secondary btn-filter scan-row-link" disabled>
                                 <span class="hom-label" id="whitelistLabel" data-i18n="scan.pluginsAll">Plugins: all</span> <span class="scan-row-arrow" aria-hidden="true">&#8250;</span>
+                            </button>
+                            <button id="startingSpellsBtn" class="btn btn-secondary btn-filter scan-row-link" disabled>
+                                <span class="hom-label" id="startingSpellsLabel" data-i18n="scan.startingSpellsAuto">Starting spells: auto</span> <span class="scan-row-arrow" aria-hidden="true">&#8250;</span>
                             </button>
                         </div>
                     </div>
@@ -1995,12 +1999,18 @@
         <div class="modal-backdrop"></div>
         <div class="modal-content blacklist-modal">
             <div class="modal-header">
-                <h3 data-i18n="modals.blacklist.title">Spell Blacklist</h3>
+                <div class="hom-modal-title-group">
+                    <h3 data-i18n="modals.blacklist.title">Spell Blacklist</h3>
+                    <div class="hom-modal-tabs" role="tablist">
+                        <button type="button" id="blacklist-tab-btn-spell" class="hom-modal-tab active" role="tab" aria-selected="true" data-i18n="modals.blacklist.tabBySpell">By spell</button>
+                        <button type="button" id="blacklist-tab-btn-plugin" class="hom-modal-tab" role="tab" aria-selected="false" data-i18n="modals.blacklist.tabByPlugin">By plugin</button>
+                    </div>
+                </div>
                 <button class="modal-close" id="blacklist-modal-close"><span class="hom-icon" data-icon="close" aria-hidden="true"></span></button>
             </div>
-            <div class="modal-body">
+            <div class="modal-body" id="blacklist-tab-spell">
                 <div class="blacklist-search-section">
-                    <input type="text" id="blacklist-search" class="spawn-search" placeholder="Search spells to blacklist..." data-i18n-placeholder="modals.blacklist.searchPlaceholder">
+                    <input type="text" id="blacklist-search" class="spawn-search" placeholder="Search spells or plugins to blacklist..." data-i18n-placeholder="modals.blacklist.searchPlaceholder">
                     <div id="blacklist-search-results" class="spawn-spell-list blacklist-dropdown hidden"></div>
                 </div>
                 <div class="blacklist-divider"></div>
@@ -2033,9 +2043,29 @@
                 <div class="blacklist-empty" data-i18n="modals.gateReview.questDescription">Spells whose tomes only a quest hands out. Include one to let it into the tree.</div>
                 <div id="quest-only-entries" class="blacklist-entries"></div>
             </div>
-            <div class="modal-footer">
-                <button id="blacklist-clear-all" class="btn btn-secondary" data-i18n="modals.blacklist.clearAll">Clear All</button>
-                <button id="blacklist-done" class="btn btn-primary" data-i18n="modals.blacklist.done">Done</button>
+            <div class="modal-body hom-modal-split-body hidden" id="blacklist-tab-plugin">
+                <div class="hom-modal-split">
+                    <div class="hom-split-left">
+                        <div class="hom-pane-toolbar">
+                            <input type="text" id="blacklist-esp-search" class="spawn-search" placeholder="Search plugins (.esp/.esm)..." data-i18n-placeholder="modals.blacklist.searchPluginPlaceholder">
+                        </div>
+                        <div id="blacklist-esp-list" class="hom-pane-scroll"></div>
+                    </div>
+                    <div class="hom-split-right">
+                        <div id="blacklist-esp-header" class="esp-detail-header"></div>
+                        <div class="hom-pane-toolbar">
+                            <input type="text" id="blacklist-esp-spell-search" class="spawn-search" placeholder="Search spells in plugin..." data-i18n-placeholder="modals.blacklist.searchInPluginDefault">
+                        </div>
+                        <div id="blacklist-esp-spells" class="hom-pane-scroll"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer hom-modal-footer-split">
+                <span class="hom-footer-note" data-i18n="modals.common.appliesNextBuild">Changes apply the next time you build the tree.</span>
+                <div class="hom-footer-actions">
+                    <button id="blacklist-clear-all" class="btn btn-secondary" data-i18n="modals.blacklist.clearAll">Clear All</button>
+                    <button id="blacklist-done" class="btn btn-primary" data-i18n="modals.blacklist.done">Done</button>
+                </div>
             </div>
         </div>
     </div>
@@ -2081,6 +2111,44 @@
                 <button id="whitelist-none" class="btn btn-secondary" data-i18n="modals.whitelist.none">None</button>
                 <button id="whitelist-base-only" class="btn btn-secondary" data-i18n="modals.whitelist.baseOnly">Base Only</button>
                 <button id="whitelist-done" class="btn btn-primary" data-i18n="modals.whitelist.done">Done</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Starting Spells (Per-School Root) Modal -->
+    <div id="starting-spells-modal" class="modal hidden">
+        <div class="modal-backdrop"></div>
+        <div class="modal-content starting-spells-modal">
+            <div class="modal-header">
+                <div class="hom-modal-title-group">
+                    <h3 data-i18n="modals.startingSpells.title">Starting Spells by School</h3>
+                </div>
+                <button class="modal-close" id="starting-spells-modal-close"><span class="hom-icon" data-icon="close" aria-hidden="true"></span></button>
+            </div>
+            <div class="modal-body hom-modal-split-body">
+                <div class="hom-modal-split roots-split">
+                    <div class="hom-split-left">
+                        <div id="roots-school-list" class="hom-pane-scroll"></div>
+                    </div>
+                    <div class="hom-split-right">
+                        <div class="hom-pane-toolbar">
+                            <input type="text" id="roots-spell-search" class="spawn-search" placeholder="Search spells or plugin..." data-i18n-placeholder="modals.startingSpells.searchDefault">
+                            <button type="button" id="roots-novice-toggle" class="btn roots-novice-toggle active" aria-pressed="true">
+                                <span class="roots-toggle-dot" aria-hidden="true"></span>
+                                <span data-i18n="modals.startingSpells.noviceOnly">Novice only</span>
+                            </button>
+                        </div>
+                        <div id="roots-filter-hint" class="roots-filter-hint"></div>
+                        <div id="roots-spell-list" class="hom-pane-scroll"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer hom-modal-footer-split">
+                <span class="hom-footer-note" data-i18n="modals.common.appliesNextBuild">Changes apply the next time you build the tree.</span>
+                <div class="hom-footer-actions">
+                    <button type="button" id="roots-clear-school" class="btn btn-secondary" data-i18n="modals.startingSpells.useAuto">Use auto for this school</button>
+                    <button type="button" id="roots-done" class="btn btn-primary" data-i18n="modals.blacklist.done">Done</button>
+                </div>
             </div>
         </div>
     </div>
@@ -2237,6 +2305,7 @@
     <script src="modules/hoverOverlay.js"></script>
     <script src="modules/resetConfirm.js"></script>
     <script src="modules/settingsPanel.js"></script>
+    <script src="modules/blacklistByPlugin.js"></script>
     <script src="modules/settingsCategories.js"></script>
     <script src="modules/gateReview.js"></script>
     <script src="modules/spellCard.js"></script>
@@ -2271,6 +2340,7 @@
     <script src="modules/treePreviewSun.js"></script>
     <script src="modules/treePreviewFlat.js"></script>
     <script src="modules/treePreview.js"></script>
+    <script src="modules/startingSpellsModal.js"></script>
     <script src="modules/treePreviewHidden.js"></script>
     <script src="modules/schoolBridges.js"></script>
     <script src="modules/layoutLineClear.js"></script>

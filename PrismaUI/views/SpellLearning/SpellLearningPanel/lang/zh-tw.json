@@ -5,7 +5,6 @@
         "author": "Claude（機器翻譯）",
         "version": "2.0.0"
     },
-
     "buildProgress.analyzingSpellRelationships": "正在分析法術關聯...",
     "buildProgress.buildFailed": "建構失敗",
     "buildProgress.statusNoSpells": "尚未掃描法術——請先掃描",
@@ -25,7 +24,6 @@
     "buildProgress.retry": "重試",
     "buildProgress.retrying": "正在重試...",
     "buildProgress.scoringPrereqCandidates": "正在執行 Pre Req Master...",
-
     "buttons.activeRenderer": "目前渲染器",
     "buttons.applyTree": "套用樹",
     "buttons.buildTree": "建構樹",
@@ -166,7 +164,6 @@
     "tree.schoolShort.restoration": "恢復",
     "tree.rendererCanvas": "畫布",
     "tree.rendererSvg": "SVG",
-
     "details.description": "描述",
     "details.effects": "效果",
     "details.learningProgress": "學習進度",
@@ -220,20 +217,16 @@
     "details.statusMastered": "已精通",
     "details.unlockSpell": "解鎖法術",
     "details.xpUnit": "經驗",
-
     "easyMode.choosePreset": "選擇預設",
     "easyMode.statusWrap": "狀態: <span id=\"easyStatus\">等待掃描...</span>",
-
     "editMode.editTree": "編輯樹",
     "editMode.exitEditMode": "退出編輯模式",
     "editMode.nothingToUndo": "沒有可復原的操作",
     "editMode.undoAction": "復原: {{action}}",
     "editMode.rootNotDeleted": "未刪除：{{name}} 是其學派的根",
-
     "filter.blacklist": "黑名單",
     "filter.title": "篩選",
     "filter.whitelist": "白名單",
-
     "footer.import": "匯入",
     "footer.legendAvailable": "可用",
     "footer.legendLearning": "學習中",
@@ -245,11 +238,8 @@
     "footer.newSpells": "新法術",
     "footer.nextGoals": "下一目標",
     "footer.unlockedLabel": "已解鎖",
-
-
     "header.panelTitle": "HEART OF MAGIC",
     "header.title": "Heart of Magic",
-
     "howto.currentSettings": "目前設定",
     "howto.gainingXp": "獲取經驗",
     "howto.loading": "載入中...",
@@ -259,12 +249,11 @@
     "howto.tips": "提示",
     "howto.tipSetTargets": "設定學習目標（每個學派一個）",
     "howto.title": "如何學習法術",
-
     "modals.blacklist.clearAll": "全部清除",
     "modals.blacklist.done": "完成",
     "modals.blacklist.empty": "黑名單中沒有法術",
     "modals.blacklist.listHeader": "已封鎖法術",
-    "modals.blacklist.searchPlaceholder": "搜尋要加入黑名單的法術...",
+    "modals.blacklist.searchPlaceholder": "搜尋要排除的法術或外掛...",
     "modals.blacklist.title": "法術黑名單",
     "modals.gateReview.header": "待查看的法術",
     "modals.gateReview.description": "這些可能不是給玩家的法術。可以移除，也可以保留。",
@@ -304,10 +293,8 @@
     "modals.whitelist.modPlugins": "模組插件",
     "modals.whitelist.none": "無",
     "modals.whitelist.title": "插件白名單",
-
     "presets.save": "儲存",
     "presets.title": "預設",
-
     "preview.clumping": "聚集度",
     "preview.dragHandles": "拖曳控制點來調整",
     "preview.equal": "均等",
@@ -320,7 +307,6 @@
     "preview.scanToPreview": "掃描法術以預覽",
     "preview.sectionSplit": "區段分割",
     "preview.title": "根基預覽",
-
     "preview.classic.dynamicExpansion": "動態網格擴展",
     "preview.classic.globeMask": "球體遮罩",
     "preview.classic.layered": "分層",
@@ -346,7 +332,6 @@
     "preview.classic.tiersByCostHint": "各系法術按法力消耗從低到高分成五級,而不是從新手到大師。沒有消耗的法術保留其等級所在的一級。法術等級(經驗、法術卡)不變。下次生成時生效。",
     "preview.classic.typeGrouping": "按類型歸組",
     "preview.classic.typeGroupingHint": "同一類型(召喚武器、符文)和同一元素(火、冰、電)的法術聚在同一分支的強度。0 = 與 1.2.0 相同。下次生成時生效。",
-
     "preview.flat.direction": "方向",
     "preview.flat.horizontal": "水平",
     "preview.flat.invert": "反轉",
@@ -354,7 +339,6 @@
     "preview.flat.normal": "正常",
     "preview.flat.title": "根線設定",
     "preview.flat.vertical": "垂直",
-
     "preview.sun.equalArea": "等面積",
     "preview.sun.fibonacci": "費波那契",
     "preview.sun.gridType": "網格類型",
@@ -367,7 +351,6 @@
     "preview.sun.square": "方形",
     "preview.sun.tierDensity": "等級密度",
     "preview.sun.title": "根環設定",
-
     "prm.applyLocks": "套用鎖定",
     "prm.buildTreeFirst": "請先建構一棵樹",
     "prm.clearLocks": "清除",
@@ -403,7 +386,6 @@
     "prm.tierMaster": "大師級",
     "prm.tierNovice": "新手級",
     "prm.vOffset": "垂直偏移",
-
     "progression.available": "可用",
     "progression.fullPower": "100% 威力",
     "progression.fullXp": "100% 經驗",
@@ -447,7 +429,6 @@
     "progression.stoppedLearning": "停止學習 {{name}} - 法術已移除",
     "progression.unlocked": "已解鎖",
     "progression.unlocking": "正在解鎖 {{name}}...",
-
     "scanner.complexStatusWrap": "狀態: <span id=\"tgStatus\">等待掃描...</span>",
     "scanner.modeComplex": "複雜",
     "scanner.modeEasy": "簡單",
@@ -479,9 +460,7 @@
     "scan.pluginsSome": "插件：共 {{total}} 個，已啟用 {{on}} 個",
     "scan.pluginsNone": "插件：無（沒有法術會進入法術樹）",
     "scanner.totalSpells": "法術總數",
-
     "scannerPresets.overwriteConfirm": "名為「{{name}}」的預設已存在。是否覆蓋？",
-
     "settings.actions.resetDefaults": "恢復預設值",
     "settings.actions.resetConfirm": "再次點擊恢復預設值",
     "settings.cat.display": "顯示",
@@ -739,12 +718,9 @@
     "settings.progression.moddedCap": "上限",
     "settings.progression.moddedMultiplier": "倍率",
     "settings.ui.title": "UI顯示",
-
     "settingsPanel.pressAKey": "請按一個鍵...",
-
     "settingsPresets.overwriteConfirm": "名為「{{name}}」的預設已存在。是否覆蓋？",
     "status.buildResultUnreadable": "無法讀取樹建構器的結果",
-
     "status.cannotSaveNoBridge": "無法儲存 - C++橋接未就緒",
     "status.changesSaved": "變更已儲存",
     "status.clipboardEmpty": "剪貼簿為空",
@@ -789,14 +765,12 @@
     "status.treeValidationFailed": "樹驗證失敗: {{error}}",
     "status.unknownError": "未知錯誤",
     "status.warningUnreachable": "警告: {{count}} 個不可達法術 - 請重新產生樹",
-
     "tabs.return": "返回",
     "tabs.returnTitle": "返回法術樹",
     "tabs.scan": "掃描",
     "tabs.scanTitle": "法術掃描器",
     "tabs.settings": "設定",
     "tabs.settingsTitle": "設定",
-
     "tree.emptyState.goToScanner": "前往掃描器",
     "tree.emptyState.hint": "掃描法術並建構樹以開始。",
     "tree.emptyState.title": "未載入法術樹",
@@ -814,16 +788,50 @@
     "tree.findNoSpells": "樹上沒有法術",
     "tree.orphanRepair": "修復無法到達的法術（{{count}}）",
     "tree.orphanRepairTitle": "{{orphans}} 個無法到達的法術，{{missing}} 個缺少的前置連結",
-
     "treeGrowth.nodesPlaced": "{{placed}}/{{total}} 節點已放置",
     "treeGrowth.treeBuilt": "樹建構完成",
     "treeGrowth.readyToBuild": "可以建構",
-
     "treeViewer.noSettingsAvailable": "無可用設定",
     "treeViewer.treeGrowthPreview": "樹生長預覽",
     "details.masteryRank": "精通等級 {{rank}}/{{ranks}}",
     "hud.masteryRankUp": "{{spell}}：精通等級 {{rank}}/{{ranks}}",
     "settings.progression.masteryRanks": "精通等級",
     "settings.progression.masteryEnable": "精通後額外等級",
-    "settings.progression.masteryEnableDesc": "施放已精通的法術可獲得精通經驗以提升精通等級（預設為 3 級）。具體數值位於 config.json 的 \"mastery\" 中。"
+    "settings.progression.masteryEnableDesc": "施放已精通的法術可獲得精通經驗以提升精通等級（預設為 3 級）。具體數值位於 config.json 的 \"mastery\" 中。",
+    "scan.startingSpellsAuto": "起始法術：自動",
+    "scan.startingSpellsFixed": "起始法術：已固定 {{count}} 個",
+    "modals.blacklist.tabBySpell": "依法術",
+    "modals.blacklist.tabByPlugin": "依外掛",
+    "modals.blacklist.searchPluginPlaceholder": "搜尋外掛 (.esp/.esm)...",
+    "modals.blacklist.searchInPluginDefault": "搜尋外掛內的法術...",
+    "modals.blacklist.searchInPluginPlaceholder": "搜尋 {{plugin}} 內的法術...",
+    "modals.blacklist.noMatchingPlugins": "沒有相符的外掛",
+    "modals.blacklist.selectPluginPrompt": "請在左側選擇外掛",
+    "modals.blacklist.pluginRowMeta": "{{total}} 個候選 · {{excluded}} 個已排除",
+    "modals.blacklist.pluginIncluded": "包含",
+    "modals.blacklist.pluginAllExcluded": "全部排除",
+    "modals.blacklist.pluginPartialExcluded": "已排除 {{count}} 個",
+    "modals.blacklist.pluginDisabledNote": "已排除整個外掛（略過 {{total}} 個法術）",
+    "modals.blacklist.pluginDetailMeta": "{{total}} 個候選法術 · {{excluded}} 個已排除",
+    "modals.blacklist.excludeEntirePlugin": "排除整個外掛",
+    "modals.blacklist.includeEntirePlugin": "重新包含此外掛",
+    "modals.blacklist.excludeBtn": "排除",
+    "modals.blacklist.excludedRemoveBtn": "已排除 · 移除",
+    "modals.whitelist.inspectSpells": "檢視法術",
+    "modals.common.appliesNextBuild": "變更將在下次建立法術樹時套用。",
+    "modals.common.showMore": "顯示更多（剩餘 {{count}} 個）",
+    "modals.startingSpells.title": "各學派起始法術",
+    "modals.startingSpells.searchDefault": "搜尋法術或外掛...",
+    "modals.startingSpells.searchPlaceholder": "搜尋{{school}}法術或外掛...",
+    "modals.startingSpells.noviceOnly": "僅新手級",
+    "modals.startingSpells.useAuto": "此學派恢復自動",
+    "modals.startingSpells.autoLabel": "自動",
+    "modals.startingSpells.fixedLabel": "{{name}}（固定）",
+    "modals.startingSpells.showingNovice": "顯示{{school}}新手級法術 {{count}} 個",
+    "modals.startingSpells.showingAll": "顯示{{school}}全部法術 {{count}} 個",
+    "modals.startingSpells.noNoviceFallback": "{{school}}沒有新手級法術，已顯示全部 {{count}} 個",
+    "modals.startingSpells.currentFixed": "目前固定：{{name}}",
+    "modals.startingSpells.currentAuto": "目前：自動",
+    "modals.startingSpells.fixedBtn": "已固定",
+    "modals.startingSpells.setStartBtn": "設為起始"
 }

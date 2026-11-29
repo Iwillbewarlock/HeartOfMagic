@@ -150,6 +150,12 @@ var ScanStage = {
         return { total: total, off: offCount };
     },
 
+    /** [key, params, English] for the starting spells line */
+    startingSpellsLine: function(count) {
+        if (!count || count <= 0) return ['scan.startingSpellsAuto', null, 'Starting spells: auto'];
+        return ['scan.startingSpellsFixed', { count: count }, 'Starting spells: {{count}} fixed'];
+    },
+
     /** [key, params, English] for the plugin line */
     pluginLine: function(p) {
         if (p.off === 0) return ['scan.pluginsAll', null, 'Plugins: all'];
@@ -313,6 +319,11 @@ var ScanStage = {
         var playerSpells = (typeof isTaughtByTome === 'function') ? spells.filter(isTaughtByTome) : spells;
         var plugins = this.pluginLine(this.pluginState(playerSpells, (typeof settings !== 'undefined' && settings) ? settings.pluginWhitelist : null));
         setI18n(this._el('whitelistLabel'), plugins[0], plugins[1], plugins[2]);
+        var fixedCount = (typeof StartingSpellsModal !== 'undefined' && StartingSpellsModal.countFixedRoots)
+            ? StartingSpellsModal.countFixedRoots((typeof settings !== 'undefined' && settings) ? settings.selectedRoots : null, inputs.hasSpells)
+            : 0;
+        var rootsLine = this.startingSpellsLine(fixedCount);
+        setI18n(this._el('startingSpellsLabel'), rootsLine[0], rootsLine[1], rootsLine[2]);
         this._renderDetails();
     },
 

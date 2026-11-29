@@ -5,7 +5,6 @@
         "author": "Claude (tłumaczenie maszynowe)",
         "version": "2.0.0"
     },
-
     "buildProgress.analyzingSpellRelationships": "Analizowanie powiązań między zaklęciami...",
     "buildProgress.buildFailed": "Budowanie nie powiodło się",
     "buildProgress.statusNoSpells": "Brak zeskanowanych zaklęć — najpierw skanuj",
@@ -25,7 +24,6 @@
     "buildProgress.retry": "Ponów",
     "buildProgress.retrying": "Ponawianie...",
     "buildProgress.scoringPrereqCandidates": "Uruchamianie Pre Req Master...",
-
     "buttons.activeRenderer": "Aktywny renderer",
     "buttons.applyTree": "Zastosuj drzewo",
     "buttons.buildTree": "Buduj drzewo",
@@ -166,7 +164,6 @@
     "tree.schoolShort.restoration": "Przywr.",
     "tree.rendererCanvas": "Płótno",
     "tree.rendererSvg": "SVG",
-
     "details.description": "Opis",
     "details.effects": "Efekty",
     "details.learningProgress": "Postęp nauki",
@@ -220,20 +217,16 @@
     "details.statusMastered": "OPANOWANE",
     "details.unlockSpell": "Odblokuj zaklęcie",
     "details.xpUnit": "XP",
-
     "easyMode.choosePreset": "Wybierz szablon",
     "easyMode.statusWrap": "Status: <span id=\"easyStatus\">Oczekiwanie na skan...</span>",
-
     "editMode.editTree": "Edytuj drzewo",
     "editMode.exitEditMode": "Wyjdź z trybu edycji",
     "editMode.nothingToUndo": "Brak akcji do cofnięcia",
     "editMode.undoAction": "Cofnij: {{action}}",
     "editMode.rootNotDeleted": "Nie usunięto: {{name}} to korzeń swojej szkoły",
-
     "filter.blacklist": "Czarna lista",
     "filter.title": "Filtry",
     "filter.whitelist": "Biała lista",
-
     "footer.import": "Importuj",
     "footer.legendAvailable": "Dostępne",
     "footer.legendLearning": "W trakcie nauki",
@@ -245,11 +238,8 @@
     "footer.newSpells": "Nowe",
     "footer.nextGoals": "Następne",
     "footer.unlockedLabel": "odblokowane",
-
-
     "header.panelTitle": "HEART OF MAGIC",
     "header.title": "Heart of Magic",
-
     "howto.currentSettings": "Bieżące ustawienia",
     "howto.gainingXp": "Zdobywanie XP",
     "howto.loading": "Ładowanie...",
@@ -259,12 +249,11 @@
     "howto.tips": "Wskazówki",
     "howto.tipSetTargets": "Ustaw cele nauki (jeden na szkołę)",
     "howto.title": "Jak uczyć się zaklęć",
-
     "modals.blacklist.clearAll": "Wyczyść wszystko",
     "modals.blacklist.done": "Gotowe",
     "modals.blacklist.empty": "Brak zaklęć na czarnej liście",
     "modals.blacklist.listHeader": "Zaklęcia na czarnej liście",
-    "modals.blacklist.searchPlaceholder": "Szukaj zaklęć do zablokowania...",
+    "modals.blacklist.searchPlaceholder": "Szukaj zaklęć lub wtyczek do wykluczenia...",
     "modals.blacklist.title": "Czarna lista zaklęć",
     "modals.gateReview.header": "Zaklęcia do przejrzenia",
     "modals.gateReview.description": "To mogą nie być zaklęcia dla gracza. Pomiń któreś albo je zostaw.",
@@ -304,10 +293,8 @@
     "modals.whitelist.modPlugins": "Wtyczki modów",
     "modals.whitelist.none": "Żadne",
     "modals.whitelist.title": "Biała lista wtyczek",
-
     "presets.save": "Zapisz",
     "presets.title": "Szablony",
-
     "preview.clumping": "Grupowanie",
     "preview.dragHandles": "przeciągnij uchwyty, aby dostosować",
     "preview.equal": "Równe",
@@ -320,7 +307,6 @@
     "preview.scanToPreview": "Zeskanuj zaklęcia, aby zobaczyć podgląd",
     "preview.sectionSplit": "Podział sekcji",
     "preview.title": "Podgląd bazy korzeni",
-
     "preview.classic.dynamicExpansion": "Dynamiczne rozszerzanie siatki",
     "preview.classic.globeMask": "Maska globu",
     "preview.classic.layered": "Warstwowy",
@@ -346,7 +332,6 @@
     "preview.classic.tiersByCostHint": "Zaklęcia każdej szkoły trafiają do pięciu poziomów według kosztu magii, od najtańszych, zamiast od Nowicjusza do Mistrza. Zaklęcia bez kosztu zostają na poziomie swojej rangi. Ich ranga (PD, karta) się nie zmienia. Działa od następnego budowania.",
     "preview.classic.typeGrouping": "Grupowanie wg typu",
     "preview.classic.typeGroupingHint": "Jak mocno zaklęcia jednego rodzaju (przywołana broń, runy) i jednego żywiołu (ogień, mróz, błyskawica) trzymają się jednej gałęzi. 0 = jak w 1.2.0. Działa od następnego budowania.",
-
     "preview.flat.direction": "Kierunek",
     "preview.flat.horizontal": "Poziomy",
     "preview.flat.invert": "Odwróć",
@@ -354,7 +339,6 @@
     "preview.flat.normal": "Normalny",
     "preview.flat.title": "Ustawienia linii bazowej",
     "preview.flat.vertical": "Pionowy",
-
     "preview.sun.equalArea": "Równe pole",
     "preview.sun.fibonacci": "Fibonacci",
     "preview.sun.gridType": "Typ siatki",
@@ -367,7 +351,6 @@
     "preview.sun.square": "Kwadrat",
     "preview.sun.tierDensity": "Gęstość poziomów",
     "preview.sun.title": "Ustawienia pierścienia bazowego",
-
     "prm.applyLocks": "Zastosuj blokady",
     "prm.buildTreeFirst": "Najpierw zbuduj drzewo",
     "prm.clearLocks": "Wyczyść",
@@ -403,7 +386,6 @@
     "prm.tierMaster": "Mistrz",
     "prm.tierNovice": "Nowicjusz",
     "prm.vOffset": "Przesunięcie V",
-
     "progression.available": "Dostępne",
     "progression.fullPower": "100% Mocy",
     "progression.fullXp": "100% XP",
@@ -447,7 +429,6 @@
     "progression.stoppedLearning": "Przerwano naukę {{name}} — zaklęcie usunięte",
     "progression.unlocked": "Odblokowane",
     "progression.unlocking": "Odblokowywanie {{name}}...",
-
     "scanner.complexStatusWrap": "Status: <span id=\"tgStatus\">Oczekiwanie na skan...</span>",
     "scanner.modeComplex": "Zaawansowany",
     "scanner.modeEasy": "Łatwy",
@@ -479,9 +460,7 @@
     "scan.pluginsSome": "Wtyczki: {{on}} z {{total}}",
     "scan.pluginsNone": "Wtyczki: żadna (żadne zaklęcie nie trafi do drzewa)",
     "scanner.totalSpells": "Łączna liczba zaklęć",
-
     "scannerPresets.overwriteConfirm": "Szablon o nazwie «{{name}}» już istnieje. Nadpisać?",
-
     "settings.actions.resetDefaults": "Przywróć domyślne",
     "settings.actions.resetConfirm": "Kliknij ponownie, aby zresetować",
     "settings.cat.display": "Wygląd",
@@ -739,12 +718,9 @@
     "settings.progression.moddedCap": "Limit",
     "settings.progression.moddedMultiplier": "Mnożnik",
     "settings.ui.title": "Wygląd interfejsu",
-
     "settingsPanel.pressAKey": "Naciśnij klawisz...",
-
     "settingsPresets.overwriteConfirm": "Szablon o nazwie «{{name}}» już istnieje. Nadpisać?",
     "status.buildResultUnreadable": "Nie udało się odczytać wyniku budowania drzewa",
-
     "status.cannotSaveNoBridge": "Nie można zapisać — mostek C++ nie jest gotowy",
     "status.changesSaved": "Zapisano zmiany",
     "status.clipboardEmpty": "Schowek jest pusty",
@@ -789,14 +765,12 @@
     "status.treeValidationFailed": "Walidacja drzewa nie powiodła się: {{error}}",
     "status.unknownError": "Nieznany błąd",
     "status.warningUnreachable": "UWAGA: {{count}} nieosiągalnych zaklęć — zregeneruj drzewo",
-
     "tabs.return": "Powrót",
     "tabs.returnTitle": "Powrót do drzewa zaklęć",
     "tabs.scan": "Skan",
     "tabs.scanTitle": "Skaner zaklęć",
     "tabs.settings": "Ustawienia",
     "tabs.settingsTitle": "Ustawienia",
-
     "tree.emptyState.goToScanner": "Przejdź do skanera",
     "tree.emptyState.hint": "Zeskanuj zaklęcia i zbuduj drzewo, aby rozpocząć.",
     "tree.emptyState.title": "Brak załadowanego drzewa zaklęć",
@@ -814,16 +788,50 @@
     "tree.findNoSpells": "Brak zaklęć na drzewie",
     "tree.orphanRepair": "Napraw nieosiągalne zaklęcia ({{count}})",
     "tree.orphanRepairTitle": "Nieosiągalne zaklęcia: {{orphans}}, brakujące powiązania wymagań: {{missing}}",
-
     "treeGrowth.nodesPlaced": "{{placed}}/{{total}} węzłów umieszczonych",
     "treeGrowth.treeBuilt": "Drzewo zbudowane",
     "treeGrowth.readyToBuild": "Gotowe do zbudowania",
-
     "treeViewer.noSettingsAvailable": "Brak dostępnych ustawień",
     "treeViewer.treeGrowthPreview": "Podgląd wzrostu drzewa",
     "details.masteryRank": "Ranga opanowania {{rank}}/{{ranks}}",
     "hud.masteryRankUp": "{{spell}}: ranga opanowania {{rank}} z {{ranks}}",
     "settings.progression.masteryRanks": "Rangi opanowania",
     "settings.progression.masteryEnable": "Rangi po opanowaniu",
-    "settings.progression.masteryEnableDesc": "Rzucanie opanowanego zaklęcia daje PD opanowania do kolejnych rang (domyślnie 3). Wartości znajdują się w config.json, w sekcji \"mastery\"."
+    "settings.progression.masteryEnableDesc": "Rzucanie opanowanego zaklęcia daje PD opanowania do kolejnych rang (domyślnie 3). Wartości znajdują się w config.json, w sekcji \"mastery\".",
+    "scan.startingSpellsAuto": "Zaklęcia startowe: auto",
+    "scan.startingSpellsFixed": "Zaklęcia startowe: {{count}} ustalone",
+    "modals.blacklist.tabBySpell": "Według zaklęć",
+    "modals.blacklist.tabByPlugin": "Według wtyczek",
+    "modals.blacklist.searchPluginPlaceholder": "Szukaj wtyczek (.esp/.esm)...",
+    "modals.blacklist.searchInPluginDefault": "Szukaj zaklęć we wtyczce...",
+    "modals.blacklist.searchInPluginPlaceholder": "Szukaj zaklęć w {{plugin}}...",
+    "modals.blacklist.noMatchingPlugins": "Brak pasujących wtyczek",
+    "modals.blacklist.selectPluginPrompt": "Wybierz wtyczkę po lewej",
+    "modals.blacklist.pluginRowMeta": "{{total}} zaklęć · {{excluded}} wykluczonych",
+    "modals.blacklist.pluginIncluded": "Włączona",
+    "modals.blacklist.pluginAllExcluded": "Wszystkie wykluczone",
+    "modals.blacklist.pluginPartialExcluded": "{{count}} wykluczonych",
+    "modals.blacklist.pluginDisabledNote": "Cała wtyczka wykluczona (pominięto {{total}} zaklęć)",
+    "modals.blacklist.pluginDetailMeta": "{{total}} kandydatów · {{excluded}} wykluczonych",
+    "modals.blacklist.excludeEntirePlugin": "Wyklucz całą wtyczkę",
+    "modals.blacklist.includeEntirePlugin": "Włącz tę wtyczkę ponownie",
+    "modals.blacklist.excludeBtn": "Wyklucz",
+    "modals.blacklist.excludedRemoveBtn": "Wykluczone · Usuń",
+    "modals.whitelist.inspectSpells": "Zaklęcia",
+    "modals.common.appliesNextBuild": "Zmiany zaczną obowiązywać przy następnym budowaniu drzewa.",
+    "modals.common.showMore": "Pokaż więcej (pozostało {{count}})",
+    "modals.startingSpells.title": "Zaklęcia startowe według szkoły",
+    "modals.startingSpells.searchDefault": "Szukaj zaklęć lub wtyczki...",
+    "modals.startingSpells.searchPlaceholder": "Szukaj zaklęć ({{school}}) lub wtyczki...",
+    "modals.startingSpells.noviceOnly": "Tylko Nowicjusz",
+    "modals.startingSpells.useAuto": "Auto dla tej szkoły",
+    "modals.startingSpells.autoLabel": "Auto",
+    "modals.startingSpells.fixedLabel": "{{name}} (ustalone)",
+    "modals.startingSpells.showingNovice": "{{count}} zaklęć Nowicjusza w {{school}}",
+    "modals.startingSpells.showingAll": "Wszystkie {{count}} zaklęć w {{school}}",
+    "modals.startingSpells.noNoviceFallback": "Brak zaklęć Nowicjusza w {{school}} — pokazano wszystkie ({{count}})",
+    "modals.startingSpells.currentFixed": "Ustalone: {{name}}",
+    "modals.startingSpells.currentAuto": "Obecnie: Auto",
+    "modals.startingSpells.fixedBtn": "Ustalone",
+    "modals.startingSpells.setStartBtn": "Ustaw jako startowe"
 }

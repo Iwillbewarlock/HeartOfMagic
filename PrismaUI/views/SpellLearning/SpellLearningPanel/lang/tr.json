@@ -5,7 +5,6 @@
         "author": "Claude (makine çevirisi)",
         "version": "2.0.0"
     },
-
     "buildProgress.analyzingSpellRelationships": "Büyü ilişkileri analiz ediliyor...",
     "buildProgress.buildFailed": "Oluşturma başarısız",
     "buildProgress.statusNoSpells": "Taranmış büyü yok — önce tarayın",
@@ -25,7 +24,6 @@
     "buildProgress.retry": "Tekrar dene",
     "buildProgress.retrying": "Yeniden deneniyor...",
     "buildProgress.scoringPrereqCandidates": "Pre Req Master çalıştırılıyor...",
-
     "buttons.activeRenderer": "Aktif işleyici",
     "buttons.applyTree": "Ağacı Uygula",
     "buttons.buildTree": "Ağaç Oluştur",
@@ -166,7 +164,6 @@
     "tree.schoolShort.restoration": "Yenil.",
     "tree.rendererCanvas": "Tuval",
     "tree.rendererSvg": "SVG",
-
     "details.description": "Açıklama",
     "details.effects": "Etkiler",
     "details.learningProgress": "Öğrenme İlerlemesi",
@@ -220,20 +217,16 @@
     "details.statusMastered": "USTALAŞILDI",
     "details.unlockSpell": "Büyüyü Aç",
     "details.xpUnit": "TP",
-
     "easyMode.choosePreset": "Hazır Ayar Seçin",
     "easyMode.statusWrap": "Durum: <span id=\"easyStatus\">Tarama bekleniyor...</span>",
-
     "editMode.editTree": "Ağacı Düzenle",
     "editMode.exitEditMode": "Düzenleme Modundan Çık",
     "editMode.nothingToUndo": "Geri alınacak bir şey yok",
     "editMode.undoAction": "Geri al: {{action}}",
     "editMode.rootNotDeleted": "Silinmedi: {{name}} okulunun köküdür",
-
     "filter.blacklist": "Kara Liste",
     "filter.title": "Filtreler",
     "filter.whitelist": "Beyaz Liste",
-
     "footer.import": "İçe Aktar",
     "footer.legendAvailable": "Mevcut",
     "footer.legendLearning": "Öğreniliyor",
@@ -245,11 +238,8 @@
     "footer.newSpells": "Yeni",
     "footer.nextGoals": "Sıradaki",
     "footer.unlockedLabel": "açık",
-
-
     "header.panelTitle": "HEART OF MAGIC",
     "header.title": "Heart of Magic",
-
     "howto.currentSettings": "Mevcut Ayarlar",
     "howto.gainingXp": "TP Kazanma",
     "howto.loading": "Yükleniyor...",
@@ -259,12 +249,11 @@
     "howto.tips": "İpuçları",
     "howto.tipSetTargets": "Öğrenme hedefleri belirleyin (okul başına bir tane)",
     "howto.title": "Büyüler Nasıl Öğrenilir",
-
     "modals.blacklist.clearAll": "Tümünü Temizle",
     "modals.blacklist.done": "Tamam",
     "modals.blacklist.empty": "Kara listede büyü yok",
     "modals.blacklist.listHeader": "Kara Listedeki Büyüler",
-    "modals.blacklist.searchPlaceholder": "Kara listeye eklenecek büyü ara...",
+    "modals.blacklist.searchPlaceholder": "Hariç tutulacak büyü veya eklenti ara...",
     "modals.blacklist.title": "Büyü Kara Listesi",
     "modals.gateReview.header": "Gözden geçirilecek büyüler",
     "modals.gateReview.description": "Bunlar oyuncu için büyüler olmayabilir. Birini çıkarın ya da tutun.",
@@ -304,10 +293,8 @@
     "modals.whitelist.modPlugins": "Mod Eklentileri",
     "modals.whitelist.none": "Hiçbiri",
     "modals.whitelist.title": "Eklenti Beyaz Listesi",
-
     "presets.save": "Kaydet",
     "presets.title": "Hazır ayarlar",
-
     "preview.clumping": "Kümelenme",
     "preview.dragHandles": "ayarlamak için tutamaçları sürükleyin",
     "preview.equal": "Eşit",
@@ -320,7 +307,6 @@
     "preview.scanToPreview": "Önizleme için büyüleri tarayın",
     "preview.sectionSplit": "Bölüm Ayırma",
     "preview.title": "Kök Tabanı Önizleme",
-
     "preview.classic.dynamicExpansion": "Dinamik Izgara Genişletme",
     "preview.classic.globeMask": "Küre Maskesi",
     "preview.classic.layered": "Katmanlı",
@@ -346,7 +332,6 @@
     "preview.classic.tiersByCostHint": "Her okulun büyüleri Acemi–Usta yerine büyü gücü maliyetine göre, en ucuzdan başlayarak beş kademeye ayrılır. Maliyeti olmayan büyüler kendi seviyelerinin kademesinde kalır. Seviyeleri (XP, büyü kartı) değişmez. Bir sonraki oluşturmada geçerli.",
     "preview.classic.typeGrouping": "Türe göre gruplama",
     "preview.classic.typeGroupingHint": "Bir türdeki (bağlı silahlar, rünler) ve bir elementteki (ateş, buz, şok) büyülerin aynı dalda ne kadar toplandığı. 0 = 1.2.0'daki gibi. Bir sonraki oluşturmada geçerli.",
-
     "preview.flat.direction": "Yön",
     "preview.flat.horizontal": "Yatay",
     "preview.flat.invert": "Ters Çevir",
@@ -354,7 +339,6 @@
     "preview.flat.normal": "Normal",
     "preview.flat.title": "Kök Çizgisi Ayarları",
     "preview.flat.vertical": "Dikey",
-
     "preview.sun.equalArea": "Eşit Alan",
     "preview.sun.fibonacci": "Fibonacci",
     "preview.sun.gridType": "Izgara Türü",
@@ -367,7 +351,6 @@
     "preview.sun.square": "Kare",
     "preview.sun.tierDensity": "Kademe Yoğunluğu",
     "preview.sun.title": "Kök Halka Ayarları",
-
     "prm.applyLocks": "Kilitleri Uygula",
     "prm.buildTreeFirst": "Önce bir ağaç oluşturun",
     "prm.clearLocks": "Temizle",
@@ -403,7 +386,6 @@
     "prm.tierMaster": "Üstat",
     "prm.tierNovice": "Acemi",
     "prm.vOffset": "D Kayma",
-
     "progression.available": "Mevcut",
     "progression.fullPower": "100% Güç",
     "progression.fullXp": "100% TP",
@@ -447,7 +429,6 @@
     "progression.stoppedLearning": "{{name}} öğrenme durduruldu - büyü kaldırıldı",
     "progression.unlocked": "Açıldı",
     "progression.unlocking": "{{name}} açılıyor...",
-
     "scanner.complexStatusWrap": "Durum: <span id=\"tgStatus\">Tarama bekleniyor...</span>",
     "scanner.modeComplex": "Karmaşık",
     "scanner.modeEasy": "Kolay",
@@ -479,9 +460,7 @@
     "scan.pluginsSome": "Eklentiler: {{total}} eklentiden {{on}} tanesi",
     "scan.pluginsNone": "Eklentiler: hiçbiri (ağaca hiçbir büyü girmeyecek)",
     "scanner.totalSpells": "Toplam Büyüler",
-
     "scannerPresets.overwriteConfirm": "\"{{name}}\" adlı hazır ayar zaten mevcut. Üzerine yazılsın mı?",
-
     "settings.actions.resetDefaults": "Varsayılanlara Sıfırla",
     "settings.actions.resetConfirm": "Sıfırlamak için tekrar tıklayın",
     "settings.cat.display": "Görünüm",
@@ -739,12 +718,9 @@
     "settings.progression.moddedCap": "Üst sınır",
     "settings.progression.moddedMultiplier": "Çarpan",
     "settings.ui.title": "UI Görünümü",
-
     "settingsPanel.pressAKey": "Bir tuşa basın...",
-
     "settingsPresets.overwriteConfirm": "\"{{name}}\" adlı hazır ayar zaten mevcut. Üzerine yazılsın mı?",
     "status.buildResultUnreadable": "Ağaç oluşturucunun sonucu okunamadı",
-
     "status.cannotSaveNoBridge": "Kaydedilemiyor - C++ köprüsü hazır değil",
     "status.changesSaved": "Değişiklikler kaydedildi",
     "status.clipboardEmpty": "Pano boş",
@@ -789,14 +765,12 @@
     "status.treeValidationFailed": "Ağaç doğrulaması başarısız: {{error}}",
     "status.unknownError": "Bilinmeyen hata",
     "status.warningUnreachable": "UYARI: {{count}} ulaşılamaz büyü - ağacı yeniden oluşturun",
-
     "tabs.return": "Geri",
     "tabs.returnTitle": "Büyü Ağacına Dön",
     "tabs.scan": "Tara",
     "tabs.scanTitle": "Büyü Tarayıcı",
     "tabs.settings": "Ayarlar",
     "tabs.settingsTitle": "Ayarlar",
-
     "tree.emptyState.goToScanner": "Tarayıcıya Git",
     "tree.emptyState.hint": "Başlamak için büyülerinizi tarayın ve bir ağaç oluşturun.",
     "tree.emptyState.title": "Büyü ağacı yüklenmedi",
@@ -814,16 +788,50 @@
     "tree.findNoSpells": "Ağaçta büyü yok",
     "tree.orphanRepair": "Ulaşılamayan büyüleri onar ({{count}})",
     "tree.orphanRepairTitle": "{{orphans}} ulaşılamayan büyü, {{missing}} eksik ön koşul bağlantısı",
-
     "treeGrowth.nodesPlaced": "{{placed}}/{{total}} düğüm yerleştirildi",
     "treeGrowth.treeBuilt": "Ağaç oluşturuldu",
     "treeGrowth.readyToBuild": "Oluşturmaya hazır",
-
     "treeViewer.noSettingsAvailable": "Ayar mevcut değil",
     "treeViewer.treeGrowthPreview": "Ağaç Büyüme Önizleme",
     "details.masteryRank": "Ustalık kademesi {{rank}}/{{ranks}}",
     "hud.masteryRankUp": "{{spell}}: ustalık kademesi {{rank}}/{{ranks}}",
     "settings.progression.masteryRanks": "Ustalık Kademeleri",
     "settings.progression.masteryEnable": "Ustalık Ötesi Kademeler",
-    "settings.progression.masteryEnableDesc": "Ustalaşılan bir büyüyü kullanmak, sonraki kademeler için ustalık XP'si kazandırır (varsayılan 3). Değerler config.json içindeki \"mastery\" bölümündedir."
+    "settings.progression.masteryEnableDesc": "Ustalaşılan bir büyüyü kullanmak, sonraki kademeler için ustalık XP'si kazandırır (varsayılan 3). Değerler config.json içindeki \"mastery\" bölümündedir.",
+    "scan.startingSpellsAuto": "Başlangıç büyüleri: otomatik",
+    "scan.startingSpellsFixed": "Başlangıç büyüleri: {{count}} sabit",
+    "modals.blacklist.tabBySpell": "Büyüye göre",
+    "modals.blacklist.tabByPlugin": "Eklentiye göre",
+    "modals.blacklist.searchPluginPlaceholder": "Eklenti (.esp/.esm) ara...",
+    "modals.blacklist.searchInPluginDefault": "Eklenti içinde büyü ara...",
+    "modals.blacklist.searchInPluginPlaceholder": "{{plugin}} içinde büyü ara...",
+    "modals.blacklist.noMatchingPlugins": "Eşleşen eklenti yok",
+    "modals.blacklist.selectPluginPrompt": "Soldan bir eklenti seçin",
+    "modals.blacklist.pluginRowMeta": "{{total}} büyü · {{excluded}} hariç",
+    "modals.blacklist.pluginIncluded": "Dahil",
+    "modals.blacklist.pluginAllExcluded": "Tümü hariç",
+    "modals.blacklist.pluginPartialExcluded": "{{count}} hariç",
+    "modals.blacklist.pluginDisabledNote": "Tüm eklenti hariç tutuldu ({{total}} büyü atlandı)",
+    "modals.blacklist.pluginDetailMeta": "{{total}} aday büyü · {{excluded}} hariç",
+    "modals.blacklist.excludeEntirePlugin": "Tüm eklentiyi hariç tut",
+    "modals.blacklist.includeEntirePlugin": "Eklentiyi tekrar dahil et",
+    "modals.blacklist.excludeBtn": "Hariç tut",
+    "modals.blacklist.excludedRemoveBtn": "Hariç · Kaldır",
+    "modals.whitelist.inspectSpells": "Büyüler",
+    "modals.common.appliesNextBuild": "Değişiklikler ağacı bir sonraki oluşturduğunuzda uygulanır.",
+    "modals.common.showMore": "Daha fazla göster ({{count}} kaldı)",
+    "modals.startingSpells.title": "Okula göre başlangıç büyüleri",
+    "modals.startingSpells.searchDefault": "Büyü veya eklenti ara...",
+    "modals.startingSpells.searchPlaceholder": "{{school}} büyüsü veya eklenti ara...",
+    "modals.startingSpells.noviceOnly": "Sadece Acemi",
+    "modals.startingSpells.useAuto": "Bu okul için otomatik",
+    "modals.startingSpells.autoLabel": "Otomatik",
+    "modals.startingSpells.fixedLabel": "{{name}} (sabit)",
+    "modals.startingSpells.showingNovice": "{{school}} içinde {{count}} Acemi büyüsü",
+    "modals.startingSpells.showingAll": "{{school}} içinde tüm {{count}} büyü",
+    "modals.startingSpells.noNoviceFallback": "{{school}} için Acemi büyüsü yok — tüm {{count}} büyü gösteriliyor",
+    "modals.startingSpells.currentFixed": "Sabit: {{name}}",
+    "modals.startingSpells.currentAuto": "Şu an: Otomatik",
+    "modals.startingSpells.fixedBtn": "Sabit",
+    "modals.startingSpells.setStartBtn": "Başlangıç yap"
 }

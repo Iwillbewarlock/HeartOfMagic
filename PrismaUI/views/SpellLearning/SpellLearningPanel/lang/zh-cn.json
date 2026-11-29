@@ -5,7 +5,6 @@
         "author": "Claude（机器翻译）",
         "version": "2.0.0"
     },
-
     "buildProgress.analyzingSpellRelationships": "正在分析法术关联...",
     "buildProgress.buildFailed": "构建失败",
     "buildProgress.statusNoSpells": "尚未扫描法术——请先扫描",
@@ -25,7 +24,6 @@
     "buildProgress.retry": "重试",
     "buildProgress.retrying": "正在重试...",
     "buildProgress.scoringPrereqCandidates": "正在运行 Pre Req Master...",
-
     "buttons.activeRenderer": "当前渲染器",
     "buttons.applyTree": "应用树",
     "buttons.buildTree": "构建树",
@@ -166,7 +164,6 @@
     "tree.schoolShort.restoration": "恢复",
     "tree.rendererCanvas": "画布",
     "tree.rendererSvg": "SVG",
-
     "details.description": "描述",
     "details.effects": "效果",
     "details.learningProgress": "学习进度",
@@ -220,20 +217,16 @@
     "details.statusMastered": "已精通",
     "details.unlockSpell": "解锁法术",
     "details.xpUnit": "经验",
-
     "easyMode.choosePreset": "选择预设",
     "easyMode.statusWrap": "状态: <span id=\"easyStatus\">等待扫描...</span>",
-
     "editMode.editTree": "编辑树",
     "editMode.exitEditMode": "退出编辑模式",
     "editMode.nothingToUndo": "没有可撤销的操作",
     "editMode.undoAction": "撤销: {{action}}",
     "editMode.rootNotDeleted": "未删除：{{name}} 是其学派的根",
-
     "filter.blacklist": "黑名单",
     "filter.title": "筛选",
     "filter.whitelist": "白名单",
-
     "footer.import": "导入",
     "footer.legendAvailable": "可用",
     "footer.legendLearning": "学习中",
@@ -245,11 +238,8 @@
     "footer.newSpells": "新法术",
     "footer.nextGoals": "下一目标",
     "footer.unlockedLabel": "已解锁",
-
-
     "header.panelTitle": "HEART OF MAGIC",
     "header.title": "Heart of Magic",
-
     "howto.currentSettings": "当前设置",
     "howto.gainingXp": "获取经验",
     "howto.loading": "加载中...",
@@ -259,12 +249,11 @@
     "howto.tips": "提示",
     "howto.tipSetTargets": "设置学习目标（每个学派一个）",
     "howto.title": "如何学习法术",
-
     "modals.blacklist.clearAll": "全部清除",
     "modals.blacklist.done": "完成",
     "modals.blacklist.empty": "黑名单中没有法术",
     "modals.blacklist.listHeader": "已屏蔽法术",
-    "modals.blacklist.searchPlaceholder": "搜索要加入黑名单的法术...",
+    "modals.blacklist.searchPlaceholder": "搜索要排除的法术或插件...",
     "modals.blacklist.title": "法术黑名单",
     "modals.gateReview.header": "待查看的法术",
     "modals.gateReview.description": "这些可能不是给玩家的法术。可以移除，也可以保留。",
@@ -304,10 +293,8 @@
     "modals.whitelist.modPlugins": "Mod插件",
     "modals.whitelist.none": "无",
     "modals.whitelist.title": "插件白名单",
-
     "presets.save": "保存",
     "presets.title": "预设",
-
     "preview.clumping": "聚集度",
     "preview.dragHandles": "拖动手柄来调整",
     "preview.equal": "均等",
@@ -320,7 +307,6 @@
     "preview.scanToPreview": "扫描法术以预览",
     "preview.sectionSplit": "区段分割",
     "preview.title": "根基预览",
-
     "preview.classic.dynamicExpansion": "动态网格扩展",
     "preview.classic.globeMask": "球体遮罩",
     "preview.classic.layered": "分层",
@@ -346,7 +332,6 @@
     "preview.classic.tiersByCostHint": "各系法术按法力消耗从低到高分成五级,而不是从新手到大师。没有消耗的法术保留其等级所在的一级。法术等级(经验、法术卡)不变。下次生成时生效。",
     "preview.classic.typeGrouping": "按类型归组",
     "preview.classic.typeGroupingHint": "同一类型(召唤武器、符文)和同一元素(火、冰、电)的法术聚在同一分支的强度。0 = 与 1.2.0 相同。下次生成时生效。",
-
     "preview.flat.direction": "方向",
     "preview.flat.horizontal": "水平",
     "preview.flat.invert": "反转",
@@ -354,7 +339,6 @@
     "preview.flat.normal": "正常",
     "preview.flat.title": "根线设置",
     "preview.flat.vertical": "垂直",
-
     "preview.sun.equalArea": "等面积",
     "preview.sun.fibonacci": "斐波那契",
     "preview.sun.gridType": "网格类型",
@@ -367,7 +351,6 @@
     "preview.sun.square": "方形",
     "preview.sun.tierDensity": "等级密度",
     "preview.sun.title": "根环设置",
-
     "prm.applyLocks": "应用锁定",
     "prm.buildTreeFirst": "请先构建一棵树",
     "prm.clearLocks": "清除",
@@ -403,7 +386,6 @@
     "prm.tierMaster": "大师级",
     "prm.tierNovice": "新手级",
     "prm.vOffset": "垂直偏移",
-
     "progression.available": "可用",
     "progression.fullPower": "100% 威力",
     "progression.fullXp": "100% 经验",
@@ -447,7 +429,6 @@
     "progression.stoppedLearning": "停止学习 {{name}} - 法术已移除",
     "progression.unlocked": "已解锁",
     "progression.unlocking": "正在解锁 {{name}}...",
-
     "scanner.complexStatusWrap": "状态: <span id=\"tgStatus\">等待扫描...</span>",
     "scanner.modeComplex": "复杂",
     "scanner.modeEasy": "简单",
@@ -479,9 +460,7 @@
     "scan.pluginsSome": "插件：已启用 {{on}} 个（共 {{total}} 个）",
     "scan.pluginsNone": "插件：无（没有法术会加入法术树）",
     "scanner.totalSpells": "法术总数",
-
     "scannerPresets.overwriteConfirm": "名为\"{{name}}\"的预设已存在。是否覆盖？",
-
     "settings.actions.resetDefaults": "恢复默认",
     "settings.actions.resetConfirm": "再次点击恢复默认",
     "settings.cat.display": "显示",
@@ -739,12 +718,9 @@
     "settings.progression.moddedCap": "上限",
     "settings.progression.moddedMultiplier": "倍率",
     "settings.ui.title": "UI显示",
-
     "settingsPanel.pressAKey": "请按一个键...",
-
     "settingsPresets.overwriteConfirm": "名为\"{{name}}\"的预设已存在。是否覆盖？",
     "status.buildResultUnreadable": "无法读取树构建器的结果",
-
     "status.cannotSaveNoBridge": "无法保存 - C++桥接未就绪",
     "status.changesSaved": "更改已保存",
     "status.clipboardEmpty": "剪贴板为空",
@@ -789,14 +765,12 @@
     "status.treeValidationFailed": "树验证失败: {{error}}",
     "status.unknownError": "未知错误",
     "status.warningUnreachable": "警告: {{count}} 个不可达法术 - 请重新生成树",
-
     "tabs.return": "返回",
     "tabs.returnTitle": "返回法术树",
     "tabs.scan": "扫描",
     "tabs.scanTitle": "法术扫描器",
     "tabs.settings": "设置",
     "tabs.settingsTitle": "设置",
-
     "tree.emptyState.goToScanner": "前往扫描器",
     "tree.emptyState.hint": "扫描法术并构建树以开始。",
     "tree.emptyState.title": "未加载法术树",
@@ -814,16 +788,50 @@
     "tree.findNoSpells": "树上没有法术",
     "tree.orphanRepair": "修复无法到达的法术（{{count}}）",
     "tree.orphanRepairTitle": "{{orphans}} 个无法到达的法术，{{missing}} 个缺失的前置链接",
-
     "treeGrowth.nodesPlaced": "{{placed}}/{{total}} 节点已放置",
     "treeGrowth.treeBuilt": "树构建完成",
     "treeGrowth.readyToBuild": "可以构建",
-
     "treeViewer.noSettingsAvailable": "无可用设置",
     "treeViewer.treeGrowthPreview": "树生长预览",
     "details.masteryRank": "精通等级 {{rank}}/{{ranks}}",
     "hud.masteryRankUp": "{{spell}}：精通等级 {{rank}}/{{ranks}}",
     "settings.progression.masteryRanks": "精通等级",
     "settings.progression.masteryEnable": "精通后额外等级",
-    "settings.progression.masteryEnableDesc": "施放已精通的法术可获得精通经验以提升精通等级（默认为 3 级）。具体数值位于 config.json 的 \"mastery\" 中。"
+    "settings.progression.masteryEnableDesc": "施放已精通的法术可获得精通经验以提升精通等级（默认为 3 级）。具体数值位于 config.json 的 \"mastery\" 中。",
+    "scan.startingSpellsAuto": "起始法术：自动",
+    "scan.startingSpellsFixed": "起始法术：已固定 {{count}} 个",
+    "modals.blacklist.tabBySpell": "按法术",
+    "modals.blacklist.tabByPlugin": "按插件",
+    "modals.blacklist.searchPluginPlaceholder": "搜索插件 (.esp/.esm)...",
+    "modals.blacklist.searchInPluginDefault": "搜索插件内的法术...",
+    "modals.blacklist.searchInPluginPlaceholder": "搜索 {{plugin}} 内的法术...",
+    "modals.blacklist.noMatchingPlugins": "没有匹配的插件",
+    "modals.blacklist.selectPluginPrompt": "请在左侧选择插件",
+    "modals.blacklist.pluginRowMeta": "{{total}} 个候选 · {{excluded}} 个已排除",
+    "modals.blacklist.pluginIncluded": "包含",
+    "modals.blacklist.pluginAllExcluded": "全部排除",
+    "modals.blacklist.pluginPartialExcluded": "已排除 {{count}} 个",
+    "modals.blacklist.pluginDisabledNote": "已排除整个插件（跳过 {{total}} 个法术）",
+    "modals.blacklist.pluginDetailMeta": "{{total}} 个候选法术 · {{excluded}} 个已排除",
+    "modals.blacklist.excludeEntirePlugin": "排除整个插件",
+    "modals.blacklist.includeEntirePlugin": "重新包含此插件",
+    "modals.blacklist.excludeBtn": "排除",
+    "modals.blacklist.excludedRemoveBtn": "已排除 · 移除",
+    "modals.whitelist.inspectSpells": "查看法术",
+    "modals.common.appliesNextBuild": "更改将在下次生成法术树时生效。",
+    "modals.common.showMore": "显示更多（剩余 {{count}} 个）",
+    "modals.startingSpells.title": "各学派起始法术",
+    "modals.startingSpells.searchDefault": "搜索法术或插件...",
+    "modals.startingSpells.searchPlaceholder": "搜索{{school}}法术或插件...",
+    "modals.startingSpells.noviceOnly": "仅新手级",
+    "modals.startingSpells.useAuto": "此学派恢复自动",
+    "modals.startingSpells.autoLabel": "自动",
+    "modals.startingSpells.fixedLabel": "{{name}}（固定）",
+    "modals.startingSpells.showingNovice": "显示{{school}}新手级法术 {{count}} 个",
+    "modals.startingSpells.showingAll": "显示{{school}}全部法术 {{count}} 个",
+    "modals.startingSpells.noNoviceFallback": "{{school}}没有新手级法术，已显示全部 {{count}} 个",
+    "modals.startingSpells.currentFixed": "当前固定：{{name}}",
+    "modals.startingSpells.currentAuto": "当前：自动",
+    "modals.startingSpells.fixedBtn": "已固定",
+    "modals.startingSpells.setStartBtn": "设为起始"
 }

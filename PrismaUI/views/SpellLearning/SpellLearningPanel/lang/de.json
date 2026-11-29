@@ -5,7 +5,6 @@
         "author": "Claude (Maschinenübersetzung)",
         "version": "2.0.0"
     },
-
     "buildProgress.analyzingSpellRelationships": "Analysiere Zauberverbindungen...",
     "buildProgress.buildFailed": "Erstellung fehlgeschlagen",
     "buildProgress.statusNoSpells": "Keine Zauber gescannt – zuerst scannen",
@@ -25,7 +24,6 @@
     "buildProgress.retry": "Erneut versuchen",
     "buildProgress.retrying": "Neuer Versuch...",
     "buildProgress.scoringPrereqCandidates": "Pre Req Master wird ausgeführt...",
-
     "buttons.activeRenderer": "Aktiver Renderer",
     "buttons.applyTree": "Baum anwenden",
     "buttons.buildTree": "Baum erstellen",
@@ -166,7 +164,6 @@
     "tree.schoolShort.restoration": "Wiederh.",
     "tree.rendererCanvas": "Leinwand",
     "tree.rendererSvg": "SVG",
-
     "details.description": "Beschreibung",
     "details.effects": "Effekte",
     "details.learningProgress": "Lernfortschritt",
@@ -220,20 +217,16 @@
     "details.statusMastered": "GEMEISTERT",
     "details.unlockSpell": "Zauber freischalten",
     "details.xpUnit": "EP",
-
     "easyMode.choosePreset": "Voreinstellung wählen",
     "easyMode.statusWrap": "Status: <span id=\"easyStatus\">Warte auf Scan...</span>",
-
     "editMode.editTree": "Baum bearbeiten",
     "editMode.exitEditMode": "Bearbeitungsmodus verlassen",
     "editMode.nothingToUndo": "Nichts zum Rückgängigmachen",
     "editMode.undoAction": "Rückgängig: {{action}}",
     "editMode.rootNotDeleted": "Nicht gelöscht: {{name}} ist die Wurzel seiner Schule",
-
     "filter.blacklist": "Sperrliste",
     "filter.title": "Filter",
     "filter.whitelist": "Erlaubnisliste",
-
     "footer.import": "Importieren",
     "footer.legendAvailable": "Verfügbar",
     "footer.legendLearning": "Lernend",
@@ -245,11 +238,8 @@
     "footer.newSpells": "Neu",
     "footer.nextGoals": "Nächste Ziele",
     "footer.unlockedLabel": "freigeschaltet",
-
-
     "header.panelTitle": "HEART OF MAGIC",
     "header.title": "Heart of Magic",
-
     "howto.currentSettings": "Aktuelle Einstellungen",
     "howto.gainingXp": "EP verdienen",
     "howto.loading": "Wird geladen...",
@@ -259,12 +249,11 @@
     "howto.tips": "Tipps",
     "howto.tipSetTargets": "Setze Lernziele (eines pro Schule)",
     "howto.title": "Wie man Zauber lernt",
-
     "modals.blacklist.clearAll": "Alle löschen",
     "modals.blacklist.done": "Fertig",
     "modals.blacklist.empty": "Keine Zauber auf der Sperrliste",
     "modals.blacklist.listHeader": "Gesperrte Zauber",
-    "modals.blacklist.searchPlaceholder": "Zauber zum Sperren suchen...",
+    "modals.blacklist.searchPlaceholder": "Zauber oder Plugins zum Ausschließen suchen...",
     "modals.blacklist.title": "Zauber-Sperrliste",
     "modals.gateReview.header": "Zu prüfende Zauber",
     "modals.gateReview.description": "Diese sind vielleicht keine Zauber für den Spieler. Lass einen weg oder behalte ihn.",
@@ -304,10 +293,8 @@
     "modals.whitelist.modPlugins": "Mod-Plugins",
     "modals.whitelist.none": "Keine",
     "modals.whitelist.title": "Plugin-Erlaubnisliste",
-
     "presets.save": "Speichern",
     "presets.title": "Voreinstellungen",
-
     "preview.clumping": "Bündelung",
     "preview.dragHandles": "Griffe ziehen zum Anpassen",
     "preview.equal": "Gleichmäßig",
@@ -320,7 +307,6 @@
     "preview.scanToPreview": "Scanne Zauber für Vorschau",
     "preview.sectionSplit": "Abschnittsaufteilung",
     "preview.title": "Wurzelbasis-Vorschau",
-
     "preview.classic.dynamicExpansion": "Dynamische Rastererweiterung",
     "preview.classic.globeMask": "Globus-Maske",
     "preview.classic.layered": "Geschichtet",
@@ -346,7 +332,6 @@
     "preview.classic.tiersByCostHint": "Die Zauber jeder Schule kommen nach Magickakosten in fünf Stufen, die billigsten zuerst, statt Novize bis Meister. Zauber ohne Kosten behalten die Stufe ihres Rangs. Ihr Rang (EP, Zauberkarte) bleibt. Gilt ab dem nächsten Aufbau.",
     "preview.classic.typeGrouping": "Typ-Gruppierung",
     "preview.classic.typeGroupingHint": "Wie stark Zauber einer Art (gebundene Waffen, Runen) und eines Elements (Feuer, Frost, Blitz) an einem Ast bleiben. 0 = wie in 1.2.0. Gilt ab dem nächsten Aufbau.",
-
     "preview.flat.direction": "Richtung",
     "preview.flat.horizontal": "Horizontal",
     "preview.flat.invert": "Umkehren",
@@ -354,7 +339,6 @@
     "preview.flat.normal": "Normal",
     "preview.flat.title": "Wurzellinie-Einstellungen",
     "preview.flat.vertical": "Vertikal",
-
     "preview.sun.equalArea": "Gleiche Fläche",
     "preview.sun.fibonacci": "Fibonacci",
     "preview.sun.gridType": "Rastertyp",
@@ -367,7 +351,6 @@
     "preview.sun.square": "Quadrat",
     "preview.sun.tierDensity": "Stufendichte",
     "preview.sun.title": "Wurzelring-Einstellungen",
-
     "prm.applyLocks": "Sperren anwenden",
     "prm.buildTreeFirst": "Erstelle zuerst einen Baum",
     "prm.clearLocks": "Löschen",
@@ -403,7 +386,6 @@
     "prm.tierMaster": "Meister",
     "prm.tierNovice": "Novize",
     "prm.vOffset": "V-Versatz",
-
     "progression.available": "Verfügbar",
     "progression.fullPower": "100% Kraft",
     "progression.fullXp": "100% EP",
@@ -447,7 +429,6 @@
     "progression.stoppedLearning": "Lernen von {{name}} beendet - Zauber entfernt",
     "progression.unlocked": "Freigeschaltet",
     "progression.unlocking": "{{name}} wird freigeschaltet...",
-
     "scanner.complexStatusWrap": "Status: <span id=\"tgStatus\">Warte auf Scan...</span>",
     "scanner.modeComplex": "Komplex",
     "scanner.modeEasy": "Einfach",
@@ -479,9 +460,7 @@
     "scan.pluginsSome": "Plugins: {{on}} von {{total}}",
     "scan.pluginsNone": "Plugins: keine (kein Zauber kommt in den Baum)",
     "scanner.totalSpells": "Zauber gesamt",
-
     "scannerPresets.overwriteConfirm": "Eine Voreinstellung namens \"{{name}}\" existiert bereits. Überschreiben?",
-
     "settings.actions.resetDefaults": "Auf Standard zurücksetzen",
     "settings.actions.resetConfirm": "Zum Zurücksetzen noch einmal klicken",
     "settings.cat.display": "Anzeige",
@@ -739,12 +718,9 @@
     "settings.progression.moddedCap": "Obergrenze",
     "settings.progression.moddedMultiplier": "Faktor",
     "settings.ui.title": "UI-Anzeige",
-
     "settingsPanel.pressAKey": "Drücke eine Taste...",
-
     "settingsPresets.overwriteConfirm": "Eine Voreinstellung namens \"{{name}}\" existiert bereits. Überschreiben?",
     "status.buildResultUnreadable": "Das Ergebnis des Baumbauers konnte nicht gelesen werden",
-
     "status.cannotSaveNoBridge": "Speichern nicht möglich - C++-Bridge nicht bereit",
     "status.changesSaved": "Änderungen gespeichert",
     "status.clipboardEmpty": "Zwischenablage ist leer",
@@ -789,14 +765,12 @@
     "status.treeValidationFailed": "Baumvalidierung fehlgeschlagen: {{error}}",
     "status.unknownError": "Unbekannter Fehler",
     "status.warningUnreachable": "WARNUNG: {{count}} unerreichbare Zauber - Baum neu generieren",
-
     "tabs.return": "Zurück",
     "tabs.returnTitle": "Zurück zum Zauberbaum",
     "tabs.scan": "Scan",
     "tabs.scanTitle": "Zauber-Scanner",
     "tabs.settings": "Einstellungen",
     "tabs.settingsTitle": "Einstellungen",
-
     "tree.emptyState.goToScanner": "Zum Scanner",
     "tree.emptyState.hint": "Scanne deine Zauber und erstelle einen Baum, um loszulegen.",
     "tree.emptyState.title": "Kein Zauberbaum geladen",
@@ -814,16 +788,50 @@
     "tree.findNoSpells": "Keine Zauber im Baum",
     "tree.orphanRepair": "Unerreichbare Zauber reparieren ({{count}})",
     "tree.orphanRepairTitle": "{{orphans}} unerreichbare Zauber, {{missing}} fehlende Voraussetzungsverbindungen",
-
     "treeGrowth.nodesPlaced": "{{placed}}/{{total}} Knoten platziert",
     "treeGrowth.treeBuilt": "Baum erstellt",
     "treeGrowth.readyToBuild": "Bereit zum Erstellen",
-
     "treeViewer.noSettingsAvailable": "Keine Einstellungen verfügbar",
     "treeViewer.treeGrowthPreview": "Baumwuchs-Vorschau",
     "details.masteryRank": "Meisterschaftsrang {{rank}}/{{ranks}}",
     "hud.masteryRankUp": "{{spell}}: Meisterschaftsrang {{rank}} von {{ranks}}",
     "settings.progression.masteryRanks": "Meisterschaftsränge",
     "settings.progression.masteryEnable": "Ränge nach Meisterschaft",
-    "settings.progression.masteryEnableDesc": "Das Wirken eines gemeisterten Zaubers bringt Meisterschafts-EP für weitere Ränge (Standard: 3). Die Werte stehen in der config.json unter \"mastery\"."
+    "settings.progression.masteryEnableDesc": "Das Wirken eines gemeisterten Zaubers bringt Meisterschafts-EP für weitere Ränge (Standard: 3). Die Werte stehen in der config.json unter \"mastery\".",
+    "scan.startingSpellsAuto": "Startzauber: automatisch",
+    "scan.startingSpellsFixed": "Startzauber: {{count}} festgelegt",
+    "modals.blacklist.tabBySpell": "Nach Zauber",
+    "modals.blacklist.tabByPlugin": "Nach Plugin",
+    "modals.blacklist.searchPluginPlaceholder": "Plugins (.esp/.esm) suchen...",
+    "modals.blacklist.searchInPluginDefault": "Zauber im Plugin suchen...",
+    "modals.blacklist.searchInPluginPlaceholder": "Zauber in {{plugin}} suchen...",
+    "modals.blacklist.noMatchingPlugins": "Keine passenden Plugins",
+    "modals.blacklist.selectPluginPrompt": "Links ein Plugin wählen",
+    "modals.blacklist.pluginRowMeta": "{{total}} Zauber · {{excluded}} ausgeschlossen",
+    "modals.blacklist.pluginIncluded": "Enthalten",
+    "modals.blacklist.pluginAllExcluded": "Alle ausgeschlossen",
+    "modals.blacklist.pluginPartialExcluded": "{{count}} ausgeschlossen",
+    "modals.blacklist.pluginDisabledNote": "Gesamtes Plugin ausgeschlossen ({{total}} Zauber übersprungen)",
+    "modals.blacklist.pluginDetailMeta": "{{total}} Kandidaten · {{excluded}} ausgeschlossen",
+    "modals.blacklist.excludeEntirePlugin": "Gesamtes Plugin ausschließen",
+    "modals.blacklist.includeEntirePlugin": "Plugin wieder einschließen",
+    "modals.blacklist.excludeBtn": "Ausschließen",
+    "modals.blacklist.excludedRemoveBtn": "Ausgeschlossen · Entfernen",
+    "modals.whitelist.inspectSpells": "Zauber",
+    "modals.common.appliesNextBuild": "Änderungen gelten beim nächsten Erstellen des Baums.",
+    "modals.common.showMore": "Mehr anzeigen ({{count}} übrig)",
+    "modals.startingSpells.title": "Startzauber nach Schule",
+    "modals.startingSpells.searchDefault": "Zauber oder Plugin suchen...",
+    "modals.startingSpells.searchPlaceholder": "{{school}}-Zauber oder Plugin suchen...",
+    "modals.startingSpells.noviceOnly": "Nur Novize",
+    "modals.startingSpells.useAuto": "Für diese Schule automatisch",
+    "modals.startingSpells.autoLabel": "Automatisch",
+    "modals.startingSpells.fixedLabel": "{{name}} (fest)",
+    "modals.startingSpells.showingNovice": "{{count}} Novizen-Zauber in {{school}}",
+    "modals.startingSpells.showingAll": "Alle {{count}} Zauber in {{school}}",
+    "modals.startingSpells.noNoviceFallback": "Keine Novizen-Zauber in {{school}} — alle {{count}} Zauber angezeigt",
+    "modals.startingSpells.currentFixed": "Festgelegt: {{name}}",
+    "modals.startingSpells.currentAuto": "Aktuell: Automatisch",
+    "modals.startingSpells.fixedBtn": "Festgelegt",
+    "modals.startingSpells.setStartBtn": "Als Start festlegen"
 }

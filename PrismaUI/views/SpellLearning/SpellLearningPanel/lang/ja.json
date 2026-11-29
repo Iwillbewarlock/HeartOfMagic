@@ -5,7 +5,6 @@
         "author": "Claude（機械翻訳）",
         "version": "2.0.0"
     },
-
     "buildProgress.analyzingSpellRelationships": "呪文の関連性を分析中...",
     "buildProgress.buildFailed": "構築失敗",
     "buildProgress.statusNoSpells": "呪文がスキャンされていません — 先にスキャンしてください",
@@ -25,7 +24,6 @@
     "buildProgress.retry": "再試行",
     "buildProgress.retrying": "再試行中...",
     "buildProgress.scoringPrereqCandidates": "Pre Req Master 実行中...",
-
     "buttons.activeRenderer": "アクティブレンダラー",
     "buttons.applyTree": "ツリー適用",
     "buttons.buildTree": "ツリー構築",
@@ -166,7 +164,6 @@
     "tree.schoolShort.restoration": "回復",
     "tree.rendererCanvas": "キャンバス",
     "tree.rendererSvg": "SVG",
-
     "details.description": "説明",
     "details.effects": "効果",
     "details.learningProgress": "学習進捗",
@@ -220,20 +217,16 @@
     "details.statusMastered": "習得済み",
     "details.unlockSpell": "呪文を解放",
     "details.xpUnit": "XP",
-
     "easyMode.choosePreset": "プリセットを選択",
     "easyMode.statusWrap": "ステータス: <span id=\"easyStatus\">スキャン待機中...</span>",
-
     "editMode.editTree": "ツリー編集",
     "editMode.exitEditMode": "編集モード終了",
     "editMode.nothingToUndo": "元に戻す操作がありません",
     "editMode.undoAction": "元に戻す: {{action}}",
     "editMode.rootNotDeleted": "削除されません: {{name}} はこの学派のルートです",
-
     "filter.blacklist": "ブラックリスト",
     "filter.title": "フィルター",
     "filter.whitelist": "ホワイトリスト",
-
     "footer.import": "インポート",
     "footer.legendAvailable": "習得可能",
     "footer.legendLearning": "学習中",
@@ -245,11 +238,8 @@
     "footer.newSpells": "新しい呪文",
     "footer.nextGoals": "次の目標",
     "footer.unlockedLabel": "解放済み",
-
-
     "header.panelTitle": "HEART OF MAGIC",
     "header.title": "Heart of Magic",
-
     "howto.currentSettings": "現在の設定",
     "howto.gainingXp": "XPの獲得",
     "howto.loading": "読み込み中...",
@@ -259,12 +249,11 @@
     "howto.tips": "ヒント",
     "howto.tipSetTargets": "学習目標を設定（学派ごとに1つ）",
     "howto.title": "呪文の学び方",
-
     "modals.blacklist.clearAll": "すべてクリア",
     "modals.blacklist.done": "完了",
     "modals.blacklist.empty": "ブラックリストに呪文がありません",
     "modals.blacklist.listHeader": "ブラックリスト呪文",
-    "modals.blacklist.searchPlaceholder": "ブラックリストに追加する呪文を検索...",
+    "modals.blacklist.searchPlaceholder": "除外する呪文またはプラグインを検索...",
     "modals.blacklist.title": "呪文ブラックリスト",
     "modals.gateReview.header": "確認する呪文",
     "modals.gateReview.description": "プレイヤー用の呪文ではないかもしれません。外すか、そのまま残してください。",
@@ -304,10 +293,8 @@
     "modals.whitelist.modPlugins": "Modプラグイン",
     "modals.whitelist.none": "なし",
     "modals.whitelist.title": "プラグインホワイトリスト",
-
     "presets.save": "保存",
     "presets.title": "プリセット",
-
     "preview.clumping": "クランプ",
     "preview.dragHandles": "ハンドルをドラッグして調整",
     "preview.equal": "均等",
@@ -320,7 +307,6 @@
     "preview.scanToPreview": "プレビューするには呪文をスキャン",
     "preview.sectionSplit": "セクション分割",
     "preview.title": "ルートベースプレビュー",
-
     "preview.classic.dynamicExpansion": "動的グリッド拡張",
     "preview.classic.globeMask": "グローブマスク",
     "preview.classic.layered": "レイヤー",
@@ -346,7 +332,6 @@
     "preview.classic.tiersByCostHint": "各系統の呪文を初心者～達人の代わりにマジカ消費の安い順で五段階に分ける。消費のない呪文は元のランクの段階。呪文のランク(XP、カード)は変わらない。次の生成から適用。",
     "preview.classic.typeGrouping": "種類でまとめる",
     "preview.classic.typeGroupingHint": "同じ種類(召喚武器、ルーン)・同じ属性(炎、冷気、雷)の呪文を一つの枝にまとめる強さ。0 = 1.2.0 と同じ。次の生成から適用。",
-
     "preview.flat.direction": "方向",
     "preview.flat.horizontal": "横",
     "preview.flat.invert": "反転",
@@ -354,7 +339,6 @@
     "preview.flat.normal": "通常",
     "preview.flat.title": "ルートライン設定",
     "preview.flat.vertical": "縦",
-
     "preview.sun.equalArea": "等面積",
     "preview.sun.fibonacci": "フィボナッチ",
     "preview.sun.gridType": "グリッド種類",
@@ -367,7 +351,6 @@
     "preview.sun.square": "正方形",
     "preview.sun.tierDensity": "ティア密度",
     "preview.sun.title": "ルートリング設定",
-
     "prm.applyLocks": "ロック適用",
     "prm.buildTreeFirst": "まずツリーを構築してください",
     "prm.clearLocks": "クリア",
@@ -403,7 +386,6 @@
     "prm.tierMaster": "達人",
     "prm.tierNovice": "初心者",
     "prm.vOffset": "垂直オフセット",
-
     "progression.available": "習得可能",
     "progression.fullPower": "100% パワー",
     "progression.fullXp": "100% XP",
@@ -447,7 +429,6 @@
     "progression.stoppedLearning": "{{name}}の学習中止 - 呪文削除",
     "progression.unlocked": "解放済み",
     "progression.unlocking": "{{name}}を解放中...",
-
     "scanner.complexStatusWrap": "ステータス: <span id=\"tgStatus\">スキャン待機中...</span>",
     "scanner.modeComplex": "詳細",
     "scanner.modeEasy": "簡単",
@@ -479,9 +460,7 @@
     "scan.pluginsSome": "プラグイン：{{total}}個中{{on}}個",
     "scan.pluginsNone": "プラグイン：なし（ツリーに入る呪文はありません）",
     "scanner.totalSpells": "呪文数合計",
-
     "scannerPresets.overwriteConfirm": "「{{name}}」という名前のプリセットが既に存在します。上書きしますか？",
-
     "settings.actions.resetDefaults": "デフォルトに戻す",
     "settings.actions.resetConfirm": "もう一度クリックでデフォルトに戻す",
     "settings.cat.display": "表示",
@@ -739,12 +718,9 @@
     "settings.progression.moddedCap": "上限",
     "settings.progression.moddedMultiplier": "倍率",
     "settings.ui.title": "UI表示",
-
     "settingsPanel.pressAKey": "キーを押してください...",
-
     "settingsPresets.overwriteConfirm": "「{{name}}」という名前のプリセットが既に存在します。上書きしますか？",
     "status.buildResultUnreadable": "ツリービルダーの結果を読めませんでした",
-
     "status.cannotSaveNoBridge": "保存できません - C++ブリッジ未準備",
     "status.changesSaved": "変更を保存しました",
     "status.clipboardEmpty": "クリップボードが空です",
@@ -789,14 +765,12 @@
     "status.treeValidationFailed": "ツリー検証失敗: {{error}}",
     "status.unknownError": "不明なエラー",
     "status.warningUnreachable": "警告: {{count}}個の到達不能呪文 - ツリーを再生成",
-
     "tabs.return": "戻る",
     "tabs.returnTitle": "呪文ツリーに戻る",
     "tabs.scan": "スキャン",
     "tabs.scanTitle": "呪文スキャナー",
     "tabs.settings": "設定",
     "tabs.settingsTitle": "設定",
-
     "tree.emptyState.goToScanner": "スキャナーへ",
     "tree.emptyState.hint": "呪文をスキャンしてツリーを構築して開始。",
     "tree.emptyState.title": "呪文ツリーが読み込まれていません",
@@ -814,16 +788,50 @@
     "tree.findNoSpells": "ツリー上に呪文がありません",
     "tree.orphanRepair": "到達できない呪文を修復 ({{count}})",
     "tree.orphanRepairTitle": "到達できない呪文 {{orphans}} 個、切れた前提リンク {{missing}} 個",
-
     "treeGrowth.nodesPlaced": "{{placed}}/{{total}} ノード配置済み",
     "treeGrowth.treeBuilt": "ツリー構築完了",
     "treeGrowth.readyToBuild": "構築の準備完了",
-
     "treeViewer.noSettingsAvailable": "利用可能な設定がありません",
     "treeViewer.treeGrowthPreview": "ツリー成長プレビュー",
     "details.masteryRank": "習熟ランク {{rank}}/{{ranks}}",
     "hud.masteryRankUp": "{{spell}}: 習熟ランク {{rank}}/{{ranks}}",
     "settings.progression.masteryRanks": "習熟ランク",
     "settings.progression.masteryEnable": "習得後の習熟ランク",
-    "settings.progression.masteryEnableDesc": "習得済みの呪文を唱えると習熟XPを獲得し、追加ランク（初期値3）が上がります。数値は config.json の \"mastery\" で設定できます。"
+    "settings.progression.masteryEnableDesc": "習得済みの呪文を唱えると習熟XPを獲得し、追加ランク（初期値3）が上がります。数値は config.json の \"mastery\" で設定できます。",
+    "scan.startingSpellsAuto": "開始呪文：自動",
+    "scan.startingSpellsFixed": "開始呪文：{{count}}件固定",
+    "modals.blacklist.tabBySpell": "呪文別",
+    "modals.blacklist.tabByPlugin": "プラグイン別",
+    "modals.blacklist.searchPluginPlaceholder": "プラグイン(.esp/.esm)を検索...",
+    "modals.blacklist.searchInPluginDefault": "プラグイン内の呪文を検索...",
+    "modals.blacklist.searchInPluginPlaceholder": "{{plugin}} 内の呪文を検索...",
+    "modals.blacklist.noMatchingPlugins": "一致するプラグインがありません",
+    "modals.blacklist.selectPluginPrompt": "左からプラグインを選んでください",
+    "modals.blacklist.pluginRowMeta": "候補呪文 {{total}}件 · 除外 {{excluded}}件",
+    "modals.blacklist.pluginIncluded": "含む",
+    "modals.blacklist.pluginAllExcluded": "すべて除外",
+    "modals.blacklist.pluginPartialExcluded": "{{count}}件除外",
+    "modals.blacklist.pluginDisabledNote": "プラグイン全体を除外中（呪文 {{total}}件スキップ）",
+    "modals.blacklist.pluginDetailMeta": "ツリー候補 {{total}}件 · 個別除外 {{excluded}}件",
+    "modals.blacklist.excludeEntirePlugin": "このプラグインをすべて除外",
+    "modals.blacklist.includeEntirePlugin": "このプラグインを再び含める",
+    "modals.blacklist.excludeBtn": "除外",
+    "modals.blacklist.excludedRemoveBtn": "除外中 · 解除",
+    "modals.whitelist.inspectSpells": "呪文を見る",
+    "modals.common.appliesNextBuild": "変更は次のツリー生成時に反映されます。",
+    "modals.common.showMore": "さらに表示（残り {{count}}件）",
+    "modals.startingSpells.title": "学派ごとの開始呪文",
+    "modals.startingSpells.searchDefault": "呪文またはプラグインを検索...",
+    "modals.startingSpells.searchPlaceholder": "{{school}}の呪文またはプラグインを検索...",
+    "modals.startingSpells.noviceOnly": "素人のみ",
+    "modals.startingSpells.useAuto": "この学派を自動に戻す",
+    "modals.startingSpells.autoLabel": "自動",
+    "modals.startingSpells.fixedLabel": "{{name}}（固定）",
+    "modals.startingSpells.showingNovice": "{{school}}の素人呪文 {{count}}件を表示中",
+    "modals.startingSpells.showingAll": "{{school}}の全呪文 {{count}}件を表示中",
+    "modals.startingSpells.noNoviceFallback": "{{school}}に素人呪文がないため全{{count}}件を表示しています",
+    "modals.startingSpells.currentFixed": "固定中：{{name}}",
+    "modals.startingSpells.currentAuto": "現在：自動",
+    "modals.startingSpells.fixedBtn": "固定中",
+    "modals.startingSpells.setStartBtn": "開始呪文に指定"
 }

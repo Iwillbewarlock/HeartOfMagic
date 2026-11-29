@@ -624,22 +624,32 @@ var TreePreview = {
         var school = this._rootSelectionSchool;
         searchTerm = (searchTerm || '').toLowerCase();
 
-        // Filter by search term
+        // Filter by search term (name, formId, tier, plugin)
         var filtered = this._rootSelectionSpells.filter(function(spell) {
             if (!searchTerm) return true;
             var nameMatch = (spell.name || '').toLowerCase().indexOf(searchTerm) !== -1;
             var idMatch = (spell.formId || '').toLowerCase().indexOf(searchTerm) !== -1;
             var levelMatch = (spell.skillLevel || spell.level || '').toLowerCase().indexOf(searchTerm) !== -1;
-            return nameMatch || idMatch || levelMatch;
+            var levelLocMatch = (typeof levelText === 'function' ? levelText(spell.skillLevel || spell.level) : '').toLowerCase().indexOf(searchTerm) !== -1;
+            var plugin = typeof spellPluginName === 'function' ? spellPluginName(spell) : (spell.plugin || '');
+            var pluginMatch = plugin.toLowerCase().indexOf(searchTerm) !== -1;
+            return nameMatch || idMatch || levelMatch || levelLocMatch || pluginMatch;
         });
 
-        // Sort alphabetically
+        // Sort lowest tier first (Novice -> Apprentice -> ...), then alphabetically
+        var tierOrder = { novice: 0, apprentice: 1, adept: 2, expert: 3, master: 4 };
         filtered.sort(function(a, b) {
+            var aKey = String(a.skillLevel || a.level || '').toLowerCase();
+            var bKey = String(b.skillLevel || b.level || '').toLowerCase();
+            var aRank = Object.prototype.hasOwnProperty.call(tierOrder, aKey) ? tierOrder[aKey] : 99;
+            var bRank = Object.prototype.hasOwnProperty.call(tierOrder, bKey) ? tierOrder[bKey] : 99;
+            if (aRank !== bRank) return aRank - bRank;
             return (a.name || '').localeCompare(b.name || '');
         });
 
-        // Limit results
-        filtered = filtered.slice(0, 50);
+        // Keep results capped for Ultralight, always preserving all Novice spells
+        var cap = 100;
+        if (filtered.length > cap) filtered = filtered.slice(0, cap);
 
         // Check current selection (indexed by school:rootIndex)
         var rootKey = this._rootKey(school, this._rootSelectionIndex);
@@ -755,6 +765,7 @@ var TreePreview = {
 
         this.hideRootSelectionModal();
         this._markDirty();
+        if (typeof ScanStage !== 'undefined') ScanStage.refresh();
     },
 
     _clearRoot: function(rootKey) {
@@ -769,6 +780,7 @@ var TreePreview = {
 
         this.hideRootSelectionModal();
         this._markDirty();
+        if (typeof ScanStage !== 'undefined') ScanStage.refresh();
     },
 
     // =========================================================================

@@ -5,7 +5,6 @@
         "author": "Claude (tradução automática)",
         "version": "2.0.0"
     },
-
     "buildProgress.analyzingSpellRelationships": "Analisando relações entre magias...",
     "buildProgress.buildFailed": "Falha na construção",
     "buildProgress.statusNoSpells": "Nenhuma magia escaneada — escaneie primeiro",
@@ -25,7 +24,6 @@
     "buildProgress.retry": "Tentar novamente",
     "buildProgress.retrying": "Tentando novamente...",
     "buildProgress.scoringPrereqCandidates": "Executando Pre Req Master...",
-
     "buttons.activeRenderer": "Renderizador ativo",
     "buttons.applyTree": "Aplicar Árvore",
     "buttons.buildTree": "Construir Árvore",
@@ -166,7 +164,6 @@
     "tree.schoolShort.restoration": "Rest.",
     "tree.rendererCanvas": "Tela",
     "tree.rendererSvg": "SVG",
-
     "details.description": "Descrição",
     "details.effects": "Efeitos",
     "details.learningProgress": "Progresso de Aprendizado",
@@ -220,20 +217,16 @@
     "details.statusMastered": "DOMINADA",
     "details.unlockSpell": "Desbloquear Magia",
     "details.xpUnit": "XP",
-
     "easyMode.choosePreset": "Escolha um Preset",
     "easyMode.statusWrap": "Status: <span id=\"easyStatus\">Aguardando varredura...</span>",
-
     "editMode.editTree": "Editar Árvore",
     "editMode.exitEditMode": "Sair do Modo de Edição",
     "editMode.nothingToUndo": "Nada para desfazer",
     "editMode.undoAction": "Desfazer: {{action}}",
     "editMode.rootNotDeleted": "Não excluída: {{name}} é a raiz de sua escola",
-
     "filter.blacklist": "Lista Negra",
     "filter.title": "Filtros",
     "filter.whitelist": "Lista Branca",
-
     "footer.import": "Importar",
     "footer.legendAvailable": "Disponível",
     "footer.legendLearning": "Aprendendo",
@@ -245,11 +238,8 @@
     "footer.newSpells": "Novas",
     "footer.nextGoals": "Próximas",
     "footer.unlockedLabel": "desbloqueadas",
-
-
     "header.panelTitle": "HEART OF MAGIC",
     "header.title": "Heart of Magic",
-
     "howto.currentSettings": "Configurações Atuais",
     "howto.gainingXp": "Ganhando XP",
     "howto.loading": "Carregando...",
@@ -259,12 +249,11 @@
     "howto.tips": "Dicas",
     "howto.tipSetTargets": "Defina metas de aprendizado (uma por escola)",
     "howto.title": "Como Aprender Magias",
-
     "modals.blacklist.clearAll": "Limpar Tudo",
     "modals.blacklist.done": "Concluído",
     "modals.blacklist.empty": "Nenhuma magia na lista negra",
     "modals.blacklist.listHeader": "Magias Bloqueadas",
-    "modals.blacklist.searchPlaceholder": "Pesquisar magias para bloquear...",
+    "modals.blacklist.searchPlaceholder": "Buscar magias ou plugins para excluir...",
     "modals.blacklist.title": "Lista Negra de Magias",
     "modals.gateReview.header": "Magias para revisar",
     "modals.gateReview.description": "Talvez não sejam magias para o jogador. Remova uma ou mantenha.",
@@ -304,10 +293,8 @@
     "modals.whitelist.modPlugins": "Plugins de Mod",
     "modals.whitelist.none": "Nenhum",
     "modals.whitelist.title": "Lista Branca de Plugins",
-
     "presets.save": "Salvar",
     "presets.title": "Presets",
-
     "preview.clumping": "Agrupamento",
     "preview.dragHandles": "arraste as alças para ajustar",
     "preview.equal": "Igual",
@@ -320,7 +307,6 @@
     "preview.scanToPreview": "Faça varredura de magias para ver a pré-visualização",
     "preview.sectionSplit": "Divisão de Seção",
     "preview.title": "Pré-visualização da Base Raiz",
-
     "preview.classic.dynamicExpansion": "Expansão Dinâmica de Grade",
     "preview.classic.globeMask": "Máscara do Globo",
     "preview.classic.layered": "Em Camadas",
@@ -346,7 +332,6 @@
     "preview.classic.tiersByCostHint": "Os feitiços de cada escola vão para cinco níveis por custo de magia, do mais barato, em vez de Novato a Mestre. Feitiços sem custo mantêm o nível da sua categoria. A categoria (XP, cartão) não muda. Vale a partir da próxima geração.",
     "preview.classic.typeGrouping": "Agrupar por tipo",
     "preview.classic.typeGroupingHint": "Quanto feitiços de um tipo (armas conjuradas, runas) e de um elemento (fogo, gelo, choque) ficam no mesmo galho. 0 = como na 1.2.0. Vale a partir da próxima geração.",
-
     "preview.flat.direction": "Direção",
     "preview.flat.horizontal": "Horizontal",
     "preview.flat.invert": "Inverter",
@@ -354,7 +339,6 @@
     "preview.flat.normal": "Normal",
     "preview.flat.title": "Configurações da Linha Raiz",
     "preview.flat.vertical": "Vertical",
-
     "preview.sun.equalArea": "Área Igual",
     "preview.sun.fibonacci": "Fibonacci",
     "preview.sun.gridType": "Tipo de Grade",
@@ -367,7 +351,6 @@
     "preview.sun.square": "Quadrado",
     "preview.sun.tierDensity": "Densidade de Nível",
     "preview.sun.title": "Configurações do Anel Raiz",
-
     "prm.applyLocks": "Aplicar Bloqueios",
     "prm.buildTreeFirst": "Construa uma árvore primeiro",
     "prm.clearLocks": "Limpar",
@@ -403,7 +386,6 @@
     "prm.tierMaster": "Mestre",
     "prm.tierNovice": "Novato",
     "prm.vOffset": "Deslocamento V",
-
     "progression.available": "Disponível",
     "progression.fullPower": "100% Poder",
     "progression.fullXp": "100% XP",
@@ -447,7 +429,6 @@
     "progression.stoppedLearning": "Parou de aprender {{name}} - magia removida",
     "progression.unlocked": "Desbloqueada",
     "progression.unlocking": "Desbloqueando {{name}}...",
-
     "scanner.complexStatusWrap": "Status: <span id=\"tgStatus\">Aguardando varredura...</span>",
     "scanner.modeComplex": "Complexo",
     "scanner.modeEasy": "Fácil",
@@ -479,9 +460,7 @@
     "scan.pluginsSome": "Plugins: {{on}} de {{total}}",
     "scan.pluginsNone": "Plugins: nenhum (nenhuma magia entra na árvore)",
     "scanner.totalSpells": "Total de Magias",
-
     "scannerPresets.overwriteConfirm": "Um preset chamado \"{{name}}\" já existe. Sobrescrever?",
-
     "settings.actions.resetDefaults": "Restaurar Padrões",
     "settings.actions.resetConfirm": "Clique de novo para restaurar",
     "settings.cat.display": "Exibição",
@@ -739,12 +718,9 @@
     "settings.progression.moddedCap": "Limite",
     "settings.progression.moddedMultiplier": "Multiplicador",
     "settings.ui.title": "Exibição da UI",
-
     "settingsPanel.pressAKey": "Pressione uma tecla...",
-
     "settingsPresets.overwriteConfirm": "Um preset chamado \"{{name}}\" já existe. Sobrescrever?",
     "status.buildResultUnreadable": "Não foi possível ler o resultado do construtor da árvore",
-
     "status.cannotSaveNoBridge": "Não é possível salvar - bridge C++ não está pronta",
     "status.changesSaved": "Alterações salvas",
     "status.clipboardEmpty": "Área de transferência vazia",
@@ -789,14 +765,12 @@
     "status.treeValidationFailed": "Validação da árvore falhou: {{error}}",
     "status.unknownError": "Erro desconhecido",
     "status.warningUnreachable": "AVISO: {{count}} magias inalcançáveis - regenere a árvore",
-
     "tabs.return": "Voltar",
     "tabs.returnTitle": "Voltar à Árvore de Magias",
     "tabs.scan": "Varredura",
     "tabs.scanTitle": "Scanner de Magias",
     "tabs.settings": "Configurações",
     "tabs.settingsTitle": "Configurações",
-
     "tree.emptyState.goToScanner": "Ir para Scanner",
     "tree.emptyState.hint": "Faça a varredura de suas magias e construa uma árvore para começar.",
     "tree.emptyState.title": "Nenhuma árvore de magias carregada",
@@ -814,16 +788,50 @@
     "tree.findNoSpells": "Nenhuma magia na árvore",
     "tree.orphanRepair": "Reparar magias inalcançáveis ({{count}})",
     "tree.orphanRepairTitle": "{{orphans}} magias inalcançáveis, {{missing}} ligações de pré-requisito ausentes",
-
     "treeGrowth.nodesPlaced": "{{placed}}/{{total}} nós posicionados",
     "treeGrowth.treeBuilt": "Árvore construída",
     "treeGrowth.readyToBuild": "Pronto para construir",
-
     "treeViewer.noSettingsAvailable": "Nenhuma configuração disponível",
     "treeViewer.treeGrowthPreview": "Pré-visualização do Crescimento da Árvore",
     "details.masteryRank": "Ranque de domínio {{rank}}/{{ranks}}",
     "hud.masteryRankUp": "{{spell}}: ranque de domínio {{rank}} de {{ranks}}",
     "settings.progression.masteryRanks": "Ranques de Domínio",
     "settings.progression.masteryEnable": "Ranques Além do Domínio",
-    "settings.progression.masteryEnableDesc": "Lançar uma magia dominada concede XP de domínio para subir de ranque (3 por padrão). Os valores estão em config.json, em \"mastery\"."
+    "settings.progression.masteryEnableDesc": "Lançar uma magia dominada concede XP de domínio para subir de ranque (3 por padrão). Os valores estão em config.json, em \"mastery\".",
+    "scan.startingSpellsAuto": "Magias iniciais: automático",
+    "scan.startingSpellsFixed": "Magias iniciais: {{count}} fixadas",
+    "modals.blacklist.tabBySpell": "Por magia",
+    "modals.blacklist.tabByPlugin": "Por plugin",
+    "modals.blacklist.searchPluginPlaceholder": "Buscar plugins (.esp/.esm)...",
+    "modals.blacklist.searchInPluginDefault": "Buscar magias no plugin...",
+    "modals.blacklist.searchInPluginPlaceholder": "Buscar magias em {{plugin}}...",
+    "modals.blacklist.noMatchingPlugins": "Nenhum plugin correspondente",
+    "modals.blacklist.selectPluginPrompt": "Selecione um plugin à esquerda",
+    "modals.blacklist.pluginRowMeta": "{{total}} magias · {{excluded}} excluídas",
+    "modals.blacklist.pluginIncluded": "Incluído",
+    "modals.blacklist.pluginAllExcluded": "Tudo excluído",
+    "modals.blacklist.pluginPartialExcluded": "{{count}} excluídas",
+    "modals.blacklist.pluginDisabledNote": "Plugin inteiro excluído ({{total}} magias ignoradas)",
+    "modals.blacklist.pluginDetailMeta": "{{total}} candidatas · {{excluded}} excluídas",
+    "modals.blacklist.excludeEntirePlugin": "Excluir plugin inteiro",
+    "modals.blacklist.includeEntirePlugin": "Incluir este plugin",
+    "modals.blacklist.excludeBtn": "Excluir",
+    "modals.blacklist.excludedRemoveBtn": "Excluída · Remover",
+    "modals.whitelist.inspectSpells": "Magias",
+    "modals.common.appliesNextBuild": "As alterações serão aplicadas na próxima construção da árvore.",
+    "modals.common.showMore": "Mostrar mais ({{count}} restantes)",
+    "modals.startingSpells.title": "Magias iniciais por escola",
+    "modals.startingSpells.searchDefault": "Buscar magias ou plugin...",
+    "modals.startingSpells.searchPlaceholder": "Buscar magias de {{school}} ou plugin...",
+    "modals.startingSpells.noviceOnly": "Apenas Novato",
+    "modals.startingSpells.useAuto": "Usar automático nesta escola",
+    "modals.startingSpells.autoLabel": "Automático",
+    "modals.startingSpells.fixedLabel": "{{name}} (fixa)",
+    "modals.startingSpells.showingNovice": "Mostrando {{count}} magias Novato em {{school}}",
+    "modals.startingSpells.showingAll": "Mostrando todas as {{count}} magias em {{school}}",
+    "modals.startingSpells.noNoviceFallback": "Sem magias Novato em {{school}} — mostrando todas ({{count}})",
+    "modals.startingSpells.currentFixed": "Fixada: {{name}}",
+    "modals.startingSpells.currentAuto": "Atual: Automático",
+    "modals.startingSpells.fixedBtn": "Fixada",
+    "modals.startingSpells.setStartBtn": "Definir como inicial"
 }

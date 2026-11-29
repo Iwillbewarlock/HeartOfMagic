@@ -176,6 +176,7 @@ loadModule('panelLayoutTest', './modules/panelLayoutTest.js');
 loadModule('spellCardNeedsTest', './modules/spellCardNeedsTest.js');
 loadModule('spellCardMasteryTest', './modules/spellCardMasteryTest.js');
 loadModule('panelAuditTest', './modules/panelAuditTest.js');
+loadModule('scanModalsTest', './modules/scanModalsTest.js');
 loadModule('unificationTest', './modules/unificationTest.js');
 
 console.log('');

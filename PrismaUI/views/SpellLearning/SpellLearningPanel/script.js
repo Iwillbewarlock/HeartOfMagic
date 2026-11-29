@@ -47,6 +47,9 @@ function initializePanel() {
     safeAddListener('scanBtn', 'click', onScanClick);
     safeAddListener('blacklistBtn', 'click', showBlacklistModal);
     safeAddListener('whitelistBtn', 'click', showWhitelistModal);
+    safeAddListener('startingSpellsBtn', 'click', function() {
+        if (typeof StartingSpellsModal !== 'undefined') StartingSpellsModal.show();
+    });
     safeAddListener('saveBtn', 'click', onSaveClick);
 
     safeAddListener('fullscreenBtn', 'click', toggleFullscreen);
@@ -126,6 +129,21 @@ function handleEscapePress() {
     }
     if (typeof isFindSpellOpen === 'function' && isFindSpellOpen()) {
         closeFindSpell();
+        return true;
+    }
+    var startingModal = document.getElementById('starting-spells-modal');
+    if (startingModal && !startingModal.classList.contains('hidden') && typeof StartingSpellsModal !== 'undefined') {
+        StartingSpellsModal.hide();
+        return true;
+    }
+    var blacklistModal = document.getElementById('blacklist-modal');
+    if (blacklistModal && !blacklistModal.classList.contains('hidden') && typeof hideBlacklistModal === 'function') {
+        hideBlacklistModal();
+        return true;
+    }
+    var whitelistModal = document.getElementById('whitelist-modal');
+    if (whitelistModal && !whitelistModal.classList.contains('hidden') && typeof hideWhitelistModal === 'function') {
+        hideWhitelistModal();
         return true;
     }
     if (document.querySelectorAll('.modal:not(.hidden)').length > 0) return true;
