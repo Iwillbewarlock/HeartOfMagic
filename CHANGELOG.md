@@ -20,6 +20,17 @@
   PrismaUI but a few log lines. (PanelHost.h, PanelHostPrisma.cpp, PanelHostMagelight.cpp,
   PanelOpenState.h with tools/panel-open-state-check; plugins/MagelightUI_API.h, MIT, in THIRD-PARTY-NOTICES)
 
+### Changed
+
+- **Beyond Skyrim earth and water magic get their elements.** Beyond Skyrim: Assets 2026.11 (the Bruma 2.0
+  update) adds earth, water and wind destruction spells. Wind already came out as air; earth and water spells
+  came out with no element, so the tree did not group them and perk adapters (Atromancy, Hydromancy, Ascension)
+  and the Spell Research lists did not see them. Effects carrying a keyword that ends in `MagicDamageEarth` or
+  `MagicDamageWater` now get earth or water, the same naming rule that gives air (`00_mgef.json`).
+- **Beyond Skyrim's Dispel and Dispel Target are dispel spells.** Their effect lists the keyword of every effect it
+  removes, so they came out with fourteen elements (fire, frost, air, undead...) and seven techniques. They now carry
+  only the `dispel` technique (`80_manual.json`).
+
 ## Heart of Magic Librarian 1.10.0
 
 ### Added

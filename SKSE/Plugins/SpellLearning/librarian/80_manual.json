@@ -203,6 +203,18 @@
 
     { "_": "Mysticism's Frost Weakness is a frost bolt; the north-wind perk keyword is not wind",
       "match": { "spell": "MysticismMagic.esp|0x29267C" },
-      "remove": { "elements": ["air"] } }
+      "remove": { "elements": ["air"] } },
+
+    { "_": "Beyond Skyrim: Assets' Dispel and Dispel Target (2026.11): one script effect lists the keyword of every effect it removes",
+      "__": "(every damage element, ward, cloak, invisibility, summons...), so the keyword rules read that list as what the spell is. It only dispels",
+      "match": { "spell": [
+        "BSAssets.esm|0x603EFD",
+        "BSAssets.esm|0x603F00"
+      ] },
+      "add": { "techniques": ["dispel"] },
+      "remove": {
+        "elements": ["air", "armor", "construct", "daedra", "earth", "fire", "flesh", "force", "frost", "health", "poison",
+                     "shadow", "shield", "shock", "trap", "undead", "water"],
+        "techniques": ["cloak", "curing", "infuse", "sense", "siphon", "strengthen", "telekinesis"] } }
   ]
 }

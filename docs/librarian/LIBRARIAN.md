@@ -104,7 +104,8 @@ creature·human·armor·health 같은 대상 쪽 원소는 스캐너의 `kind.*`
   파일 맨 끝에 둔다
 - **모드의 `MagicDamage<원소>` 키워드** (`mgefKeywordSuffix`): `MagicDamagePoison` → `poison`, `MagicDamageSun` →
   `sun`, `MagicDamageNecro` → `necrotic`, `MagicDamageKinetic` → `force`, `MagicDamageDisease` → `disease`,
-  `MagicDamageWind` → `air`. **엔진 구조가 아니라 이름 관례다**: 모드 제작자가 바닐라 `MagicDamageFire` 를 본떠
+  `MagicDamageWind` → `air`, `MagicDamageEarth` → `earth`, `MagicDamageWater` → `water`(뒤의 둘은 2026-11-16,
+  Beyond Skyrim: Assets 2026.11 의 `BSKMagicDamageEarth`·`BSKMagicDamageWater`). **엔진 구조가 아니라 이름 관례다**: 모드 제작자가 바닐라 `MagicDamageFire` 를 본떠
   접두어만 붙인 키워드를 잡는다. 관례를 따르지 않은 키워드는 놓친다
 - **체력 밖의 능력치** (`PeakValueModifier`): 이동 속도, 소지 무게, 점프, 무기 속도, 공격·맨손 피해, 무기·방어구·
   은신·화술 기술, 재생 속도. 올리면 `strengthen`, 내리면 다른 원소가 없을 때만 `curse`. 능력치마다 룰 하나.

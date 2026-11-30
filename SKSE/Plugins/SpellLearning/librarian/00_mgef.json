@@ -25,6 +25,9 @@
     { "match": { "mgefKeywordSuffix": "MagicDamageKinetic" }, "add": { "elements": ["force"] } },
     { "match": { "mgefKeywordSuffix": "MagicDamageDisease" }, "add": { "elements": ["disease"] } },
     { "match": { "mgefKeywordSuffix": "MagicDamageWind" },    "add": { "elements": ["air"] } },
+    { "_": "Beyond Skyrim: Assets (2026.11) names its earth and water magic the same way (BSKMagicDamageEarth, BSKMagicDamageWater)",
+      "match": { "mgefKeywordSuffix": "MagicDamageEarth" },   "add": { "elements": ["earth"] } },
+    { "match": { "mgefKeywordSuffix": "MagicDamageWater" },   "add": { "elements": ["water"] } },
 
     { "_": "vanilla summons. MagicSummonFamiliar gives no element: Bethesda put it on",
       "__": "every summon that is not an atronach (the Dremora Lord, Arvak, the spirit wolf,",
