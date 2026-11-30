@@ -1,9 +1,11 @@
 // Auto-generated from ru.json - do not edit directly
 window._i18nPreload = {
-    "_meta.language": "Русский",
-    "_meta.locale": "ru",
-    "_meta.author": "Claude (машинный перевод)",
-    "_meta.version": "2.0.0",
+    "_meta": {
+        "language": "Русский",
+        "locale": "ru",
+        "author": "Claude (машинный перевод)",
+        "version": "2.0.0"
+    },
     "buildProgress.analyzingSpellRelationships": "Анализ связей между заклинаниями...",
     "buildProgress.buildFailed": "Построение не удалось",
     "buildProgress.statusNoSpells": "Заклинания не просканированы — сначала выполните сканирование",
@@ -941,8 +943,8 @@ window._i18nPreload = {
     "treeShape.help.spreadHigh": "100: tightly packed, more crossings",
     "treeShape.help.spokeLow": "5: few spots per ring",
     "treeShape.help.spokeHigh": "40: many spots per ring",
-    "modals.blacklist.tabSimilar": "Похожие заклинания",
-    "modals.blacklist.simNotice": "Исключает выбранные заклинания только из дерева (тома по-прежнему обучают им). Проверьте кандидатов перед исключением.",
+    "modals.blacklist.tabSimilar": "Похожие заклинания (Тест)",
+    "modals.blacklist.simNotice": "Тестовая функция (правила сравнения могут измениться, особенно при использовании переводов модов). Исключает выбранные заклинания только из дерева (тома по-прежнему обучают им). Проверьте кандидатов перед исключением.",
     "modals.blacklist.simModeAll": "Все",
     "modals.blacklist.simModeName": "Похожее название",
     "modals.blacklist.simModeFunc": "Похожий эффект",

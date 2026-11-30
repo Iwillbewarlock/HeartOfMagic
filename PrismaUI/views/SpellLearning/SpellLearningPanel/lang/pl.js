@@ -1,9 +1,11 @@
 // Auto-generated from pl.json - do not edit directly
 window._i18nPreload = {
-    "_meta.language": "Polski",
-    "_meta.locale": "pl",
-    "_meta.author": "Claude (tłumaczenie maszynowe)",
-    "_meta.version": "2.0.0",
+    "_meta": {
+        "language": "Polski",
+        "locale": "pl",
+        "author": "Claude (tłumaczenie maszynowe)",
+        "version": "2.0.0"
+    },
     "buildProgress.analyzingSpellRelationships": "Analizowanie powiązań między zaklęciami...",
     "buildProgress.buildFailed": "Budowanie nie powiodło się",
     "buildProgress.statusNoSpells": "Brak zeskanowanych zaklęć — najpierw skanuj",
@@ -941,8 +943,8 @@ window._i18nPreload = {
     "treeShape.help.spreadHigh": "100: tightly packed, more crossings",
     "treeShape.help.spokeLow": "5: few spots per ring",
     "treeShape.help.spokeHigh": "40: many spots per ring",
-    "modals.blacklist.tabSimilar": "Podobne zaklęcia",
-    "modals.blacklist.simNotice": "Wyklucza wybrane zaklęcia tylko z drzewa (księgi nadal ich uczą). Sprawdź kandydatów przed wykluczeniem.",
+    "modals.blacklist.tabSimilar": "Podobne zaklęcia (Test)",
+    "modals.blacklist.simNotice": "Funkcja testowa (zasady dopasowania mogą się zmienić, zwłaszcza przy tłumaczeniach modów). Wyklucza wybrane zaklęcia tylko z drzewa (księgi nadal ich uczą). Sprawdź kandydatów przed wykluczeniem.",
     "modals.blacklist.simModeAll": "Wszystkie",
     "modals.blacklist.simModeName": "Podobna nazwa",
     "modals.blacklist.simModeFunc": "Podobne działanie",

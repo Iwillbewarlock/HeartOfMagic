@@ -30,10 +30,10 @@
   (`Standard`, `Compact`, `Spread out`, `Like 1.10`), hover/focus before-and-after help diagrams, Preview vs Saved
   metrics (placed spells, within- and cross-school crossings, inward branches, and per-school room bars), and
   `HOM1|...` share codes for importing/exporting layout settings. Layout settings now survive game restarts.
-- **Plugin-first spell blacklist and Similar spells tab.** The Spell Blacklist modal now includes a **By plugin** tab
-  to browse and exclude whole plugins or individual spells per ESP, plus a manual **Similar spells** tab that groups
-  cross-plugin look-alike spells by effect/name so you can pick which plugin's version to exclude from the tree
-  (no automatic exclusion).
+- **Plugin-first spell blacklist and Similar spells tab (experimental).** The Spell Blacklist modal now includes a
+  **By plugin** tab to browse and exclude whole plugins or individual spells per ESP, plus an experimental **Similar
+  spells** tab that groups cross-plugin look-alike spells by effect/name so you can pick which plugin's version to
+  exclude from the tree (no automatic exclusion; matching rules may change, especially for translated load orders).
 - **Fixed starting spells per school.** Pick one or more fixed starting spells per school directly on the Scan page
   (`Starting spells: auto / N fixed`), with a Novice-first filter that falls back to all tiers if a school has no
   Novice spells.

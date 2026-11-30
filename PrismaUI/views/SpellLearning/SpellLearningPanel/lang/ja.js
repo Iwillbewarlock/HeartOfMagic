@@ -1,9 +1,11 @@
 // Auto-generated from ja.json - do not edit directly
 window._i18nPreload = {
-    "_meta.language": "日本語",
-    "_meta.locale": "ja",
-    "_meta.author": "Claude（機械翻訳）",
-    "_meta.version": "2.0.0",
+    "_meta": {
+        "language": "日本語",
+        "locale": "ja",
+        "author": "Claude（機械翻訳）",
+        "version": "2.0.0"
+    },
     "buildProgress.analyzingSpellRelationships": "呪文の関連性を分析中...",
     "buildProgress.buildFailed": "構築失敗",
     "buildProgress.statusNoSpells": "呪文がスキャンされていません — 先にスキャンしてください",
@@ -941,8 +943,8 @@ window._i18nPreload = {
     "treeShape.help.spreadHigh": "100: tightly packed, more crossings",
     "treeShape.help.spokeLow": "5: few spots per ring",
     "treeShape.help.spokeHigh": "40: many spots per ring",
-    "modals.blacklist.tabSimilar": "似た呪文",
-    "modals.blacklist.simNotice": "選択した呪文はツリーからのみ除外されます（呪文の書を読めば通常どおり習得できます）。候補を確認してから除外してください。",
+    "modals.blacklist.tabSimilar": "似た呪文 (テスト)",
+    "modals.blacklist.simNotice": "テスト機能です（翻訳MOD環境などを含め、一致基準は今後変更される場合があります）。選択した呪文はツリーからのみ除外されます（呪文の書を読めば通常どおり習得できます）。候補を確認してから除外してください。",
     "modals.blacklist.simModeAll": "すべて",
     "modals.blacklist.simModeName": "名前が似ている",
     "modals.blacklist.simModeFunc": "効果が似ている",

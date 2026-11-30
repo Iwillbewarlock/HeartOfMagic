@@ -1,9 +1,11 @@
 // Auto-generated from it.json - do not edit directly
 window._i18nPreload = {
-    "_meta.language": "Italiano",
-    "_meta.locale": "it",
-    "_meta.author": "Claude (traduzione automatica)",
-    "_meta.version": "2.0.0",
+    "_meta": {
+        "language": "Italiano",
+        "locale": "it",
+        "author": "Claude (traduzione automatica)",
+        "version": "2.0.0"
+    },
     "buildProgress.analyzingSpellRelationships": "Analisi delle relazioni tra incantesimi...",
     "buildProgress.buildFailed": "Costruzione fallita",
     "buildProgress.statusNoSpells": "Nessun incantesimo scansionato: esegui prima la scansione",
@@ -941,8 +943,8 @@ window._i18nPreload = {
     "treeShape.help.spreadHigh": "100: tightly packed, more crossings",
     "treeShape.help.spokeLow": "5: few spots per ring",
     "treeShape.help.spokeHigh": "40: many spots per ring",
-    "modals.blacklist.tabSimilar": "Incantesimi simili",
-    "modals.blacklist.simNotice": "Esclude gli incantesimi scelti solo dall'albero (i tomi continuano a insegnarli). Controlla prima di escludere.",
+    "modals.blacklist.tabSimilar": "Incantesimi simili (Test)",
+    "modals.blacklist.simNotice": "Funzione di test (le regole di confronto possono cambiare, soprattutto con mod tradotte). Esclude gli incantesimi scelti solo dall'albero (i tomi continuano a insegnarli). Controlla prima di escludere.",
     "modals.blacklist.simModeAll": "Tutti",
     "modals.blacklist.simModeName": "Nome simile",
     "modals.blacklist.simModeFunc": "Funzione simile",

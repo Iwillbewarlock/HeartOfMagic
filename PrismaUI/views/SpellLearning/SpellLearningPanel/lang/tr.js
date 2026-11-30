@@ -1,9 +1,11 @@
 // Auto-generated from tr.json - do not edit directly
 window._i18nPreload = {
-    "_meta.language": "Türkçe",
-    "_meta.locale": "tr",
-    "_meta.author": "Claude (makine çevirisi)",
-    "_meta.version": "2.0.0",
+    "_meta": {
+        "language": "Türkçe",
+        "locale": "tr",
+        "author": "Claude (makine çevirisi)",
+        "version": "2.0.0"
+    },
     "buildProgress.analyzingSpellRelationships": "Büyü ilişkileri analiz ediliyor...",
     "buildProgress.buildFailed": "Oluşturma başarısız",
     "buildProgress.statusNoSpells": "Taranmış büyü yok — önce tarayın",
@@ -941,8 +943,8 @@ window._i18nPreload = {
     "treeShape.help.spreadHigh": "100: tightly packed, more crossings",
     "treeShape.help.spokeLow": "5: few spots per ring",
     "treeShape.help.spokeHigh": "40: many spots per ring",
-    "modals.blacklist.tabSimilar": "Benzer büyüler",
-    "modals.blacklist.simNotice": "Seçilen büyüleri yalnızca ağaçtan çıkarır (kitapları okununca yine öğretir). Dışlamadan önce kontrol edin.",
+    "modals.blacklist.tabSimilar": "Benzer büyüler (Test)",
+    "modals.blacklist.simNotice": "Test özelliği (özellikle çeviri modlarında eşleştirme kuralları değişebilir). Seçilen büyüleri yalnızca ağaçtan çıkarır (kitapları okununca yine öğretir). Dışlamadan önce kontrol edin.",
     "modals.blacklist.simModeAll": "Tümü",
     "modals.blacklist.simModeName": "Benzer ad",
     "modals.blacklist.simModeFunc": "Benzer işlev",

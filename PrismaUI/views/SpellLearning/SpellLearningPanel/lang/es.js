@@ -1,9 +1,11 @@
 // Auto-generated from es.json - do not edit directly
 window._i18nPreload = {
-    "_meta.language": "Español",
-    "_meta.locale": "es",
-    "_meta.author": "Claude (traducción automática)",
-    "_meta.version": "2.0.0",
+    "_meta": {
+        "language": "Español",
+        "locale": "es",
+        "author": "Claude (traducción automática)",
+        "version": "2.0.0"
+    },
     "buildProgress.analyzingSpellRelationships": "Analizando relaciones entre hechizos...",
     "buildProgress.buildFailed": "Construcción fallida",
     "buildProgress.statusNoSpells": "No hay hechizos escaneados: escanea primero",
@@ -941,8 +943,8 @@ window._i18nPreload = {
     "treeShape.help.spreadHigh": "100: tightly packed, more crossings",
     "treeShape.help.spokeLow": "5: few spots per ring",
     "treeShape.help.spokeHigh": "40: many spots per ring",
-    "modals.blacklist.tabSimilar": "Hechizos similares",
-    "modals.blacklist.simNotice": "Excluye los hechizos elegidos solo del árbol (sus tomos siguen enseñándolos al leerlos). Revisa los candidatos antes de excluir.",
+    "modals.blacklist.tabSimilar": "Hechizos similares (Prueba)",
+    "modals.blacklist.simNotice": "Función de prueba (las reglas de coincidencia pueden cambiar, especialmente con mods traducidos). Excluye los hechizos elegidos solo del árbol (sus tomos siguen enseñándolos al leerlos). Revisa los candidatos antes de excluir.",
     "modals.blacklist.simModeAll": "Todos",
     "modals.blacklist.simModeName": "Nombre similar",
     "modals.blacklist.simModeFunc": "Función similar",

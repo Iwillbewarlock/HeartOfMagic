@@ -1,9 +1,11 @@
 // Auto-generated from pt-br.json - do not edit directly
 window._i18nPreload = {
-    "_meta.language": "Português (Brasil)",
-    "_meta.locale": "pt-br",
-    "_meta.author": "Claude (tradução automática)",
-    "_meta.version": "2.0.0",
+    "_meta": {
+        "language": "Português (Brasil)",
+        "locale": "pt-br",
+        "author": "Claude (tradução automática)",
+        "version": "2.0.0"
+    },
     "buildProgress.analyzingSpellRelationships": "Analisando relações entre magias...",
     "buildProgress.buildFailed": "Falha na construção",
     "buildProgress.statusNoSpells": "Nenhuma magia escaneada — escaneie primeiro",
@@ -941,8 +943,8 @@ window._i18nPreload = {
     "treeShape.help.spreadHigh": "100: tightly packed, more crossings",
     "treeShape.help.spokeLow": "5: few spots per ring",
     "treeShape.help.spokeHigh": "40: many spots per ring",
-    "modals.blacklist.tabSimilar": "Feitiços semelhantes",
-    "modals.blacklist.simNotice": "Exclui os feitiços escolhidos apenas da árvore (os tomos ainda os ensinam se lidos). Revise antes de excluir.",
+    "modals.blacklist.tabSimilar": "Feitiços semelhantes (Teste)",
+    "modals.blacklist.simNotice": "Recurso de teste (as regras de comparação podem mudar, especialmente com mods traduzidos). Exclui os feitiços escolhidos apenas da árvore (os tomos ainda os ensinam se lidos). Revise antes de excluir.",
     "modals.blacklist.simModeAll": "Todos",
     "modals.blacklist.simModeName": "Nome semelhante",
     "modals.blacklist.simModeFunc": "Função semelhante",

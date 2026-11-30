@@ -1,9 +1,11 @@
 // Auto-generated from de.json - do not edit directly
 window._i18nPreload = {
-    "_meta.language": "Deutsch",
-    "_meta.locale": "de",
-    "_meta.author": "Claude (Maschinenübersetzung)",
-    "_meta.version": "2.0.0",
+    "_meta": {
+        "language": "Deutsch",
+        "locale": "de",
+        "author": "Claude (Maschinenübersetzung)",
+        "version": "2.0.0"
+    },
     "buildProgress.analyzingSpellRelationships": "Analysiere Zauberverbindungen...",
     "buildProgress.buildFailed": "Erstellung fehlgeschlagen",
     "buildProgress.statusNoSpells": "Keine Zauber gescannt – zuerst scannen",
@@ -941,8 +943,8 @@ window._i18nPreload = {
     "treeShape.help.spreadHigh": "100: tightly packed, more crossings",
     "treeShape.help.spokeLow": "5: few spots per ring",
     "treeShape.help.spokeHigh": "40: many spots per ring",
-    "modals.blacklist.tabSimilar": "Ähnliche Zauber",
-    "modals.blacklist.simNotice": "Schließt gewählte Zauber nur aus dem Baum aus (Zauberbücher lehren sie weiterhin). Prüfe die Vorschläge vor dem Ausschließen.",
+    "modals.blacklist.tabSimilar": "Ähnliche Zauber (Test)",
+    "modals.blacklist.simNotice": "Testfunktion (Vergleichsregeln können sich ändern, besonders bei Übersetzungsmods). Schließt gewählte Zauber nur aus dem Baum aus (Zauberbücher lehren sie weiterhin). Prüfe die Vorschläge vor dem Ausschließen.",
     "modals.blacklist.simModeAll": "Alle",
     "modals.blacklist.simModeName": "Ähnlicher Name",
     "modals.blacklist.simModeFunc": "Ähnliche Funktion",

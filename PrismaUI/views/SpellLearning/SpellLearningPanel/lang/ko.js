@@ -1,9 +1,11 @@
 // Auto-generated from ko.json - do not edit directly
 window._i18nPreload = {
-    "_meta.language": "한국어",
-    "_meta.locale": "ko",
-    "_meta.author": "Claude (기계 번역)",
-    "_meta.version": "1.0.0",
+    "_meta": {
+        "language": "한국어",
+        "locale": "ko",
+        "author": "Claude (기계 번역)",
+        "version": "1.0.0"
+    },
     "buildProgress.analyzingSpellRelationships": "주문 관계 분석 중...",
     "buildProgress.buildFailed": "구축 실패",
     "buildProgress.statusNoSpells": "스캔한 주문이 없습니다 — 먼저 스캔하세요",
@@ -941,8 +943,8 @@ window._i18nPreload = {
     "treeShape.help.spreadHigh": "100: 촘촘하게 몰림, 겹침 증가",
     "treeShape.help.spokeLow": "5: 고리당 자리 적음",
     "treeShape.help.spokeHigh": "40: 고리당 자리 많음",
-    "modals.blacklist.tabSimilar": "비슷한 주문",
-    "modals.blacklist.simNotice": "선택한 주문은 트리에서만 제외됩니다(마법서를 직접 읽으면 여전히 배웁니다). 후보를 확인한 뒤 제외하세요.",
+    "modals.blacklist.tabSimilar": "비슷한 주문 (테스트)",
+    "modals.blacklist.simNotice": "테스트 기능입니다(번역 모드 환경 등을 포함해 비교 기준은 추후 바뀔 수 있습니다). 선택한 주문은 트리에서만 제외됩니다(마법서를 직접 읽으면 여전히 배웁니다). 후보를 확인한 뒤 제외하세요.",
     "modals.blacklist.simModeAll": "전체",
     "modals.blacklist.simModeName": "이름 비슷함",
     "modals.blacklist.simModeFunc": "기능 비슷함",

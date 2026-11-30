@@ -1,9 +1,11 @@
 // Auto-generated from zh-cn.json - do not edit directly
 window._i18nPreload = {
-    "_meta.language": "简体中文",
-    "_meta.locale": "zh-cn",
-    "_meta.author": "Claude（机器翻译）",
-    "_meta.version": "2.0.0",
+    "_meta": {
+        "language": "简体中文",
+        "locale": "zh-cn",
+        "author": "Claude（机器翻译）",
+        "version": "2.0.0"
+    },
     "buildProgress.analyzingSpellRelationships": "正在分析法术关联...",
     "buildProgress.buildFailed": "构建失败",
     "buildProgress.statusNoSpells": "尚未扫描法术——请先扫描",
@@ -941,8 +943,8 @@ window._i18nPreload = {
     "treeShape.help.spreadHigh": "100: tightly packed, more crossings",
     "treeShape.help.spokeLow": "5: few spots per ring",
     "treeShape.help.spokeHigh": "40: many spots per ring",
-    "modals.blacklist.tabSimilar": "相似法术",
-    "modals.blacklist.simNotice": "仅从技能树中排除所选法术（直接阅读法术书仍会学会）。请在排除前核对候选。",
+    "modals.blacklist.tabSimilar": "相似法术 (测试)",
+    "modals.blacklist.simNotice": "测试功能（匹配规则可能会调整，尤其是在使用汉化/翻译模组时）。仅从技能树中排除所选法术（直接阅读法术书仍会学会）。请在排除前核对候选。",
     "modals.blacklist.simModeAll": "全部",
     "modals.blacklist.simModeName": "名称相似",
     "modals.blacklist.simModeFunc": "效果相似",

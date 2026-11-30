@@ -1,9 +1,11 @@
 // Auto-generated from fr.json - do not edit directly
 window._i18nPreload = {
-    "_meta.language": "Français",
-    "_meta.locale": "fr",
-    "_meta.author": "Titouling",
-    "_meta.version": "2.0.0",
+    "_meta": {
+        "language": "Français",
+        "locale": "fr",
+        "author": "Titouling",
+        "version": "2.0.0"
+    },
     "buildProgress.analyzingSpellRelationships": "Analyse des liens entre les sorts...",
     "buildProgress.buildFailed": "Construction échouée",
     "buildProgress.statusNoSpells": "Aucun sort scanné — lancez d'abord un scan",
@@ -941,8 +943,8 @@ window._i18nPreload = {
     "treeShape.help.spreadHigh": "100: tightly packed, more crossings",
     "treeShape.help.spokeLow": "5: few spots per ring",
     "treeShape.help.spokeHigh": "40: many spots per ring",
-    "modals.blacklist.tabSimilar": "Sorts similaires",
-    "modals.blacklist.simNotice": "Exclut les sorts choisis uniquement de l'arbre (leurs tomes les enseignent toujours). Vérifiez avant d'exclure.",
+    "modals.blacklist.tabSimilar": "Sorts similaires (Test)",
+    "modals.blacklist.simNotice": "Fonction de test (les règles de correspondance peuvent changer, surtout avec les mods traduits). Exclut les sorts choisis uniquement de l'arbre (leurs tomes les enseignent toujours). Vérifiez avant d'exclure.",
     "modals.blacklist.simModeAll": "Tous",
     "modals.blacklist.simModeName": "Nom similaire",
     "modals.blacklist.simModeFunc": "Fonction similaire",

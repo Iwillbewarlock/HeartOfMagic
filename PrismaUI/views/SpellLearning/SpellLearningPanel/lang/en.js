@@ -1,9 +1,11 @@
 // Auto-generated from en.json - do not edit directly
 window._i18nPreload = {
-    "_meta.language": "English",
-    "_meta.locale": "en",
-    "_meta.author": "Heart of Magic Team",
-    "_meta.version": "2.0.0",
+    "_meta": {
+        "language": "English",
+        "locale": "en",
+        "author": "Heart of Magic Team",
+        "version": "2.0.0"
+    },
     "buildProgress.analyzingSpellRelationships": "Analyzing spell relationships...",
     "buildProgress.buildFailed": "Build failed",
     "buildProgress.statusNoSpells": "No spells scanned — scan first",
@@ -942,8 +944,8 @@ window._i18nPreload = {
     "treeShape.help.spreadHigh": "100: tightly packed, more crossings",
     "treeShape.help.spokeLow": "5: few spots per ring",
     "treeShape.help.spokeHigh": "40: many spots per ring",
-    "modals.blacklist.tabSimilar": "Similar spells",
-    "modals.blacklist.simNotice": "Excludes chosen spells from the tree only (their tomes still teach them if read). Review candidates before excluding.",
+    "modals.blacklist.tabSimilar": "Similar spells (Experimental)",
+    "modals.blacklist.simNotice": "Experimental feature (matching rules may change, especially with translated mods). Excludes chosen spells from the tree only (their tomes still teach them if read). Review candidates before excluding.",
     "modals.blacklist.simModeAll": "All",
     "modals.blacklist.simModeName": "Similar name",
     "modals.blacklist.simModeFunc": "Similar function",
