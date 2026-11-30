@@ -297,6 +297,50 @@ var NexusHandoffTest = {
         this.check(els['focus-zoom-on-click'].disabled === false && els['tree-focus-zoom'].disabled === true,
             'RenderSettings.syncCameraDependencies: disabling Zoom on Click greys out Focus Zoom only');
 
+        // ---- 5. Magelight CSP-safe themes: manifest.js drift check + themeCssPath + onThemesFromCpp ----
+        var themesDir = path.resolve(modDir, '..', 'themes');
+        var manifestJson = JSON.parse(fs.readFileSync(path.join(themesDir, 'manifest.json'), 'utf8'));
+        var manifestBox = { window: {} };
+        vm.runInNewContext(fs.readFileSync(path.join(themesDir, 'manifest.js'), 'utf8'), manifestBox, { filename: 'manifest.js' });
+        var preloaded = manifestBox.window._preloadedThemes || [];
+        var idsMatch = manifestJson.themes.length === preloaded.length &&
+            manifestJson.themes.every(function (id, idx) {
+                var disk = JSON.parse(fs.readFileSync(path.join(themesDir, id + '.json'), 'utf8'));
+                return preloaded[idx] && preloaded[idx].id === disk.id && preloaded[idx].cssFile === disk.cssFile;
+            });
+        this.check(idsMatch, 'Themes manifest.js stays in sync with themes/manifest.json + themes/*.json');
+
+        var spSrc = fs.readFileSync(path.join(modDir, 'settingsPanel.js'), 'utf8');
+        var cssFnStart = spSrc.indexOf('function themeCssPath(theme)');
+        var cssFnEnd = spSrc.indexOf('function initializeThemeSelector()');
+        var themeBox = {
+            UI_THEMES: {},
+            themesLoaded: false,
+            DesignPresets: { _calls: 0, onThemesLoaded: function () { this._calls++; } },
+            window: { _preloadedThemes: preloaded, _DEV_HARNESS: false },
+            console: { log: function () {}, warn: function () {}, error: function () {} },
+            fetch: function () { throw new Error('fetch must not be called outside dev-harness when preloaded'); },
+            Promise: Promise
+        };
+        vm.runInNewContext(spSrc.slice(cssFnStart, cssFnEnd), themeBox, { filename: 'settingsPanel-themes.js' });
+        this.check(themeBox.themeCssPath({ id: 'skyrim', cssFile: '../styles-skyrim.css' }) === 'styles-skyrim.css' &&
+            themeBox.themeCssPath({ id: 'custom', cssFile: 'custom.css' }) === 'themes/custom.css' &&
+            themeBox.themeCssPath({ id: 'bad', cssFile: '../../evil.css' }) === 'styles-skyrim.css' &&
+            themeBox.themeCssPath({ id: 'bad2', cssFile: 'http://evil.com/a.css' }) === 'styles-skyrim.css' &&
+            themeBox.themeCssPath({ id: 'bad3', cssFile: 'hack.js' }) === 'styles-skyrim.css' &&
+            themeBox.themeCssPath({ id: 'bad4', cssFile: '%2e%2e/%2e%2e/outside.css' }) === 'styles-skyrim.css',
+            'themeCssPath allows valid relative CSS and rejects traversal, URL-encoded %2e%2e, protocol and non-css paths');
+
+        themeBox.window.onThemesFromCpp(JSON.stringify([
+            { id: 'skyrim', name: 'Skyrim Edge', cssFile: '../styles-skyrim.css' },
+            { id: 'parchment', name: 'Parchment', cssFile: 'parchment.css' }
+        ]));
+        // Late preload attempt must NOT overwrite live C++ disk themes
+        themeBox.applyLoadedThemes(preloaded, false);
+        this.check(!!themeBox.UI_THEMES.parchment && themeBox.UI_THEMES.parchment.file === 'themes/parchment.css' &&
+            themeBox.DesignPresets._calls === 1,
+            'onThemesFromCpp populates user themes, notifies DesignPresets, and outranks late preload');
+
         return { passed: this.passed, failed: this.failed };
     }
 };

@@ -183,9 +183,118 @@
    scrolled under it showed through its Presets row (2.0 audit) */
 #contentSpellScan .scan-actions-bottom { background: var(--panel-bg-solid, #0a0a0a); }
 
+/* Tree shape + Tree growth responsive workspace (1.11.0):
+   < 880 css px: stacked column with compact sticky preview on top (static when short).
+   >= 880 css px (.is-wide): settings left (54%), sticky live preview right (44%). */
+#scannerComplexContent {
+    padding-bottom: 1.6em;
+}
+.tree-shape-workspace {
+    display: flex;
+    flex-direction: column;
+    gap: 0.9em;
+    min-width: 0;
+}
+.tree-shape-workspace > #treeShapeSection,
+.tree-shape-workspace > #treeGrowthSection {
+    flex: none;
+    width: 100%;
+    align-self: stretch;
+    min-width: 0;
+    margin-top: 0;
+    margin-bottom: 0;
+}
+.tree-shape-workspace > #treeGrowthSection {
+    order: -1;
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    background: var(--panel-bg-solid, #0a0a0a);
+    padding-top: 0;
+    padding-bottom: 0.4em;
+    border-top: 0;
+    border-bottom: 1px solid var(--divider);
+}
+.tree-shape-workspace.is-short > #treeGrowthSection {
+    position: static;
+}
+.tree-shape-workspace #treeGrowthSection .tree-preview-split {
+    display: flex;
+    flex-direction: column;
+    height: auto;
+    background: var(--preview-bg, rgba(0, 0, 0, 0.2));
+}
+.tree-shape-workspace #treeGrowthCanvasWrap {
+    order: -1;
+    flex: 0 0 auto;
+    width: 100%;
+    height: 180px;
+    height: clamp(150px, 22vh, 200px);
+    background: var(--preview-bg, #0a0a0f);
+}
+.tree-shape-workspace .tree-growth-details {
+    border-top: 1px solid var(--divider);
+    background: var(--panel-bg-solid, #0a0a0a);
+}
+.tree-shape-workspace .tree-growth-details-summary {
+    cursor: pointer;
+    padding: 0.4em 0.7em;
+    font-size: 0.85em;
+    color: var(--text-secondary);
+    user-select: none;
+}
+.tree-shape-workspace .tree-growth-details-summary:hover {
+    color: var(--accent-gold);
+}
+.tree-shape-workspace .tree-growth-details .tree-preview-left {
+    flex: none;
+    width: 100%;
+    height: auto;
+    max-height: 28vh;
+    overflow-y: auto;
+    border-right: 0;
+    padding: 0.75em;
+}
+.tree-shape-workspace.is-wide {
+    flex-direction: row;
+    align-items: flex-start;
+    gap: 1.2em;
+}
+.tree-shape-workspace.is-wide > #treeShapeSection {
+    flex: 1 1 54%;
+    width: auto;
+    order: 0;
+    padding-top: 0;
+    border-top: 0;
+}
+.tree-shape-workspace.is-wide > #treeGrowthSection {
+    flex: 1 1 44%;
+    width: auto;
+    order: 0;
+    position: sticky;
+    top: 0.4em;
+    align-self: flex-start;
+    z-index: 2;
+    background: transparent;
+    padding-top: 0;
+    padding-bottom: 0;
+    border-top: 0;
+    border-bottom: 0;
+}
+.tree-shape-workspace.is-wide.is-short > #treeGrowthSection {
+    position: static;
+}
+.tree-shape-workspace.is-wide #treeGrowthCanvasWrap {
+    height: 420px;
+    height: clamp(280px, 44vh, 520px);
+}
+.tree-shape-workspace.is-wide .tree-growth-details .tree-preview-left {
+    max-height: 36vh;
+}
+
 /* Tree shape section (modules/treeShapePanel.js, 1.11.0). Groups flow side by side while each
-   gets at least 24em, so the number of columns follows the panel's width (no fixed px); a row's
-   label and control wrap onto two lines when the group is narrow. */
+   gets at least min(20em, 100%), so the number of columns follows the column's width without
+   overflowing narrow panels; a row's label and control wrap onto two lines when narrow. */
 .tree-shape-intro,
 .tree-shape-flat-note {
     font-size: 0.85em;
@@ -195,9 +304,10 @@
 .tree-shape-flat-note { color: var(--status-working); }
 .tree-shape-groups {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(24em, 1fr));
-    gap: 0.6em 1.6em;
-    max-width: 112em;   /* three columns of about 36em at most: on 21:9 and 32:9 a row stays readable */
+    grid-template-columns: repeat(auto-fit, minmax(20em, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(20em, 100%), 1fr));
+    gap: 0.6em 1.4em;
+    max-width: 100%;
 }
 .tree-shape-column { min-width: 0; }
 .tree-shape-group + .tree-shape-group { margin-top: 1em; }

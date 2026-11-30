@@ -1,6 +1,7 @@
 #include "Common.h"
 #include "uimanager/UIManager.h"
 #include "uimanager/UIManagerInternal.h"
+#include "uimanager/PanelFrameQueue.h"
 #include "PapyrusAPI.h"
 #include "RisaMenu.h"
 #include "ThreadUtils.h"
@@ -79,13 +80,16 @@ namespace
     }
 
     // The open state's host calls run outside its lock (PanelOpenState.h): every caller is
-    // expected on the game thread; one that is not is logged once
+    // expected on the real main thread (via PanelFrameQueue) or the game thread fallback; one
+    // that is not is logged once
     void WarnIfOffGameThread(const char* where)
     {
         static std::atomic<bool> s_warned{ false };
-        if (IsOnGameThread() || s_warned.exchange(true)) return;
-        logger::warn("UIManager: {} called off the game thread (thread {}) - the panel's open and close could "
-                     "reach the host out of order", where, REX::W32::GetCurrentThreadId());
+        const bool ok = PanelFrameQueue::IsInstalled() ? PanelFrameQueue::IsOnMainThread() : IsOnGameThread();
+        if (ok || s_warned.exchange(true)) return;
+        logger::warn("UIManager: {} called off the {} thread (thread {}) - the panel's open and close could "
+                     "reach the host out of order",
+                     where, PanelFrameQueue::IsInstalled() ? "main" : "game", REX::W32::GetCurrentThreadId());
     }
 
     std::unique_ptr<PanelHost> MakeHost(const std::string& id)
@@ -197,6 +201,7 @@ void UIManager::RegisterListeners()
 
     // Panel control
     host.RegisterListener("HidePanel", OnHidePanel);
+    host.RegisterListener("LoadThemes", OnLoadThemes);
 }
 
 // =============================================================================
@@ -205,15 +210,25 @@ void UIManager::RegisterListeners()
 
 void UIManager::OnEscapePressed()
 {
+    PanelFrameQueue::PostOrRun("OnEscapePressed", [this]() { OnEscapePressedNow(); });
+}
+
+void UIManager::OnEscapePressedNow()
+{
     if (!m_isPanelVisible) return;
     CallView("onNativeEscape", "");
 }
 
-// Every open and close goes through the open state (PanelOpenState.h) under m_openMutex;
-// the host calls and the panel's own side run after the lock is let go (they call into
-// the page and other mods, which may call back in)
+// Every open and close goes through PanelFrameQueue (Main::Update main thread) and the open
+// state (PanelOpenState.h) under m_openMutex; the host calls and the panel's own side run
+// after the lock is let go (they call into the page and other mods, which may call back in)
 
 void UIManager::TogglePanel()
+{
+    PanelFrameQueue::PostOrRun("TogglePanel", [this]() { TogglePanelNow(); });
+}
+
+void UIManager::TogglePanelNow()
 {
     WarnIfOffGameThread("TogglePanel");
     if (!ViewReady()) {
@@ -234,6 +249,11 @@ void UIManager::TogglePanel()
 
 void UIManager::ShowPanel()
 {
+    PanelFrameQueue::PostOrRun("ShowPanel", [this]() { ShowPanelNow(); });
+}
+
+void UIManager::ShowPanelNow()
+{
     WarnIfOffGameThread("ShowPanel");
     if (!ViewReady()) {
         logger::warn("UIManager: Cannot show panel - not initialized");
@@ -253,6 +273,11 @@ void UIManager::ShowPanel()
 }
 
 void UIManager::HidePanel()
+{
+    PanelFrameQueue::PostOrRun("HidePanel", [this]() { HidePanelNow(); }, true);
+}
+
+void UIManager::HidePanelNow()
 {
     WarnIfOffGameThread("HidePanel");
     if (!ViewReady()) {
@@ -308,6 +333,11 @@ void UIManager::OnHostExited(const char* why)
 
 void UIManager::OnHostRefused(const char* why)
 {
+    OnHostRefusedNow(why);
+}
+
+void UIManager::OnHostRefusedNow(const char* why)
+{
     WarnIfOffGameThread("OnHostRefused");
     std::uint32_t actions = 0;
     {
@@ -330,7 +360,7 @@ void UIManager::ApplyOpenActions(std::uint32_t actions)
         if (!m_host->Open(m_pauseGameOnFocus)) {
             // Refused at once (Busy, a failed call): the open state goes back to closed
             const std::string why = m_host->LastRefusal();
-            OnHostRefused(why.c_str());
+            OnHostRefusedNow(why.c_str());
             return;
         }
         m_hasFocus = true;
@@ -373,13 +403,18 @@ void UIManager::ApplyOpenActions(std::uint32_t actions)
 
 void UIManager::EnsureFocusReleased()
 {
+    PanelFrameQueue::PostOrRun("EnsureFocusReleased", [this]() { EnsureFocusReleasedNow(); }, true);
+}
+
+void UIManager::EnsureFocusReleasedNow()
+{
     if (!ViewReady()) {
         return;
     }
 
     if (m_isPanelVisible) {
         logger::info("UIManager: Game loaded with panel visible - hiding panel");
-        HidePanel();
+        HidePanelNow();
         return;
     }
 
@@ -390,18 +425,33 @@ void UIManager::EnsureFocusReleased()
 
 void UIManager::SetPauseGameOnFocus(bool pause)
 {
+    PanelFrameQueue::PostOrRun("SetPauseGameOnFocus", [this, pause]() { SetPauseGameOnFocusNow(pause); });
+}
+
+void UIManager::SetPauseGameOnFocusNow(bool pause)
+{
     const bool changed = m_pauseGameOnFocus != pause;
     m_pauseGameOnFocus = pause;
-    if (changed) RefreshPanelHotkey();
+    if (changed) RefreshPanelHotkeyNow();
 }
 
 void UIManager::SetPanelHotkey(std::uint32_t dxScancode)
 {
+    PanelFrameQueue::PostOrRun("SetPanelHotkey", [this, dxScancode]() { SetPanelHotkeyNow(dxScancode); });
+}
+
+void UIManager::SetPanelHotkeyNow(std::uint32_t dxScancode)
+{
     m_panelHotkey = dxScancode;
-    RefreshPanelHotkey();
+    RefreshPanelHotkeyNow();
 }
 
 void UIManager::RefreshPanelHotkey()
+{
+    PanelFrameQueue::PostOrRun("RefreshPanelHotkey", [this]() { RefreshPanelHotkeyNow(); });
+}
+
+void UIManager::RefreshPanelHotkeyNow()
 {
     if (!m_host || !m_isInitialized) return;
     // While Risa holds the panel the key is Risa's (RisaMenu.h): the host binds none
@@ -444,6 +494,13 @@ void UIManager::OnHostDomReady()
     )";
 
     instance->m_host->Invoke(setupScript);
+
+    // Deliver disk UI themes (manifest.json + themes/*.json) without fetch() so Magelight's
+    // strict CSP never blocks user-added themes
+    const std::string themesJson = ReadPanelThemesJson();
+    if (!themesJson.empty() && themesJson != "[]") {
+        instance->m_host->InteropCall("onThemesFromCpp", themesJson.c_str());
+    }
 
     // Notify JS that we're ready; the argument is the version for the corner tag
     instance->m_host->InteropCall("onPrismaReady", PluginVersionText().c_str());
@@ -495,12 +552,22 @@ void UIManager::OnHostReloaded()
 void UIManager::OnHidePanel([[maybe_unused]] const char* argument)
 {
     logger::info("UIManager: HidePanel callback triggered from JS");
-    // Deferred: HidePanel calls back into JS (onPanelHiding), and an InteropCall
-    // from inside a RegisterJSListener callback does not work in Ultralight
-    // (re-entrant, see OnProceduralTreeGenerate) - the panel's close handlers
-    // (settings, prerequisites saved on close) then did not run
-    AddTaskToGameThread("HidePanel", []() {
-        if (auto* instance = GetSingleton()) instance->HidePanel();
+    // Deferred to the next Main::Update frame: HidePanel calls back into JS (onPanelHiding),
+    // and an InteropCall from inside a RegisterJSListener callback does not work in Ultralight
+    // (re-entrant, see OnProceduralTreeGenerate) - the panel's close handlers (settings,
+    // prerequisites saved on close) then did not run
+    PanelFrameQueue::PostDeferred("HidePanel", []() {
+        if (auto* instance = GetSingleton()) instance->HidePanelNow();
+    }, true);
+}
+
+void UIManager::OnLoadThemes([[maybe_unused]] const char* argument)
+{
+    const std::string themesJson = ReadPanelThemesJson();
+    PanelFrameQueue::PostDeferred("LoadThemes", [themesJson]() {
+        if (auto* instance = GetSingleton()) {
+            instance->CallView("onThemesFromCpp", themesJson.c_str());
+        }
     });
 }
 
@@ -518,8 +585,10 @@ void UIManager::OnSetPauseGameOnFocus(const char* argument)
     std::string value(argument);
     bool pause = (value == "true" || value == "1");
     logger::info("UIManager: Setting pauseGameOnFocus to {}", pause);
-    // On the game thread, which reads it (ShowPanel / focus)
-    AddTaskToGameThread("SetPauseGameOnFocus", [pause]() { GetSingleton()->SetPauseGameOnFocus(pause); });
+    // On the main thread, which reads it (ShowPanel / focus / BindPanelKey)
+    PanelFrameQueue::PostDeferred("SetPauseGameOnFocus", [pause]() {
+        if (auto* instance = GetSingleton()) instance->SetPauseGameOnFocusNow(pause);
+    });
 }
 
 // =============================================================================

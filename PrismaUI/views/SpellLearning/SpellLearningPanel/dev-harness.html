@@ -252,15 +252,18 @@
                 <!-- ============================================================ -->
                 <div class="scanner-mode-content" id="scannerComplexContent" style="display:none;">
 
-                <!-- Tree shape: the layout settings in one place (modules/treeShapePanel.js, 1.11.0) -->
-                <div class="scan-section tree-shape-section" id="treeShapeSection"></div>
+                <!-- Side by side on wide panels (>=880px), stacked with sticky preview when narrow (1.11.0) -->
+                <div class="tree-shape-workspace" id="treeShapeWorkspace">
+                    <!-- Tree shape: the layout settings in one place (modules/treeShapePanel.js, 1.11.0) -->
+                    <div class="scan-section tree-shape-section" id="treeShapeSection"></div>
 
-                <!-- Section 2: Tree Building -->
-                <div class="scan-section" id="treeBuildSection">
+                    <!-- Section 2b: Tree Growth (live preview + Classic fine-tuning) -->
+                    <div class="scan-section" id="treeGrowthSection">
+                    </div>
                 </div>
 
-                <!-- Section 2b: Tree Growth -->
-                <div class="scan-section" id="treeGrowthSection">
+                <!-- Section 2: Tree Building (Root Base) -->
+                <div class="scan-section" id="treeBuildSection">
                 </div>
 
                 <!-- Section 3: Output / Details -->
@@ -2330,6 +2333,7 @@
     <script src="modules/renderSettings.js"></script>
     <script src="modules/hoverOverlay.js"></script>
     <script src="modules/resetConfirm.js"></script>
+    <script src="themes/manifest.js"></script>
     <script src="modules/settingsPanel.js"></script>
     <script src="modules/blacklistByPlugin.js"></script>
     <script src="modules/similarSpellsEngine.js"></script>

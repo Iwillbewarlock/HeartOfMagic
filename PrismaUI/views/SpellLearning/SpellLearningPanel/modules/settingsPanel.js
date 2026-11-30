@@ -1737,90 +1737,120 @@ window.onModdedXPSourceRegistered = function(dataStr) {
  * @returns {string} path relative to the panel
  */
 function themeCssPath(theme) {
-    var css = theme.cssFile || (theme.id + '.css');
-    if (css.indexOf('../') === 0) return css.substring(3);
+    var css = (theme && typeof theme.cssFile === 'string' && theme.cssFile) ? theme.cssFile : ((theme && theme.id ? theme.id : 'skyrim') + '.css');
+    if (css.length > 128 || !/\.css$/i.test(css)) return 'styles-skyrim.css';
+    var isSafeSeg = function(seg) { return /^[A-Za-z0-9._-]+$/.test(seg) && seg !== '.' && seg !== '..'; };
+    if (css.indexOf('../') === 0) {
+        var top = css.substring(3);
+        return (top.indexOf('/') < 0 && isSafeSeg(top)) ? top : 'styles-skyrim.css';
+    }
+    var parts = css.split('/');
+    for (var i = 0; i < parts.length; i++) {
+        if (!isSafeSeg(parts[i])) return 'styles-skyrim.css';
+    }
     return 'themes/' + css;
 }
 
+var _cppThemesReceived = false;
+
 /**
- * Load all available themes from the themes/ folder
- * Reads manifest.json to get theme list, then loads each theme definition
+ * Populate UI_THEMES from a parsed theme array (from C++ disk scan, preload, or fetch).
+ * Preserves the built-in skyrim fallback if missing so the panel always has a base theme.
+ */
+function applyLoadedThemes(themes, fromCpp) {
+    if (fromCpp) _cppThemesReceived = true;
+    else if (_cppThemesReceived) return UI_THEMES; // live C++ list takes priority over preload
+
+    var next = {};
+    if (Array.isArray(themes)) {
+        themes.forEach(function(theme) {
+            if (theme && typeof theme.id === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(theme.id)) {
+                next[theme.id] = {
+                    name: theme.name || theme.id,
+                    file: themeCssPath(theme),
+                    description: theme.description || '',
+                    author: theme.author || '',
+                    version: theme.version || '1.0'
+                };
+            }
+        });
+    }
+    if (!next['skyrim']) {
+        next['skyrim'] = {
+            name: 'Skyrim Edge',
+            file: 'styles-skyrim.css',
+            description: 'Native Skyrim-style flat UI with muted tones'
+        };
+    }
+    UI_THEMES = next;
+    themesLoaded = true;
+    console.log('[SpellLearning] Loaded', Object.keys(UI_THEMES).length, 'themes:', Object.keys(UI_THEMES).join(', '));
+    return UI_THEMES;
+}
+
+/**
+ * C++ callback (UIManager::OnHostDomReady / OnLoadThemes): delivers themes/manifest.json
+ * and themes/<id>.json read on disk without fetch(), avoiding Magelight CSP blocks.
+ */
+window.onThemesFromCpp = function(payload) {
+    try {
+        var list = (typeof payload === 'string') ? JSON.parse(payload) : payload;
+        if (!Array.isArray(list)) return;
+        applyLoadedThemes(list, true);
+        if (typeof DesignPresets !== 'undefined' && typeof DesignPresets.onThemesLoaded === 'function') {
+            DesignPresets.onThemesLoaded();
+        }
+    } catch (e) {
+        console.warn('[SpellLearning] Failed to parse themes from C++:', e);
+    }
+};
+
+/**
+ * Load all available themes from the themes/ folder.
+ * Under game hosts (Magelight / PrismaUI), uses preloaded themes/manifest.js immediately
+ * (zero fetch -> zero CSP errors) and upgrades when C++ sends onThemesFromCpp.
+ * Under dev-harness (window._DEV_HARNESS), fetches manifest.json with preload fallback.
  */
 function loadThemesFromFolder() {
-    return new Promise(function(resolve, reject) {
+    return new Promise(function(resolve) {
+        if (_cppThemesReceived) {
+            resolve(UI_THEMES);
+            return;
+        }
+        var preloaded = (typeof window !== 'undefined' && Array.isArray(window._preloadedThemes))
+            ? window._preloadedThemes : null;
+        var isHarness = (typeof window !== 'undefined' && !!window._DEV_HARNESS);
+
+        if (preloaded && !isHarness) {
+            resolve(applyLoadedThemes(preloaded, false));
+            return;
+        }
+
         console.log('[SpellLearning] Loading themes from themes/ folder...');
-        
-        // Fetch the manifest
         fetch('themes/manifest.json')
             .then(function(response) {
-                if (!response.ok) {
-                    throw new Error('Failed to load themes manifest: ' + response.status);
-                }
+                if (!response.ok) throw new Error('Failed to load themes manifest: ' + response.status);
                 return response.json();
             })
             .then(function(manifest) {
                 if (!manifest.themes || !Array.isArray(manifest.themes)) {
                     throw new Error('Invalid manifest: missing themes array');
                 }
-                
                 console.log('[SpellLearning] Found', manifest.themes.length, 'themes in manifest');
-                
-                // Load each theme definition
                 var themePromises = manifest.themes.map(function(themeId) {
                     return fetch('themes/' + themeId + '.json')
-                        .then(function(response) {
-                            if (!response.ok) {
-                                console.warn('[SpellLearning] Failed to load theme:', themeId);
-                                return null;
-                            }
-                            return response.json();
-                        })
-                        .then(function(themeData) {
-                            if (themeData && themeData.id) {
-                                return themeData;
-                            }
-                            return null;
-                        })
-                        .catch(function(err) {
-                            console.warn('[SpellLearning] Error loading theme', themeId + ':', err);
-                            return null;
-                        });
+                        .then(function(response) { return response.ok ? response.json() : null; })
+                        .then(function(themeData) { return (themeData && themeData.id) ? themeData : null; })
+                        .catch(function() { return null; });
                 });
-                
                 return Promise.all(themePromises);
             })
             .then(function(themes) {
-                // Filter out failed loads and populate UI_THEMES
-                UI_THEMES = {};
-                themes.forEach(function(theme) {
-                    if (theme && theme.id) {
-                        UI_THEMES[theme.id] = {
-                            name: theme.name || theme.id,
-                            file: themeCssPath(theme),
-                            description: theme.description || '',
-                            author: theme.author || '',
-                            version: theme.version || '1.0'
-                        };
-                    }
-                });
-                
-                themesLoaded = true;
-                console.log('[SpellLearning] Loaded', Object.keys(UI_THEMES).length, 'themes:', Object.keys(UI_THEMES).join(', '));
-                resolve(UI_THEMES);
+                resolve(applyLoadedThemes(themes, false));
             })
             .catch(function(err) {
-                console.error('[SpellLearning] Failed to load themes:', err);
-                // Fall back to built-in themes
-                UI_THEMES = {
-                    'skyrim': {
-                        name: 'Skyrim Edge',
-                        file: 'styles-skyrim.css',
-                        description: 'Native Skyrim-style flat UI with muted tones'
-                    }
-                };
-                themesLoaded = true;
-                console.log('[SpellLearning] Using fallback themes');
-                resolve(UI_THEMES);
+                if (!preloaded) console.warn('[SpellLearning] Failed to load themes:', err);
+                resolve(applyLoadedThemes(preloaded || [], false));
             });
     });
 }

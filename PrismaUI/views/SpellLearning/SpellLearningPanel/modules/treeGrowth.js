@@ -84,6 +84,16 @@ var TreeGrowth = {
         // Wire shared buttons
         this._bindSharedButtons();
 
+        // Refresh Classic tier chart when collapsible details opens
+        var detailsEl = container.querySelector('details.tree-growth-details');
+        if (detailsEl) {
+            detailsEl.addEventListener('toggle', function() {
+                if (detailsEl.open && typeof ClassicSettings !== 'undefined' && typeof ClassicSettings.refreshTierChart === 'function') {
+                    ClassicSettings.refreshTierChart();
+                }
+            });
+        }
+
         // Set up canvas
         this._setupCanvas();
 
@@ -95,16 +105,24 @@ var TreeGrowth = {
     },
 
     _buildHTML: function() {
-        // Classic is the only builder (2026-09-27): no tab row to pick one
+        // Classic is the only builder (2026-09-27): no tab row to pick one.
+        // Preview sits above collapsible fine-tuning details so the workspace layout
+        // keeps the live preview visible beside (wide) or above (narrow) Tree shape.
+        var detailsLabel = (typeof tOr === 'function')
+            ? tOr('preview.classic.title', null, 'Classic Growth')
+            : (typeof t === 'function' ? t('preview.classic.title') : 'Classic Growth');
         return '' +
             '<div class="tree-preview-header">' +
                 '<span class="tree-preview-title">' + t('treeViewer.treeGrowthPreview') + '</span>' +
             '</div>' +
             // Shared action buttons now live in index.html scan-actions-bottom
-            '<div class="tree-preview-split" style="height:800px;">' +
-                '<div class="tree-preview-left" id="treeGrowthSettings">' +
-                    '<!-- Settings injected by active growth mode module -->' +
-                '</div>' +
+            '<div class="tree-preview-split">' +
+                '<details class="tree-growth-details">' +
+                    '<summary class="tree-growth-details-summary">' + detailsLabel + '</summary>' +
+                    '<div class="tree-preview-left" id="treeGrowthSettings">' +
+                        '<!-- Settings injected by active growth mode module -->' +
+                    '</div>' +
+                '</details>' +
                 '<div class="tree-preview-right" id="treeGrowthCanvasWrap">' +
                     '<!-- Canvas created dynamically -->' +
                 '</div>' +

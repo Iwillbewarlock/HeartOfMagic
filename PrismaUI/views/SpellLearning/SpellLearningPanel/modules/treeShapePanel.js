@@ -22,6 +22,9 @@
 var TreeShapePanel = {
 
     SECTION_ID: 'treeShapeSection',
+    WORKSPACE_ID: 'treeShapeWorkspace',
+    WIDE_MIN_PX: 880,
+    SHORT_MAX_PX: 520,
     RING_MIN: 5,          // tierDensity: rings 40 apart (min(40, 250 / v)); smaller values give the same grid
     RING_MAX: 8,          // 31 apart; 10 and up tangle the tree (measured)
     SPACING_MIN: 400,
@@ -34,6 +37,11 @@ var TreeShapePanel = {
     GRID_FALLBACK: { naive: 'Rings', linear: 'Even rings', equalArea: 'Even spacing', fibonacci: 'Spiral', square: 'Grid' },
 
     _bound: false,
+    _layoutWatched: false,
+    _ro: null,
+    _lastWide: null,
+    _lastShort: null,
+    _resizeRaf: null,
 
     _t: function (key, fallback, params) {
         return typeof tOr === 'function' ? tOr(key, params || null, fallback) : fallback;
@@ -263,11 +271,66 @@ var TreeShapePanel = {
         var newShareInput = document.getElementById('ts_shareInput');
         if (newShareInput && savedInputVal) newShareInput.value = savedInputVal;
         if (!this._bound) this._bind(el);
+        this._watchLayout();
         this.sync();
         if (typeof TreeShapeExtras !== 'undefined') {
             TreeShapeExtras.renderHelp();
             TreeShapeExtras.renderMetrics();
             TreeShapeExtras.syncShareBar();
+        }
+    },
+
+    /** Observe #treeShapeWorkspace width (ResizeObserver + window fallback) for the 880px split. */
+    _watchLayout: function () {
+        if (this._layoutWatched || typeof document === 'undefined') return;
+        var ws = document.getElementById(this.WORKSPACE_ID);
+        if (!ws) return;
+        this._layoutWatched = true;
+        var self = this;
+        var scan = document.getElementById('contentSpellScan');
+        if (typeof ResizeObserver !== 'undefined') {
+            this._ro = new ResizeObserver(function (entries) {
+                var w = 0;
+                for (var i = 0; i < entries.length; i++) {
+                    if (entries[i].target === ws && entries[i].contentRect) w = entries[i].contentRect.width;
+                }
+                self.layout(false, w > 0 ? w : undefined);
+            });
+            this._ro.observe(ws);
+            if (scan) this._ro.observe(scan);
+        }
+        if (typeof window !== 'undefined' && window.addEventListener) {
+            window.addEventListener('resize', function () { self.layout(true); });
+        }
+    },
+
+    /** Apply wide (>=880 css px side-by-side) and short-height (disable sticky) classes. */
+    layout: function (forceCanvasResize, measuredWidth) {
+        if (typeof document === 'undefined') return;
+        var ws = document.getElementById(this.WORKSPACE_ID);
+        if (!ws) return;
+        var w = (typeof measuredWidth === 'number' && measuredWidth > 0) ? measuredWidth : ws.clientWidth;
+        if (!(w > 0)) return; // hidden tab or collapsed container: keep previous layout
+        var scan = document.getElementById('contentSpellScan');
+        var scanH = scan ? scan.clientHeight : 0;
+        var wide = w >= this.WIDE_MIN_PX;
+        var isShort = scanH > 0 && scanH < this.SHORT_MAX_PX;
+        var changed = (wide !== this._lastWide) || (isShort !== this._lastShort);
+        if (changed) {
+            this._lastWide = wide;
+            this._lastShort = isShort;
+            ws.classList.toggle('is-wide', wide);
+            ws.classList.toggle('is-short', isShort);
+        }
+        if ((changed || forceCanvasResize) && typeof TreeGrowth !== 'undefined' && typeof TreeGrowth._updateCanvasSize === 'function') {
+            var self = this;
+            if (this._resizeRaf && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(this._resizeRaf);
+            var doResize = function () {
+                self._resizeRaf = null;
+                if (typeof TreeGrowth !== 'undefined' && TreeGrowth._visible) TreeGrowth._updateCanvasSize();
+            };
+            if (typeof requestAnimationFrame === 'function') this._resizeRaf = requestAnimationFrame(doResize);
+            else doResize();
         }
     },
 
@@ -388,6 +451,7 @@ var TreeShapePanel = {
         if (typeof TreeShapeExtras !== 'undefined') TreeShapeExtras.syncShareBar();
         var note = document.getElementById('ts_flatNote');
         if (note) note.style.display = flat ? '' : 'none';
+        this.layout(false);
     },
 
     /** Highlight the matching goal chip and hide Sun-only goals in Flat mode. */

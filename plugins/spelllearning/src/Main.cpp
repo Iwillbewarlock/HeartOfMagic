@@ -3,6 +3,7 @@
 #include "CoSave.h"
 #include "HudNotify.h"
 #include "uimanager/UIManager.h"
+#include "uimanager/PanelFrameQueue.h"
 #include "uimanager/StartupState.h"
 #include "SpellScanner.h"
 #include "SpellCastHandler.h"
@@ -552,6 +553,10 @@ SKSEPluginLoad(const SKSE::LoadInterface* a_skse)
 {
     SKSE::Init(a_skse, false);
     SetupLog();
+
+    // Main::Update frame queue for panel Show/Hide/Focus and Magelight events (falls back to
+    // SKSE game tasks on VR or unrecognised runtimes)
+    PanelFrameQueue::Install();
 
     // Register messaging interface
     auto messaging = SKSE::GetMessagingInterface();

@@ -279,6 +279,19 @@ private:
 
     // Panel control callbacks
     static void OnHidePanel(const char* argument);
+    static void OnLoadThemes(const char* argument);
+
+    // Main-thread bodies executed via PanelFrameQueue (public methods dispatch here so
+    // PrismaUI Show/Focus and Magelight state stay strictly serialized on Main::Update)
+    void TogglePanelNow();
+    void ShowPanelNow();
+    void HidePanelNow();
+    void EnsureFocusReleasedNow();
+    void OnEscapePressedNow();
+    void SetPauseGameOnFocusNow(bool pause);
+    void SetPanelHotkeyNow(std::uint32_t dxScancode);
+    void RefreshPanelHotkeyNow();
+    void OnHostRefusedNow(const char* why);
 
     // Preset file I/O callbacks
     static void OnSavePreset(const char* argument);

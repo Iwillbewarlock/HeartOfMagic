@@ -2,8 +2,10 @@
 #include "PathText.h"
 #include "FileUtils.h"
 
+#include <algorithm>
 #include <fstream>
 #include <iterator>
+#include <vector>
 #include <nlohmann/json.hpp>
 
 #include "uimanager/UIManagerInternal.h"
@@ -147,4 +149,150 @@ std::string ResolvePanelLocale(const nlohmann::json& config)
 std::filesystem::path PanelLanguageFile(const std::string& localeCode)
 {
     return std::filesystem::path(kPanelLangFolder) / (localeCode + ".json");
+}
+
+// =============================================================================
+// PANEL UI THEMES (read from disk for CSP-safe delivery to Magelight / PrismaUI)
+// =============================================================================
+
+namespace
+{
+    constexpr const char* kPanelThemesRelPath = "Data/PrismaUI/views/SpellLearning/SpellLearningPanel/themes";
+    constexpr std::size_t kMaxThemeIdLength = 64;
+    constexpr std::size_t kMaxThemesCount = 64;
+    constexpr std::uintmax_t kMaxThemeFileBytes = 64 * 1024;
+
+    bool IsSafeThemeId(const std::string& id)
+    {
+        if (id.empty() || id.size() > kMaxThemeIdLength) return false;
+        for (char c : id) {
+            const bool ok = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') ||
+                            (c >= '0' && c <= '9') || c == '-' || c == '_';
+            if (!ok) return false;
+        }
+        return true;
+    }
+
+    std::string LowerAscii(const std::string& s)
+    {
+        std::string out = s;
+        for (char& c : out) {
+            if (c >= 'A' && c <= 'Z') c = static_cast<char>(c - 'A' + 'a');
+        }
+        return out;
+    }
+
+    bool IsSafePathSegment(std::string_view seg)
+    {
+        if (seg.empty() || seg == "." || seg == "..") return false;
+        for (char c : seg) {
+            const bool ok = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') ||
+                            (c >= '0' && c <= '9') || c == '-' || c == '_' || c == '.';
+            if (!ok) return false;
+        }
+        return true;
+    }
+
+    // Validate theme cssFile with strict segment allowlist (blocks %2e%2e URL-encoded traversal,
+    // protocols, backslashes, and arbitrary '..'). Built-in skyrim uses "../styles-skyrim.css";
+    // user themes live under themes/<segments>.css.
+    bool IsSafeThemeCssFile(const std::string& css)
+    {
+        if (css.empty() || css.size() > 128) return false;
+        if (css.size() < 4 || LowerAscii(css.substr(css.size() - 4)) != ".css") return false;
+        std::string_view rest = css;
+        if (rest.starts_with("../")) {
+            rest.remove_prefix(3);
+            return rest.find('/') == std::string_view::npos && IsSafePathSegment(rest);
+        }
+        std::size_t pos = 0;
+        while (pos < rest.size()) {
+            const std::size_t slash = rest.find('/', pos);
+            const std::string_view seg = (slash == std::string_view::npos) ? rest.substr(pos) : rest.substr(pos, slash - pos);
+            if (!IsSafePathSegment(seg)) return false;
+            if (slash == std::string_view::npos) break;
+            pos = slash + 1;
+            if (pos == rest.size()) return false; // trailing slash
+        }
+        return true;
+    }
+
+    std::filesystem::path ResolvePanelThemesDir()
+    {
+        std::error_code ec;
+        wchar_t exe[MAX_PATH] = {};
+        if (::GetModuleFileNameW(nullptr, exe, MAX_PATH) > 0) {
+            const auto fromExe = std::filesystem::path(exe).parent_path() / kPanelThemesRelPath;
+            if (std::filesystem::is_directory(fromExe, ec)) return fromExe;
+        }
+        const auto rel = std::filesystem::path(kPanelThemesRelPath);
+        if (std::filesystem::is_directory(rel, ec)) return rel;
+        return {};
+    }
+
+    std::string ReadCappedFile(const std::filesystem::path& path)
+    {
+        std::error_code ec;
+        const auto sz = std::filesystem::file_size(path, ec);
+        if (ec || sz == 0 || sz > kMaxThemeFileBytes) return {};
+        return ReadWholeFile(path);
+    }
+}
+
+std::string ReadPanelThemesJson()
+{
+    nlohmann::json result = nlohmann::json::array();
+    const auto dir = ResolvePanelThemesDir();
+    if (dir.empty()) return result.dump();
+
+    const std::string manifestText = ReadCappedFile(dir / "manifest.json");
+    if (manifestText.empty()) return result.dump();
+
+    const auto manifest = nlohmann::json::parse(manifestText, nullptr, false);
+    if (manifest.is_discarded() || !manifest.is_object() ||
+        !manifest.contains("themes") || !manifest["themes"].is_array()) {
+        logger::warn("UIManager: themes/manifest.json is missing a valid 'themes' array");
+        return result.dump();
+    }
+
+    std::vector<std::string> seenLower;
+    for (const auto& entry : manifest["themes"]) {
+        if (result.size() >= kMaxThemesCount) break;
+        if (!entry.is_string()) continue;
+        const std::string id = entry.get<std::string>();
+        if (!IsSafeThemeId(id)) {
+            logger::warn("UIManager: skipped unsafe theme id '{}' in manifest.json", id);
+            continue;
+        }
+        const std::string lowered = LowerAscii(id);
+        if (std::find(seenLower.begin(), seenLower.end(), lowered) != seenLower.end()) continue;
+        seenLower.push_back(lowered);
+
+        const std::string themeText = ReadCappedFile(dir / (id + ".json"));
+        if (themeText.empty()) continue;
+        const auto themeJson = nlohmann::json::parse(themeText, nullptr, false);
+        if (themeJson.is_discarded() || !themeJson.is_object()) {
+            logger::warn("UIManager: themes/{}.json could not be parsed", id);
+            continue;
+        }
+        const std::string declaredId = SafeJsonValue<std::string>(themeJson, "id", "");
+        if (!IsSafeThemeId(declaredId) || LowerAscii(declaredId) != lowered) {
+            logger::warn("UIManager: themes/{}.json id '{}' does not match manifest entry", id, declaredId);
+            continue;
+        }
+        const std::string cssFile = SafeJsonValue<std::string>(themeJson, "cssFile", declaredId + ".css");
+        if (!IsSafeThemeCssFile(cssFile)) {
+            logger::warn("UIManager: themes/{}.json has unsafe cssFile '{}'", id, cssFile);
+            continue;
+        }
+        nlohmann::json clean = nlohmann::json::object();
+        clean["id"] = declaredId;
+        clean["name"] = SafeJsonValue<std::string>(themeJson, "name", declaredId);
+        clean["description"] = SafeJsonValue<std::string>(themeJson, "description", "");
+        clean["author"] = SafeJsonValue<std::string>(themeJson, "author", "");
+        clean["version"] = SafeJsonValue<std::string>(themeJson, "version", "1.0");
+        clean["cssFile"] = cssFile;
+        result.push_back(std::move(clean));
+    }
+    return result.dump();
 }

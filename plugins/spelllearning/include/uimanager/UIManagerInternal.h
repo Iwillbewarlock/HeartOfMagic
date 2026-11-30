@@ -58,6 +58,9 @@ void WritePanelLocaleFromSavedConfig();
 std::string ResolvePanelLocale(const nlohmann::json& config);
 // lang/<localeCode>.json of the panel (the corner messages' strings, HudNotify.h)
 std::filesystem::path PanelLanguageFile(const std::string& localeCode);
+// Read themes/manifest.json + themes/<id>.json on disk so Magelight (CSP blocks fetch)
+// receives all built-in and user-added UI themes via InteropCall. Defined in UIManagerLocale.cpp.
+std::string ReadPanelThemesJson();
 
 // Unified config (config.json) helpers, defined in UIManagerConfig.cpp.
 std::filesystem::path GetUnifiedConfigPath();

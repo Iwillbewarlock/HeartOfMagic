@@ -125,11 +125,13 @@ function switchScannerMode(mode) {
     // Move PRM preview canvas between Easy and Complex containers
     _movePrmPreview(mode);
 
-    // Refresh easy chips + mirror state when switching to easy
+    // Refresh easy chips + mirror state when switching to easy; update workspace split in complex
     if (mode === 'easy') {
         updateEasyPresetChips();
         _syncEasyButtonStates();
         _syncEasyStatus();
+    } else if (mode === 'complex' && typeof TreeShapePanel !== 'undefined' && TreeShapePanel.layout) {
+        TreeShapePanel.layout(true);
     }
 }
 

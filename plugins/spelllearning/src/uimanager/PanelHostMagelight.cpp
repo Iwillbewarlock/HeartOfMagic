@@ -13,12 +13,15 @@
 
 #include "Common.h"
 #include "ThreadUtils.h"
+#include "uimanager/PanelFrameQueue.h"
 #include "uimanager/PanelHost.h"
 #include "uimanager/UIManager.h"
 
 #include "MagelightUI_API.h"
 
+#include <atomic>
 #include <filesystem>
+#include <string>
 
 namespace
 {
@@ -32,10 +35,10 @@ namespace
 
     const ML::MagelightApi4* g_api = nullptr;
     ML::ModId g_mod = 0;
-    ML::ViewId g_view = 0;
+    std::atomic<ML::ViewId> g_view{ 0 };
     std::atomic<bool> g_dead{ false };
 
-    // Game thread (events and UIManager's calls)
+    // Main thread (serialized via PanelFrameQueue: events and UIManager's Open/Close calls)
     bool g_requested = false;   // RequestUIMode returned Ok, no Entered/Refused yet
     bool g_own = false;         // UIModeEntered for our view, and neither its Exited nor our Close since
     // A close came after the host had already run our entry (CancelUIModeRequest: Denied):
@@ -115,22 +118,22 @@ namespace
         }
     }
 
-    // Game thread (CallbackThread::GameThread)
-    void OnEvent(const ML::EventData* ev, void*)
+    // Main-thread handler for copied Magelight event values (runs via PanelFrameQueue so
+    // g_requested/g_own/g_dropNextEntered and UIManager open state never race Open/Close).
+    void HandleEventOnMainThread(ML::Event type, ML::ViewId evView, std::string detail)
     {
-        if (!ev) return;
-        const bool ours = g_view != 0 && ev->view == g_view;
-        const char* detail = ev->detail ? ev->detail : "";
+        const ML::ViewId view = g_view.load(std::memory_order_acquire);
+        const bool ours = view != 0 && evView == view;
         auto* ui = UIManager::GetSingleton();
-        switch (ev->type) {
+        switch (type) {
             case ML::Event::ViewDomReady:
-                if (!ours) return;
+                if (!ours || g_dead.load(std::memory_order_acquire)) return;
                 logger::info("UIManager: [magelight] DOM ready - SetEscapeCapture -> {}",
-                    static_cast<int>(g_api->SetEscapeCapture(g_view, true)));
+                    static_cast<int>(g_api->SetEscapeCapture(view, true)));
                 UIManager::OnHostDomReady();
                 return;
             case ML::Event::ViewReloaded:
-                if (!ours) return;
+                if (!ours || g_dead.load(std::memory_order_acquire)) return;
                 logger::info("UIManager: [magelight] the page was loaded again ({}) - its ready flow ran again", detail);
                 ui->OnHostReloaded();
                 return;
@@ -140,17 +143,25 @@ namespace
             case ML::Event::UIModeEntered:
                 if (!ours) return;
                 g_requested = false;
+                if (g_dead.load(std::memory_order_acquire)) {
+                    g_dropNextEntered = false;
+                    g_own = false;
+                    g_api->ShowView(view, false);
+                    if (OwnsMode()) g_api->ReleaseUIMode(g_mod);
+                    ui->OnHostExited("Magelight's overlay is off");
+                    return;
+                }
                 if (g_dropNextEntered) {
                     // The entry of an open the panel closed before it ran: give the screen back
                     g_dropNextEntered = false;
                     g_own = false;
-                    g_api->ShowView(g_view, false);
+                    g_api->ShowView(view, false);
                     if (OwnsMode()) g_api->ReleaseUIMode(g_mod);
                     logger::info("UIManager: [magelight] the entry of an open closed early came in - let go, not announced");
                     return;
                 }
                 g_own = true;
-                g_api->ShowView(g_view, true);
+                g_api->ShowView(view, true);
                 ui->OnHostEntered();
                 return;
             case ML::Event::UIModeExited:
@@ -162,27 +173,24 @@ namespace
                 }
                 g_own = false;
                 g_requested = false;
-                g_api->ShowView(g_view, false);
-                ui->OnHostExited(*detail ? detail : "UI mode ended");
+                if (view) g_api->ShowView(view, false);
+                ui->OnHostExited(!detail.empty() ? detail.c_str() : "UI mode ended");
                 return;
             case ML::Event::UIModeRefused:
                 if (!ours) return;
                 g_requested = false;
                 g_dropNextEntered = false;
                 // A late refusal of an older request leaves an open panel on screen
-                if (!g_own) g_api->ShowView(g_view, false);
-                ui->OnHostRefused(*detail ? detail : "refused");
+                if (!g_own) g_api->ShowView(view, false);
+                ui->OnHostRefused(!detail.empty() ? detail.c_str() : "refused");
                 return;
             case ML::Event::FocusDenied:
                 logger::info("UIManager: [magelight] another mod ({}) asked for the screen while the panel holds it", detail);
                 return;
-            case ML::Event::ConsoleMessage:
-                if (ours) UIManager::OnHostConsole(LevelOf(ev->x), detail);
-                return;
             case ML::Event::RenderDead:
-                g_dead = true;
                 logger::error("UIManager: [magelight] Magelight turned its overlay off for this session - no panel");
-                if (g_own || g_requested) {
+                g_dropNextEntered = false;
+                if (g_own || g_requested || ui->IsPanelVisible()) {
                     g_own = g_requested = false;
                     ui->OnHostExited("Magelight's overlay is off");
                 }
@@ -190,6 +198,31 @@ namespace
             default:
                 return;
         }
+    }
+
+    // Magelight delivers CallbackThread::GameThread via SKSE tasks, which can run on job worker
+    // threads off Main::Update. Copy all EventData fields by value and serialize on Main::Update.
+    void OnEvent(const ML::EventData* ev, void*)
+    {
+        if (!ev) return;
+        const ML::Event type = ev->type;
+        const ML::ViewId evView = ev->view;
+        const char* detail = ev->detail ? ev->detail : "";
+        if (type == ML::Event::ConsoleMessage) {
+            const ML::ViewId view = g_view.load(std::memory_order_acquire);
+            if (view != 0 && evView == view) UIManager::OnHostConsole(LevelOf(ev->x), detail);
+            return;
+        }
+        if (type == ML::Event::RenderDead) {
+            // Immediate kill barrier so no Open() on the main thread touches a dead renderer
+            g_dead.store(true, std::memory_order_release);
+        }
+        const bool critical = (type == ML::Event::UIModeExited || type == ML::Event::UIModeRefused ||
+                               type == ML::Event::RenderDead || type == ML::Event::UIModeEntered);
+        std::string detailCopy(detail);
+        PanelFrameQueue::PostDeferred("Magelight.OnEvent", [type, evView, detailCopy = std::move(detailCopy)]() mutable {
+            HandleEventOnMainThread(type, evView, std::move(detailCopy));
+        }, critical);
     }
 
     void OnHostLog(int level, const char* message, void*)
@@ -273,6 +306,10 @@ namespace
         {
             m_refusal.clear();
             m_refusalBusy = false;
+            if (g_dead.load(std::memory_order_acquire)) {
+                m_refusal = "Magelight overlay is off";
+                return false;
+            }
             g_dropNextEntered = false;
             // Reclaim: a release of ours that has not run yet is withdrawn instead of closing this open
             const std::uint32_t flags = ML::kUIModeFlagReclaim | (pauseGame ? ML::kUIModeFlagPause : 0u);

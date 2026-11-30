@@ -454,6 +454,8 @@ function initializeResizing() {
         if (typeof PanelSnap !== 'undefined') PanelSnap.apply();
         // Settings' category list: a column, or a row on top of a narrow page
         if (typeof SettingsCategories !== 'undefined') SettingsCategories.layout();
+        // Tree shape + preview workspace: side by side >= 880px, stacked below
+        if (typeof TreeShapePanel !== 'undefined' && TreeShapePanel.layout) TreeShapePanel.layout(true);
     }
 }
 

@@ -12,13 +12,31 @@
   shown); while another mod holds Magelight's screen the panel cannot open (Magelight takes no other page's key
   then; an open from a script or Risa's menu shows "another window holds the screen"). The panel key, the saved one
   from the start, is bound with Magelight itself (it opens and closes the panel; while Risa's menu holds the key it
-  is not bound; a settings save keeps an unchanged binding), Escape
-  goes to the page, the page loads at the main menu so the build at game start still runs there (without
-  Magelight's page thread or on VR it waits for the first in-game frame), and a page Magelight released for memory
-  and loaded again gets its data and its open state again. Panel console lines reach SpellLearning.log as on
-  PrismaUI. A chosen framework that cannot make the panel's view gives way to the other. Nothing changes on
-  PrismaUI but a few log lines. (PanelHost.h, PanelHostPrisma.cpp, PanelHostMagelight.cpp,
-  PanelOpenState.h with tools/panel-open-state-check; plugins/MagelightUI_API.h, MIT, in THIRD-PARTY-NOTICES)
+  is not bound; a settings save keeps an unchanged binding), Escape goes to the page, the page loads at the main menu
+  so the build at game start still runs there (without Magelight's page thread or on VR it waits for the first
+  in-game frame), and a page Magelight released for memory and loaded again gets its data and its open state again.
+  Panel console lines reach SpellLearning.log as on PrismaUI. A chosen framework that cannot make the panel's view
+  gives way to the other. Panel open/close/focus and Magelight host events serialize through a `Main::Update`
+  main-thread frame queue (`PanelFrameQueue`, with SKSE task fallback on VR), and UI themes load via preloaded
+  `themes/manifest.js` + C++ disk delivery (`onThemesFromCpp`) without `fetch()`, so Magelight's CSP does not block
+  user-added themes. (`PanelHost.h`, `PanelFrameQueue.h`, `PanelHostPrisma.cpp`, `PanelHostMagelight.cpp`,
+  `PanelOpenState.h` with `tools/panel-open-state-check` and `tools/panel-frame-queue-check`;
+  `plugins/MagelightUI_API.h`, MIT, in `THIRD-PARTY-NOTICES`)
+- **Tree shape workspace in Complex Scan mode (`docs/TREE_SHAPE_GUIDE.md`).** All layout controls now live in one
+  **Tree shape** section beside the live **Tree Growth Preview** (`>= 880 px` side by side with sticky preview;
+  stacked with compact sticky preview on narrower panels). Includes **Grow outward only** (now on by default with
+  size `550` and density `0`), **Avoid crossing branches** (opt-in, crossing-aware placement + untangle pass), live
+  sample preview while dragging sliders, **Tree number** seed for reproducible layouts, **Quick presets**
+  (`Standard`, `Compact`, `Spread out`, `Like 1.10`), hover/focus before-and-after help diagrams, Preview vs Saved
+  metrics (placed spells, within- and cross-school crossings, inward branches, and per-school room bars), and
+  `HOM1|...` share codes for importing/exporting layout settings. Layout settings now survive game restarts.
+- **Plugin-first spell blacklist and Similar spells tab.** The Spell Blacklist modal now includes a **By plugin** tab
+  to browse and exclude whole plugins or individual spells per ESP, plus a manual **Similar spells** tab that groups
+  cross-plugin look-alike spells by effect/name so you can pick which plugin's version to exclude from the tree
+  (no automatic exclusion).
+- **Fixed starting spells per school.** Pick one or more fixed starting spells per school directly on the Scan page
+  (`Starting spells: auto / N fixed`), with a Novice-first filter that falls back to all tiers if a school has no
+  Novice spells.
 
 ### Changed
 
@@ -30,6 +48,18 @@
 - **Beyond Skyrim's Dispel and Dispel Target are dispel spells.** Their effect lists the keyword of every effect it
   removes, so they came out with fourteen elements (fire, frost, air, undead...) and seven techniques. They now carry
   only the `dispel` technique (`80_manual.json`).
+- **Plain-language layout settings across all 13 panel languages.** Rewrote Tree shape and remaining Classic / Sun /
+  Flat layout labels and descriptions in plain player terms.
+- **Sun grid size no longer depends on the preview canvas dimensions.** Applying after moving any layout slider now
+  runs a full layout rather than saving a quick sample or an empty tree.
+
+### Fixed
+
+- **Reloading the same spell tree keeps the current camera view.** Pan, zoom, and rotation are preserved when the
+  same tree reloads; only a different tree centers the view. Turning off `Center on Click` or `Zoom on Click` cancels
+  any active camera animation, greys out dependent controls, and still fires `Find Spell` completion updates.
+- **Clearing a fixed starting spell per school now persists across restarts.** `UIManagerConfigSave` replaces
+  `selectedRoots` wholesale instead of recursively merging old keys back in.
 
 ## Heart of Magic Librarian 1.10.0
 
