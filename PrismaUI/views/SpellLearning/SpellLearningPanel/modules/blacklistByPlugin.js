@@ -457,7 +457,11 @@ var BlacklistByPlugin = {
                     self._spellSearch = '';
                     var spellInput = document.getElementById('blacklist-esp-spell-search');
                     if (spellInput) spellInput.value = '';
-                    self.render();
+                    // Update active row highlight in place without rebuilding the plugin index or resetting scroll
+                    var prev = listEl.querySelector('.esp-browser-row.active');
+                    if (prev) prev.classList.remove('active');
+                    row.classList.add('active');
+                    self._renderRightPane(self._lastGroups || []);
                 });
 
                 frag.appendChild(row);
@@ -536,12 +540,13 @@ var BlacklistByPlugin = {
         }
 
         var bl = (typeof settings !== 'undefined' && settings.spellBlacklist) || [];
+        var blLookup = this._buildBlacklistLookup(bl);
         var shown = filtered.slice(0, this._visibleLimit);
         var frag = document.createDocumentFragment();
 
         for (var i = 0; i < shown.length; i++) {
             (function(spell) {
-                var excluded = self.isSpellBlacklisted(spell, bl);
+                var excluded = self._isInLookup(spell, blLookup);
                 var row = document.createElement('div');
                 row.className = 'esp-spell-row' + (excluded ? ' excluded' : '');
 

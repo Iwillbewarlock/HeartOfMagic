@@ -463,11 +463,6 @@ void OnPostLoadGame()
     steps.Mark("perk adapters");
     Environment::SelfTest::OnGameLoaded();   // dev only: selftest.json
 
-    // Fix input/focus state that may be left bad by other mods or previous session
-    if (UIManager::GetSingleton()->IsInitialized()) {
-        UIManager::GetSingleton()->EnsureFocusReleased();
-    }
-
     // Reset passive learning timer for loaded save
     auto* passive = SpellLearning::PassiveLearningSource::GetSingleton();
     if (passive) passive->OnGameLoad();
@@ -479,10 +474,7 @@ void OnPostLoadGame()
     // registers them so spell tome read events dispatch correctly.
     DESTIntegration::AutoRegisterISLAliases();
 
-    // Notify UI to refresh - this will:
-    // 1. Reset tree states to locked/available
-    // 2. Request fresh progress data from co-save
-    // 3. Check which spells the player knows
+    // Notify UI to refresh (calls EnsureFocusReleased() first, then refreshes player data)
     if (UIManager::GetSingleton()->IsInitialized()) {
         UIManager::GetSingleton()->NotifySaveGameLoaded();
     }

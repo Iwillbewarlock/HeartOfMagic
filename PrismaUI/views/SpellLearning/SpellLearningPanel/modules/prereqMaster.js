@@ -27,24 +27,34 @@
     // SETTINGS - Read from UI controls
     // =========================================================================
 
+    function _elVal(id, fallback) {
+        var el = document.getElementById(id);
+        return (el && el.value !== undefined && el.value !== '') ? el.value : fallback;
+    }
+
+    function _elChecked(id) {
+        var el = document.getElementById(id);
+        return el ? el.checked : undefined;
+    }
+
     function getSettings() {
         return {
-            globalLockPercent: parseInt(document.getElementById('prmGlobalLockSlider')?.value || '30'),
+            globalLockPercent: parseInt(_elVal('prmGlobalLockSlider', '30'), 10),
             tierPercents: {
-                novice:     parseInt(document.getElementById('prmTierNovice')?.value || '0'),
-                apprentice: parseInt(document.getElementById('prmTierApprentice')?.value || '10'),
-                adept:      parseInt(document.getElementById('prmTierAdept')?.value || '25'),
-                expert:     parseInt(document.getElementById('prmTierExpert')?.value || '40'),
-                master:     parseInt(document.getElementById('prmTierMaster')?.value || '50')
+                novice:     parseInt(_elVal('prmTierNovice', '0'), 10),
+                apprentice: parseInt(_elVal('prmTierApprentice', '10'), 10),
+                adept:      parseInt(_elVal('prmTierAdept', '25'), 10),
+                expert:     parseInt(_elVal('prmTierExpert', '40'), 10),
+                master:     parseInt(_elVal('prmTierMaster', '50'), 10)
             },
-            schoolDistribution: document.getElementById('prmSchoolDistribution')?.value || 'proportional',
-            poolSource:     document.getElementById('prmPoolSource')?.value || 'same_school',
-            distance:       parseInt(document.getElementById('prmDistanceSlider')?.value || '200'),
-            proximityBias:  parseInt(document.getElementById('prmProximityBiasSlider')?.value || '50') / 100,
-            sameTier:       document.getElementById('prmSameTier')?.checked !== false,
-            prevTier:       document.getElementById('prmPrevTier')?.checked !== false,
-            higherTier:     document.getElementById('prmHigherTier')?.checked === true,
-            allowLockedLock: document.getElementById('prmAllowLockedLock')?.checked === true
+            schoolDistribution: _elVal('prmSchoolDistribution', 'proportional'),
+            poolSource:     _elVal('prmPoolSource', 'same_school'),
+            distance:       parseInt(_elVal('prmDistanceSlider', '200'), 10),
+            proximityBias:  parseInt(_elVal('prmProximityBiasSlider', '50'), 10) / 100,
+            sameTier:       _elChecked('prmSameTier') !== false,
+            prevTier:       _elChecked('prmPrevTier') !== false,
+            higherTier:     _elChecked('prmHigherTier') === true,
+            allowLockedLock: _elChecked('prmAllowLockedLock') === true
         };
     }
 

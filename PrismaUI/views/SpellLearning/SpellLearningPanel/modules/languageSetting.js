@@ -44,6 +44,7 @@ function showLanguageHint(key, fallback) {
  */
 var LANGUAGE_REFRESH_STEPS = [
     ['design description', function() { if (typeof DesignPresets !== 'undefined') DesignPresets._syncSelector(); }],
+    ['panel framework active note', function() { if (typeof PanelHostSetting !== 'undefined' && PanelHostSetting.syncActiveNote) PanelHostSetting.syncActiveNote(); }],
     ['easy preset box', function() { if (typeof updateEasyPresetChips === 'function') updateEasyPresetChips(); }],
     ['builder status line', function() { if (typeof TreeGrowth !== 'undefined' && TreeGrowth.relabelStatus) TreeGrowth.relabelStatus(); }],
     ['scan status bar', function() { if (typeof relabelScanStatus === 'function') relabelScanStatus(); }],

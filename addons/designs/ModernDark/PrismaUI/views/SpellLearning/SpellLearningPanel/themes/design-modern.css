@@ -108,11 +108,30 @@ body,
 .scanner-mode-btn,
 .prm-tab,
 .tree-preview-tab,
+.hom-modal-tab,
+.hom-sim-mode-btn,
+.hom-sim-badge,
+.esp-toggle-all-btn,
+.esp-row-action-btn,
+.roots-novice-toggle,
+.whitelist-inspect-btn,
+.tree-shape-reset,
+.tree-shape-rebuild,
+.hom-select,
 input[type="text"],
 input[type="number"],
 select,
 textarea {
     border-radius: var(--modern-radius-sm);
+}
+
+.hom-sim-card,
+.hom-sim-notice,
+.tree-shape-share-bar,
+.tree-shape-help,
+.tree-shape-metrics,
+.hom-select-list {
+    border-radius: var(--modern-radius);
 }
 
 .btn {

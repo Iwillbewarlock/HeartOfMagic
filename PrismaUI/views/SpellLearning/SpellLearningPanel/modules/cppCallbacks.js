@@ -1294,7 +1294,15 @@ window.onPanelHiding = function() {
     if (typeof OpenRefreshGate !== 'undefined') OpenRefreshGate.onHide();
     if (typeof NewSpells !== 'undefined') NewSpells.onHide();   // what is unlocked now: news next time
 
-    // Stop ALL render loops to free CPU
+    // Stop ALL render loops, animations and background timers to free CPU
+    if (typeof SelectSkin !== 'undefined' && SelectSkin.close) SelectSkin.close();
+    if (typeof TreeCamera !== 'undefined' && TreeCamera.cancel) TreeCamera.cancel();
+    if (typeof TreeAnimation !== 'undefined' && TreeAnimation.stop) TreeAnimation.stop();
+    if (typeof TreeShapeExtras !== 'undefined' && TreeShapeExtras.markStale) TreeShapeExtras.markStale();
+    if (typeof BlacklistByPlugin !== 'undefined' && BlacklistByPlugin.clearTimers) BlacklistByPlugin.clearTimers();
+    if (typeof SimilarSpellsFinder !== 'undefined' && SimilarSpellsFinder.clearTimers) SimilarSpellsFinder.clearTimers();
+    if (typeof StartingSpellsModal !== 'undefined' && StartingSpellsModal._clearSearchTimer) StartingSpellsModal._clearSearchTimer();
+    if (typeof TreeShapePanel !== 'undefined' && TreeShapePanel._flushDeferredSave) TreeShapePanel._flushDeferredSave();
     // CanvasRenderer (main tree view - canvasRendererV2)
     if (typeof CanvasRenderer !== 'undefined' && CanvasRenderer.stopRenderLoop) {
         CanvasRenderer.stopRenderLoop();

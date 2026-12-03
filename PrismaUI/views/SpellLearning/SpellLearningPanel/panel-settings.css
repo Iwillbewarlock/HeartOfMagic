@@ -244,6 +244,11 @@ select.hom-select-native {
     cursor: default;
 }
 
+.panel-host-active {
+    color: var(--accent-gold);
+    margin-top: 2px;
+}
+
 .hom-select-list {
     position: fixed;
     z-index: 100000;
@@ -252,7 +257,7 @@ select.hom-select-native {
     background: var(--panel-bg-solid, #0a0a0a);
     border: 1px solid var(--accent-gold);
     color: var(--text-primary);
-    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.6);
+    outline: 1px solid rgba(0, 0, 0, 0.7);
 }
 
 .hom-select-item {
@@ -262,7 +267,7 @@ select.hom-select-native {
 }
 
 .hom-select-item:hover {
-    background: rgba(255, 255, 255, 0.08);
+    background: var(--btn-bg-hover, rgba(255, 255, 255, 0.08));
 }
 
 .hom-select-item.selected {

@@ -60,7 +60,7 @@ var SelectSkin = {
 
         if (typeof MutationObserver !== 'undefined') {
             new MutationObserver(function() { self.refresh(select); })
-                .observe(select, { childList: true, subtree: true, characterData: true, attributes: true });
+                .observe(select, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['disabled', 'class', 'hidden', 'selected', 'label'] });
         }
         this._watchValue(select);
         this.refresh(select);
@@ -135,17 +135,20 @@ var SelectSkin = {
     /** Under the button, or above it when the window has no room below; never past the window's edges. */
     _place: function(button, list) {
         var r = button.getBoundingClientRect();
-        var winW = window.innerWidth, winH = window.innerHeight, gap = 2;
-        list.style.minWidth = r.width + 'px';
-        var below = winH - r.bottom - gap, above = r.top - gap;
+        var winW = window.innerWidth, winH = window.innerHeight, gap = 2, pad = 4;
+        var maxW = Math.max(80, winW - pad * 2);
+        list.style.maxWidth = maxW + 'px';
+        list.style.minWidth = Math.min(r.width, maxW) + 'px';
+        var below = winH - r.bottom - gap - pad, above = r.top - gap - pad;
         var height = list.offsetHeight;
         var downward = height <= below || below >= above;
-        var room = Math.max(40, downward ? below : above);
+        var room = Math.max(40, Math.min(winH - pad * 2, downward ? below : above));
         if (height > room) list.style.maxHeight = room + 'px';
         height = Math.min(height, room);
-        list.style.top = (downward ? r.bottom + gap : r.top - gap - height) + 'px';
+        var rawTop = downward ? (r.bottom + gap) : (r.top - gap - height);
+        list.style.top = Math.max(pad, Math.min(rawTop, Math.max(pad, winH - height - pad))) + 'px';
         var width = list.offsetWidth;
-        list.style.left = Math.max(0, Math.min(r.left, winW - width)) + 'px';
+        list.style.left = Math.max(pad, Math.min(r.left, Math.max(pad, winW - width - pad))) + 'px';
     },
 
     pick: function(select, index) {

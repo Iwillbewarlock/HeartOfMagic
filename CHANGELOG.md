@@ -17,11 +17,12 @@
   in-game frame), and a page Magelight released for memory and loaded again gets its data and its open state again.
   Panel console lines reach SpellLearning.log as on PrismaUI. A chosen framework that cannot make the panel's view
   gives way to the other. Panel open/close/focus and Magelight host events serialize through a `Main::Update`
-  main-thread frame queue (`PanelFrameQueue`, with SKSE task fallback on VR), and UI themes load via preloaded
-  `themes/manifest.js` + C++ disk delivery (`onThemesFromCpp`) without `fetch()`, so Magelight's CSP does not block
-  user-added themes. (`PanelHost.h`, `PanelFrameQueue.h`, `PanelHostPrisma.cpp`, `PanelHostMagelight.cpp`,
-  `PanelOpenState.h` with `tools/panel-open-state-check` and `tools/panel-frame-queue-check`;
-  `plugins/MagelightUI_API.h`, MIT, in `THIRD-PARTY-NOTICES`)
+  main-thread frame queue (`PanelFrameQueue`, with lock-free idle fast-path and serialized SKSE task fallback on VR
+  and unverified 1.7.x builds), Settings > UI Display > Panel Framework now shows which framework is currently active,
+  and UI themes load via preloaded `themes/manifest.js` + cached C++ disk delivery (`onThemesFromCpp`) without
+  `fetch()`, so Magelight's CSP does not block user-added themes. (`PanelHost.h`, `PanelFrameQueue.h`,
+  `PanelHostPrisma.cpp`, `PanelHostMagelight.cpp`, `PanelOpenState.h` with `tools/panel-open-state-check` and
+  `tools/panel-frame-queue-check`; `plugins/MagelightUI_API.h`, MIT, in `THIRD-PARTY-NOTICES`)
 - **Tree shape workspace in Complex Scan mode (`docs/TREE_SHAPE_GUIDE.md`).** All layout controls now live in one
   **Tree shape** section beside the live **Tree Growth Preview** (`>= 880 px` side by side with sticky preview;
   stacked with compact sticky preview on narrower panels). Includes **Grow outward only** (now on by default with
@@ -60,6 +61,18 @@
   any active camera animation, greys out dependent controls, and still fires `Find Spell` completion updates.
 - **Clearing a fixed starting spell per school now persists across restarts.** `UIManagerConfigSave` replaces
   `selectedRoots` wholesale instead of recursively merging old keys back in.
+- **UI rules, 6-theme contrast, and Ultralight compatibility audit fixes.** Removed ES2020 optional chaining (`?.`)
+  from `prereqMaster.js` and template literals from `constants.js`; fixed Arcane parchment contrast in the Similar
+  spells modal (select dropdown and warning badges), applied `SelectSkin` and `.toggle-switch` styling to Similar
+  spells controls, replaced undefined `--accent-orange`, updated Modern Dark radii and Chalkboard / Night Grimoire
+  school-chip contrast, added viewport clamping for panel position/size, hover tooltips, and custom dropdowns, added
+  narrow-panel modal/Easy-tab stacking, `prefers-reduced-motion`, and localized Find Spell tier labels.
+- **Runtime and UI idle-loop optimizations.** Lazy-started `PassiveLearningSource` only when enabled (with
+  condition-variable wake and shutdown-safe destructor), serialized `user_locale.js` writes with exe-relative paths
+  and view-active guard, moved `MagicMenuRewrite_HoM` polling to refresh-rate-independent `steady_clock` intervals
+  with hover `hitTest` caching, cached positive `SpellResearchMemory` lookups, eliminated `TreeShapePanel` slider
+  drag reflows / repeated i18n rebuilds and `TreeShapeExtras` SVG/metrics DOM re-parsing, stopped hidden Scan-tab
+  previews and idle `TrustedRenderer` loops, and removed CPU-heavy `box-shadow` on dropdowns/chips.
 
 ## Heart of Magic Librarian 1.10.0
 

@@ -69,8 +69,22 @@
             }
 
             tooltip.classList.remove('hidden');
-            tooltip.style.left = (event.clientX + 15) + 'px';
-            tooltip.style.top = (event.clientY + 15) + 'px';
+            var pad = 8;
+            var offset = 15;
+            var winW = window.innerWidth || 0;
+            var winH = window.innerHeight || 0;
+            var tipW = tooltip.offsetWidth || 0;
+            var tipH = tooltip.offsetHeight || 0;
+            var left = event.clientX + offset;
+            var top = event.clientY + offset;
+            if (winW > 0 && tipW > 0 && left + tipW + pad > winW) {
+                left = Math.max(pad, event.clientX - offset - tipW);
+            }
+            if (winH > 0 && tipH > 0 && top + tipH + pad > winH) {
+                top = Math.max(pad, event.clientY - offset - tipH);
+            }
+            tooltip.style.left = Math.max(pad, Math.round(left)) + 'px';
+            tooltip.style.top = Math.max(pad, Math.round(top)) + 'px';
         },
 
         _hideTooltip: function() {

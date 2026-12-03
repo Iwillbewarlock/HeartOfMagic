@@ -162,6 +162,27 @@ int main()
         for (auto& w : workers) w.join();
         q.Drain(&CountError);
         Check(count.load() == kThreads * kPerThread, "cross-thread posts all drained intact");
+        Check(!q.HasPending(), "HasPending is false after draining all worker tasks");
+    }
+
+    // 10. Lock-free HasPending fast-path stays synchronized across idle Drain, PostDeferred, and Shutdown
+    {
+        PanelFrame::QueueCore q(2);
+        Check(!q.HasPending(), "fresh queue HasPending is false");
+        Check(q.Drain(&CountError) == 0, "idle Drain returns 0 without mutating pending");
+        int ran = 0;
+        std::thread producer([&]() {
+            (void)q.PostDeferred("bg", [&]() { ++ran; });
+        });
+        producer.join();
+        Check(q.HasPending() && q.Pending() == 1, "HasPending sees cross-thread PostDeferred");
+        Check(q.Drain(&CountError) == 1 && ran == 1, "next Drain executes deferred task after idle skip");
+        Check(!q.HasPending(), "HasPending clears to false after Drain");
+        (void)q.PostDeferred("a", [&]() {});
+        (void)q.PostDeferred("b", [&]() {});
+        Check(q.HasPending() && q.Pending() == 2, "queue at cap reports HasPending true");
+        q.Shutdown();
+        Check(!q.HasPending() && q.Pending() == 0, "Shutdown clears HasPending to false");
     }
 
     std::cout << "PanelFrameQueueCheck: " << g_pass << " passed, " << g_fail << " failed\n";

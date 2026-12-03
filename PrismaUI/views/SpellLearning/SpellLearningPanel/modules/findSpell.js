@@ -140,6 +140,7 @@ function renderFindSpellList(searchTerm) {
         unlocked: 'footer.legendUnlocked'
     };
 
+    var frag = document.createDocumentFragment();
     hits.forEach(function(hit, idx) {
         var node = hit.node;
         var item = document.createElement('div');
@@ -173,7 +174,8 @@ function renderFindSpellList(searchTerm) {
         if (node.level) {
             var tier = document.createElement('span');
             tier.className = 'find-spell-tier';
-            tier.textContent = node.level;
+            tier.textContent = (typeof SpellCard !== 'undefined' && typeof SpellCard.levelText === 'function')
+                ? SpellCard.levelText(node.level) : node.level;
             item.appendChild(tier);
         }
         if (stateKeys[node.state]) {
@@ -187,8 +189,9 @@ function renderFindSpellList(searchTerm) {
             _findSpellSelectedIndex = idx;
             confirmFindSpell();
         });
-        listEl.appendChild(item);
+        frag.appendChild(item);
     });
+    listEl.appendChild(frag);
 }
 
 /** The text into el, the first place it holds term in <mark> (case and spaces ignored) */

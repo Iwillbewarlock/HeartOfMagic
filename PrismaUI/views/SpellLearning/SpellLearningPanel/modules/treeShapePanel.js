@@ -42,6 +42,10 @@ var TreeShapePanel = {
     _lastWide: null,
     _lastShort: null,
     _resizeRaf: null,
+    _rowsCache: null,
+    _rowMapCache: null,
+    _rowsCacheLocale: null,
+    _saveTimer: null,
 
     _t: function (key, fallback, params) {
         return typeof tOr === 'function' ? tOr(key, params || null, fallback) : fallback;
@@ -51,13 +55,23 @@ var TreeShapePanel = {
     _classic: function () { return typeof TreeGrowthClassic !== 'undefined' ? TreeGrowthClassic.settings : {}; },
     _flat: function () { return typeof TreePreview !== 'undefined' && TreePreview.activeMode === 'flat'; },
 
+    _invalidateRowsCache: function () {
+        this._rowsCache = null;
+        this._rowMapCache = null;
+        this._rowsCacheLocale = null;
+    },
+
     /**
      * Rows: key, group, the settings object it lives in (scope), its control and how it reads.
-     * Sliders may map the setting to the slider (toSlider/fromSlider) so the right end means more room.
+     * Cached per locale so slider drags do not rebuild row arrays and re-lookup 200+ i18n keys.
      */
     _rows: function () {
+        var curLoc = (typeof getLocale === 'function') ? getLocale() : '';
+        if (this._rowsCache && this._rowsCacheLocale === curLoc) {
+            return this._rowsCache;
+        }
         var self = this;
-        return [
+        var list = [
             { key: 'forwardOnly', scope: 'classic', group: 'rules', type: 'pair',
               label: this._t('treeShape.forwardOnly', 'Grow outward only'),
               desc: this._t('treeShape.forwardOnlyDesc', 'Branches never run back toward the centre.'),
@@ -120,6 +134,12 @@ var TreeShapePanel = {
               desc: this._t('treeShape.spokeDensityDesc', 'How many spots one ring holds. Not used by the Grid pattern.'),
               text: function (v) { return String(v); } }
         ];
+        var map = {};
+        for (var i = 0; i < list.length; i++) map[list[i].key] = list[i];
+        this._rowsCache = list;
+        this._rowMapCache = map;
+        this._rowsCacheLocale = curLoc;
+        return list;
     },
 
     /** Columns of groups: the short groups share a column so no column is left mostly empty; one column
@@ -150,7 +170,15 @@ var TreeShapePanel = {
         return block ? block[row.key] : undefined;
     },
 
-    _set: function (row, value) {
+    _flushDeferredSave: function () {
+        if (this._saveTimer) {
+            clearTimeout(this._saveTimer);
+            this._saveTimer = null;
+            if (typeof autoSaveSettings === 'function') autoSaveSettings();
+        }
+    },
+
+    _set: function (row, value, deferSave) {
         if (row.key === 'treeTypeGrouping') {
             settings.treeTypeGrouping = Number(Number(value).toFixed(1));
             settings.treeTypeGrouping = TreeBuilderSetting.typeGrouping();
@@ -169,8 +197,18 @@ var TreeShapePanel = {
             if (typeof TreeGrowthClassic !== 'undefined' && TreeGrowthClassic._relayoutSoon) TreeGrowthClassic._relayoutSoon();
             if (typeof TreeGrowth !== 'undefined') TreeGrowth._markDirty();
         }
-        if (typeof autoSaveSettings === 'function') autoSaveSettings();
-        this.sync();
+        if (deferSave) {
+            var self = this;
+            if (this._saveTimer) clearTimeout(this._saveTimer);
+            this._saveTimer = setTimeout(function () {
+                self._saveTimer = null;
+                if (typeof autoSaveSettings === 'function') autoSaveSettings();
+            }, 250);
+        } else {
+            if (this._saveTimer) { clearTimeout(this._saveTimer); this._saveTimer = null; }
+            if (typeof autoSaveSettings === 'function') autoSaveSettings();
+        }
+        this.sync(true);
     },
 
     // ---- HTML ------------------------------------------------------------------
@@ -260,6 +298,7 @@ var TreeShapePanel = {
 
     /** Build the section (again: a language switch) and show the current settings. */
     render: function () {
+        this._invalidateRowsCache();
         var el = typeof document !== 'undefined' ? document.getElementById(this.SECTION_ID) : null;
         if (!el) return;
         var open = el.querySelector('details.tree-shape-more');
@@ -337,9 +376,8 @@ var TreeShapePanel = {
     // ---- Events ----------------------------------------------------------------
 
     _rowByKey: function (key) {
-        var rows = this._rows();
-        for (var i = 0; i < rows.length; i++) if (rows[i].key === key) return rows[i];
-        return null;
+        this._rows();
+        return (this._rowMapCache && this._rowMapCache[key]) ? this._rowMapCache[key] : null;
     },
 
     _bind: function (el) {
@@ -351,13 +389,18 @@ var TreeShapePanel = {
             var row = self._rowByKey(t.getAttribute('data-row'));
             if (!row) return;
             var s = Number(t.value);
-            self._set(row, row.fromSlider ? row.fromSlider(s) : s);
+            self._set(row, row.fromSlider ? row.fromSlider(s) : s, true);
         });
         el.addEventListener('change', function (e) {
             var t = e.target;
-            if (!t || t.type !== 'number') return;
+            if (!t) return;
+            if (t.type === 'range') {
+                self._flushDeferredSave();
+                return;
+            }
+            if (t.type !== 'number') return;
             var row = self._rowByKey(t.getAttribute('data-row'));
-            if (row) self._set(row, t.value);
+            if (row) self._set(row, t.value, false);
         });
         el.addEventListener('click', function (e) {
             var t = e.target;
@@ -411,7 +454,7 @@ var TreeShapePanel = {
     _sameValue: function (a, b) { return JSON.stringify(a) === JSON.stringify(b); },
 
     /** Put every setting on its control; grey out what has no effect now, and say why. */
-    sync: function () {
+    sync: function (skipLayout) {
         var el = typeof document !== 'undefined' ? document.getElementById(this.SECTION_ID) : null;
         if (!el || !el.querySelector('.tree-shape-groups')) return;
         var rows = this._rows(), flat = this._flat(), self = this;
@@ -451,7 +494,7 @@ var TreeShapePanel = {
         if (typeof TreeShapeExtras !== 'undefined') TreeShapeExtras.syncShareBar();
         var note = document.getElementById('ts_flatNote');
         if (note) note.style.display = flat ? '' : 'none';
-        this.layout(false);
+        if (!skipLayout) this.layout(false);
     },
 
     /** Highlight the matching goal chip and hide Sun-only goals in Flat mode. */

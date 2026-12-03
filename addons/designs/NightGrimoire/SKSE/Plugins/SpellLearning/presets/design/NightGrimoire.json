@@ -38,6 +38,8 @@
         "    --book-page-edge: #141225;",
         "    --book-well: rgba(8, 6, 20, 0.55);",
         "    --preview-bg: #141225;",
+        "    /* School crimson lifted to >= 5.5:1 on indigo vellum #1b1830 */",
+        "    --destruction: #f67979;",
         "}",
         "/* No tree yet: the indigo page itself, with an engraved book and star in gold (themes/nightgrimoire/empty.png) */",
         ".empty-state { background: #141225; }",

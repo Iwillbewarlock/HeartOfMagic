@@ -215,9 +215,10 @@ var SimilarSpellsFinder = {
         var self = this;
         var shown = filtered.slice(0, this._visibleLimit);
         listEl.innerHTML = '';
+        var frag = document.createDocumentFragment();
 
         for (var gi = 0; gi < shown.length; gi++) {
-            listEl.appendChild(this._buildCard(shown[gi], bl));
+            frag.appendChild(this._buildCard(shown[gi], bl));
         }
 
         if (filtered.length > this._visibleLimit) {
@@ -234,8 +235,9 @@ var SimilarSpellsFinder = {
                 self.render();
             });
             moreRow.appendChild(moreBtn);
-            listEl.appendChild(moreRow);
+            frag.appendChild(moreRow);
         }
+        listEl.appendChild(frag);
     },
 
     _buildCard: function (group, bl) {
@@ -299,7 +301,7 @@ var SimilarSpellsFinder = {
             var costStr = (m.cost !== undefined && m.cost !== null && isFinite(Number(m.cost)))
                 ? (Math.round(Number(m.cost)) + ' ' + this._tr('details.magicka', null, 'Magicka')) : '';
             var effSummary = m.primaryEff && m.primaryEff.name ? m.primaryEff.name : '';
-            var metaParts = [m.plugin || 'Unknown', lvlLoc, costStr, effSummary].filter(Boolean);
+            var metaParts = [m.plugin || this._tr('modals.blacklist.unknownPlugin', null, 'Unknown'), lvlLoc, costStr, effSummary].filter(Boolean);
 
             var info = document.createElement('div');
             info.className = 'hom-sim-row-info';

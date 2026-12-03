@@ -271,6 +271,12 @@ function switchTab(tabId) {
             CanvasRenderer.stopRenderLoop();
         }
     }
+    // Scan-tab previews stop when leaving the Scan tab so hidden canvases never spin
+    if (tabId !== 'spellScan') {
+        if (typeof TreeGrowth !== 'undefined' && TreeGrowth._stopRenderLoop) TreeGrowth._stopRenderLoop();
+        if (typeof TreePreview !== 'undefined' && TreePreview._stopRenderLoop) TreePreview._stopRenderLoop();
+        if (typeof PreReqMaster !== 'undefined' && PreReqMaster.pausePreview) PreReqMaster.pausePreview();
+    }
 
     // Update header button active states
     document.querySelectorAll('.header-btn[data-tab]').forEach(function(btn) {
@@ -325,15 +331,70 @@ function getTreeRulesPrompt() {
 // DRAGGING & RESIZING
 // =============================================================================
 
+var PANEL_MIN_WIDTH = 500;
+var PANEL_MIN_HEIGHT = 500;
+var PANEL_HEADER_KEEP_PX = 44;
+
+function _syncNarrowPanelClass(panel) {
+    if (!panel || typeof document === 'undefined' || !document.body) return;
+    var w = panel.offsetWidth || window.innerWidth || 0;
+    if (w > 0) {
+        document.body.classList.toggle('hom-narrow-panel', w < 860);
+    }
+}
+
+function clampWindowBounds(panel) {
+    if (!panel || typeof window === 'undefined') return;
+    if (panel.classList && panel.classList.contains('fullscreen')) {
+        _syncNarrowPanelClass(panel);
+        return;
+    }
+    var winW = window.innerWidth || 0;
+    var winH = window.innerHeight || 0;
+    if (!(winW > 0) || !(winH > 0)) return;
+
+    var maxW = Math.max(PANEL_MIN_WIDTH, winW);
+    var maxH = Math.max(PANEL_MIN_HEIGHT, winH);
+    if (panel.style.width) {
+        var curW = parseInt(panel.style.width, 10);
+        if (isFinite(curW)) {
+            panel.style.width = Math.max(PANEL_MIN_WIDTH, Math.min(curW, maxW)) + 'px';
+        }
+    }
+    if (panel.style.height) {
+        var curH = parseInt(panel.style.height, 10);
+        if (isFinite(curH)) {
+            panel.style.height = Math.max(PANEL_MIN_HEIGHT, Math.min(curH, maxH)) + 'px';
+        }
+    }
+
+    if (panel.style.left !== '' && panel.style.top !== '' && panel.style.transform === 'none') {
+        var w = panel.offsetWidth || parseInt(panel.style.width, 10) || 900;
+        var h = panel.offsetHeight || parseInt(panel.style.height, 10) || 700;
+        var minLeft = -(w - Math.min(w, 160));
+        var maxLeft = Math.max(0, winW - Math.min(w, 160));
+        var maxTop = Math.max(0, winH - PANEL_HEADER_KEEP_PX);
+        var x = parseInt(panel.style.left, 10);
+        var y = parseInt(panel.style.top, 10);
+        if (isFinite(x)) panel.style.left = Math.round(Math.max(minLeft, Math.min(x, maxLeft))) + 'px';
+        if (isFinite(y)) panel.style.top = Math.round(Math.max(0, Math.min(y, maxTop))) + 'px';
+    }
+    _syncNarrowPanelClass(panel);
+}
+
 function applyWindowPositionAndSize() {
     var panel = document.getElementById('spellPanel');
     if (!panel) return;
     
-    // Apply saved size
+    // Apply saved size (clamped to current viewport so monitor/aspect changes never lose the panel)
     if (settings.windowWidth && settings.windowHeight) {
-        panel.style.width = settings.windowWidth + 'px';
-        panel.style.height = settings.windowHeight + 'px';
-        console.log('[SpellLearning] Applied window size:', settings.windowWidth, 'x', settings.windowHeight);
+        var winW = window.innerWidth || settings.windowWidth;
+        var winH = window.innerHeight || settings.windowHeight;
+        var clampedW = Math.max(PANEL_MIN_WIDTH, Math.min(settings.windowWidth, Math.max(PANEL_MIN_WIDTH, winW)));
+        var clampedH = Math.max(PANEL_MIN_HEIGHT, Math.min(settings.windowHeight, Math.max(PANEL_MIN_HEIGHT, winH)));
+        panel.style.width = clampedW + 'px';
+        panel.style.height = clampedH + 'px';
+        console.log('[SpellLearning] Applied window size:', clampedW, 'x', clampedH);
     }
     
     // Apply saved position
@@ -341,7 +402,10 @@ function applyWindowPositionAndSize() {
         panel.style.transform = 'none';
         panel.style.left = settings.windowX + 'px';
         panel.style.top = settings.windowY + 'px';
-        console.log('[SpellLearning] Applied window position:', settings.windowX, settings.windowY);
+        clampWindowBounds(panel);
+        console.log('[SpellLearning] Applied window position:', panel.style.left, panel.style.top);
+    } else {
+        _syncNarrowPanelClass(panel);
     }
     if (typeof PanelSnap !== 'undefined') PanelSnap.apply();
 }
@@ -397,8 +461,20 @@ function initializeDragging() {
         if (!state.isDragging) return;
         var dx = e.clientX - startX;
         var dy = e.clientY - startY;
-        panel.style.left = Math.round(initialX + dx) + 'px';
-        panel.style.top = Math.round(initialY + dy) + 'px';
+        var winW = window.innerWidth || 0;
+        var winH = window.innerHeight || 0;
+        var w = panel.offsetWidth || 500;
+        var nextX = Math.round(initialX + dx);
+        var nextY = Math.round(initialY + dy);
+        if (winW > 0 && winH > 0) {
+            var minLeft = -(w - Math.min(w, 160));
+            var maxLeft = Math.max(0, winW - Math.min(w, 160));
+            var maxTop = Math.max(0, winH - PANEL_HEADER_KEEP_PX);
+            nextX = Math.max(minLeft, Math.min(nextX, maxLeft));
+            nextY = Math.max(0, Math.min(nextY, maxTop));
+        }
+        panel.style.left = nextX + 'px';
+        panel.style.top = nextY + 'px';
     }
     
     function onDragEnd() {
@@ -435,11 +511,18 @@ function initializeResizing() {
     
     function onResize(e) {
         if (!state.isResizing) return;
-        var newWidth = Math.max(500, startWidth + (e.clientX - startX));
-        var newHeight = Math.max(400, startHeight + (e.clientY - startY));
+        var maxW = (window.innerWidth > 0) ? Math.max(PANEL_MIN_WIDTH, window.innerWidth) : 9999;
+        var maxH = (window.innerHeight > 0) ? Math.max(PANEL_MIN_HEIGHT, window.innerHeight) : 9999;
+        var newWidth = Math.max(PANEL_MIN_WIDTH, Math.min(maxW, startWidth + (e.clientX - startX)));
+        var newHeight = Math.max(PANEL_MIN_HEIGHT, Math.min(maxH, startHeight + (e.clientY - startY)));
         panel.style.width = newWidth + 'px';
         panel.style.height = newHeight + 'px';
+        _syncNarrowPanelClass(panel);
     }
+
+    window.addEventListener('resize', function() {
+        clampWindowBounds(panel);
+    });
     
     function onResizeEnd() {
         state.isResizing = false;

@@ -6,6 +6,7 @@
 #include "librarian/LoadOrderSource.h"
 #include "librarian/PerkAdapters.h"
 #include "librarian/SpellResearch.h"
+#include "librarian/SpellResearchMemory.h"
 #include "librarian/SpellResearchPlayerFilter.h"
 #include "librarian/SpellResearchReclassify.h"
 #include "EncodingUtils.h"
@@ -722,7 +723,7 @@ namespace Librarian::SpellResearchPatch
                     return;
                 }
                 g_waitingForPass = false;
-                if (RE::UI::GetSingleton()->IsMenuOpen(RE::MainMenu::MENU_NAME)) return;
+                if (auto* ui = RE::UI::GetSingleton(); ui && ui->IsMenuOpen(RE::MainMenu::MENU_NAME)) return;
                 if (outcome != TomeReach::PassOutcome::kAnswered) {
                     logger::warn("SpellResearch: the tome reach pass failed or did not finish - nothing registered");
                     return;
@@ -746,6 +747,7 @@ namespace Librarian::SpellResearchPatch
             // classes back, and the moves themselves keep the count
             try {
                 Reclassify(reason);   // opt-in (ReclassifyOn); its failure must not cost this run's registrations
+                SpellResearchMemory::InvalidateCache();
             } catch (const std::exception& e) {
                 logger::error("SpellResearch: {} - reclassify failed - {}", reason, e.what());
             }
@@ -836,6 +838,7 @@ namespace Librarian::SpellResearchPatch
                                   { "duplicate", skipped.duplicate }, { "tomeUnreachable", skipped.unreachable },
                                   { "player", skipped.playerLeftOut } };
             const Totals totals = Register(registrations, report);
+            SpellResearchMemory::InvalidateCache();
             g_lastSeen = CountRegistered();
             steps.Mark("register");
 
@@ -879,6 +882,7 @@ namespace Librarian::SpellResearchPatch
         {
             // The tome pairs first: an Import that ends with the same entry count still re-paired
             AddTaskToGameThread("SpellResearchImport", [reason] {
+                SpellResearchMemory::InvalidateCache();
                 SpellTomes::Rebuild(SpellTomes::kReasonImport);
                 SafeReconcile(reason);
             });
@@ -900,7 +904,11 @@ namespace Librarian::SpellResearchPatch
             RE::BSEventNotifyControl ProcessEvent(const RE::MenuOpenCloseEvent* event,
                 RE::BSTEventSource<RE::MenuOpenCloseEvent>*) override
             {
-                if (event && event->menuName == RE::MessageBoxMenu::MENU_NAME) QueueImportCheck("import");
+                // SR sets its Import globals before opening the "All Spells Imported" message box;
+                // checking on opening alone halves redundant scans on every ordinary message box.
+                if (event && event->opening && event->menuName == RE::MessageBoxMenu::MENU_NAME) {
+                    QueueImportCheck("import");
+                }
                 return RE::BSEventNotifyControl::kContinue;
             }
 
@@ -958,7 +966,11 @@ namespace Librarian::SpellResearchPatch
             return;
         }
 
-        RE::UI::GetSingleton()->AddEventSink<RE::MenuOpenCloseEvent>(MenuSink::GetSingleton());
+        if (auto* ui = RE::UI::GetSingleton()) {
+            ui->AddEventSink<RE::MenuOpenCloseEvent>(MenuSink::GetSingleton());
+        } else {
+            logger::warn("SpellResearch: RE::UI singleton unavailable - message box import watch skipped");
+        }
         if (auto* modEvents = SKSE::GetModCallbackEventSource()) {
             modEvents->AddEventSink(ModEventSink::GetSingleton());
         } else {

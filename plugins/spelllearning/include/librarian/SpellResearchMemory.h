@@ -46,6 +46,8 @@ namespace Librarian::SpellResearchMemory
 
     // kPostLoadGame: one info line with the sum of the memory globals and how many are above 0.
     void OnGameLoaded();
+    // Clears the per-spell SR list lookup cache (called on save load and after SR Import/Reconcile).
+    void InvalidateCache();
 
     // A, from ProgressionManager::OnSpellCast: the target's progress before and after
     // the cast's XP. Pays one payment per boundary crossed.

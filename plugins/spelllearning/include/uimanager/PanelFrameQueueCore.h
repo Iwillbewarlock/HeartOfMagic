@@ -1,5 +1,6 @@
 #pragma once
 
+#include <atomic>
 #include <cstddef>
 #include <cstdint>
 #include <deque>
@@ -43,6 +44,7 @@ namespace PanelFrame
             const std::size_t limit = critical ? (m_maxQueue + kCriticalReserve) : m_maxQueue;
             if (m_shuttingDown || m_queue.size() >= limit) return false;
             m_queue.push_back(Entry{ m_epoch + 1, std::move(name), std::move(fn) });
+            m_pending.store(m_queue.size(), std::memory_order_release);
             return true;
         }
 
@@ -55,6 +57,7 @@ namespace PanelFrame
                 std::scoped_lock lock(m_mutex);
                 if (m_shuttingDown || m_queue.size() >= limit) return false;
                 m_queue.push_back(Entry{ m_epoch, std::move(name), std::move(fn) });
+                m_pending.store(m_queue.size(), std::memory_order_release);
                 return true;
             }
 
@@ -83,9 +86,11 @@ namespace PanelFrame
                         accepted = false;
                         if (!ready.empty()) ++m_dispatchDepth;
                     }
+                    m_pending.store(m_queue.size(), std::memory_order_release);
                 } else {
                     if (m_queue.size() >= limit) return false;
                     m_queue.push_back(Entry{ m_epoch, std::move(name), std::move(fn) });
+                    m_pending.store(m_queue.size(), std::memory_order_release);
                     return true;
                 }
             }
@@ -102,15 +107,26 @@ namespace PanelFrame
             return accepted;
         }
 
+        // Lock-free idle check for per-frame Main::Update hook (60-240Hz).
+        // Always synchronized under m_mutex on every queue mutation.
+        [[nodiscard]] bool HasPending() const noexcept
+        {
+            return m_pending.load(std::memory_order_acquire) != 0;
+        }
+
         // Advance one frame and execute all ready tasks in strict FIFO order.
         // Returns number of tasks executed.
         std::size_t Drain(ErrorFn onError = nullptr)
         {
+            if (m_pending.load(std::memory_order_acquire) == 0) {
+                return 0;
+            }
             std::vector<Entry> batch;
             {
                 std::scoped_lock lock(m_mutex);
                 if (m_shuttingDown) {
                     m_queue.clear();
+                    m_pending.store(0, std::memory_order_release);
                     return 0;
                 }
                 ++m_epoch;
@@ -119,6 +135,7 @@ namespace PanelFrame
                     batch.push_back(std::move(m_queue.front()));
                     m_queue.pop_front();
                 }
+                m_pending.store(m_queue.size(), std::memory_order_release);
                 if (batch.empty()) return 0;
                 ++m_dispatchDepth;
             }
@@ -135,6 +152,7 @@ namespace PanelFrame
             std::scoped_lock lock(m_mutex);
             m_shuttingDown = true;
             m_queue.clear();
+            m_pending.store(0, std::memory_order_release);
         }
 
         [[nodiscard]] std::size_t Pending() const
@@ -189,6 +207,7 @@ namespace PanelFrame
 
         mutable std::mutex m_mutex;
         std::deque<Entry> m_queue;
+        std::atomic<std::size_t> m_pending{ 0 };
         std::uint64_t m_epoch = 0;
         std::uint32_t m_dispatchDepth = 0;
         std::size_t m_maxQueue = kDefaultMaxQueue;

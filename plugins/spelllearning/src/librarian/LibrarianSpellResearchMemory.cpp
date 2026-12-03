@@ -53,6 +53,10 @@ namespace Librarian::SpellResearchMemory
         std::mutex g_paidLock;
         std::unordered_map<RE::FormID, MM::PaidMask> g_paid;
 
+        // Game-thread lookup cache (FormID -> positive SpellMemory only; negative misses are not cached
+        // so spells added at runtime by SR Import or other mods are picked up immediately).
+        std::unordered_map<RE::FormID, SpellMemory> g_lookupCache;
+
         RE::FormID Resolve(const std::string& persistentId)
         {
             return persistentId.empty() ? 0 : SpellScanner::ResolvePersistentFormId(persistentId);
@@ -231,9 +235,21 @@ namespace Librarian::SpellResearchMemory
         return true;
     }
 
+    void InvalidateCache()
+    {
+        g_lookupCache.clear();
+    }
+
     std::optional<SpellMemory> Lookup(const RE::SpellItem* spell)
     {
         if (!g_installed || !spell) return std::nullopt;
+        if (g_importing && g_importing->value != kNotImporting) {
+            g_lookupCache.clear();
+        }
+        const RE::FormID id = spell->GetFormID();
+        if (const auto it = g_lookupCache.find(id); it != g_lookupCache.end()) {
+            return it->second;
+        }
         SpellMemory memory;
         // A spell in two tier lists takes the lowest: the first SR's own lookups would meet
         const auto tier = std::ranges::find_if(g_tierLists, [&](const auto* list) { return list->HasForm(spell); });
@@ -243,7 +259,8 @@ namespace Librarian::SpellResearchMemory
             if (g_archetypeSpells[a] && g_archetypeSpells[a]->HasForm(spell)) memory.archetypes.push_back(a);
         }
         if (memory.archetypes.empty()) return std::nullopt;
-        return memory;
+        auto [it, _] = g_lookupCache.emplace(id, std::move(memory));
+        return it->second;
     }
 
     RE::TESGlobal* Global(std::size_t archetype, std::size_t rank)
@@ -456,6 +473,7 @@ namespace Librarian::SpellResearchMemory
 
     void OnGameLoaded()
     {
+        InvalidateCache();
         std::string why;
         if (!Ready(why)) {
             if (g_installed) logger::debug("SpellResearch memory: save loaded - {}", why);

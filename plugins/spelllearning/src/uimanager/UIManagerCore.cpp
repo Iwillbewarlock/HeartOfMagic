@@ -110,7 +110,10 @@ bool UIManager::Initialize()
 
     // The page reads its language file as it loads, and holds it from then on:
     // bring it in line with the saved settings first (UIManagerLocale.cpp)
+    SetPanelViewActive(false);
     WritePanelLocaleFromSavedConfig();
+    // Pre-warm the themes cache on startup so JS OnLoadThemes never stalls render threads
+    (void)ReadPanelThemesJson();
 
     // The chosen host, else the other one (one installed, or the chosen one would not make
     // the view: the other)
@@ -128,6 +131,7 @@ bool UIManager::Initialize()
         logger::error("UIManager: neither PrismaUI nor Magelight UI made the panel - no panel");
         return false;
     }
+    SetPanelViewActive(true);
     if (m_host->Id() != chosen) logger::warn("UIManager: {} is not usable - the panel uses {}", chosen, m_host->Name());
     logger::info("UIManager: Panel view created on {}", m_host->Name());
 

@@ -5,6 +5,7 @@
 
 #include <atomic>
 #include <cstdint>
+#include <memory>
 #include <vector>
 
 namespace PanelFrameQueue
@@ -15,10 +16,42 @@ namespace PanelFrameQueue
         REL::Relocation<void (*)()> g_originalFrame;
         std::atomic<bool> g_installed{ false };
         std::atomic<std::uint32_t> g_mainThreadId{ 0 };
+        // Tracks in-flight fallback tasks (VR / unverified game versions) so PostOrRun
+        // never overtakes an earlier PostDeferred queued on AddTaskToGameThread.
+        std::atomic<std::size_t> g_fallbackInFlight{ 0 };
 
         void LogTaskError(const char* name, const char* what)
         {
             logger::error("PanelFrameQueue: task '{}' threw: {}", name ? name : "?", what ? what : "unknown");
+        }
+
+        void EnqueueFallbackTask(const char* label, std::function<void()> fn)
+        {
+            struct InFlightGuard
+            {
+                std::atomic<bool> released{ false };
+                void Release() noexcept
+                {
+                    if (!released.exchange(true, std::memory_order_acq_rel)) {
+                        g_fallbackInFlight.fetch_sub(1, std::memory_order_acq_rel);
+                    }
+                }
+                ~InFlightGuard() noexcept { Release(); }
+            };
+            g_fallbackInFlight.fetch_add(1, std::memory_order_acq_rel);
+            auto sharedGuard = std::make_shared<InFlightGuard>();
+            AddTaskToGameThread(label, [labelStr = std::string(label), fn = std::move(fn), sharedGuard = std::move(sharedGuard)]() mutable {
+                // Decrement on task start (FIFO guarantees prior fallback tasks already completed)
+                // so nested PostOrRun inside this task runs inline instead of deferring a frame.
+                sharedGuard->Release();
+                try {
+                    if (fn) fn();
+                } catch (const std::exception& e) {
+                    LogTaskError(labelStr.c_str(), e.what());
+                } catch (...) {
+                    LogTaskError(labelStr.c_str(), "unknown exception");
+                }
+            });
         }
 
         // Runs on EVERY Main::Update frame (main menu, paused, and live gameplay) so the panel
@@ -29,6 +62,7 @@ namespace PanelFrameQueue
             if (g_mainThreadId.load(std::memory_order_relaxed) == 0) {
                 g_mainThreadId.store(REX::W32::GetCurrentThreadId(), std::memory_order_relaxed);
             }
+            if (!g_core.HasPending()) return;
             const GameThreadFlag::Scope onMainScope;
             g_core.Drain(&LogTaskError);
         }
@@ -46,7 +80,11 @@ namespace PanelFrameQueue
             if (REL::Module::IsSE()) {
                 candidates = { 0x748 };
             } else if (version >= REL::Version{ 1, 7, 0, 0 }) {
-                candidates = { 0xC38, 0xC3D };
+                // 1.7.x Main::Update call-site offsets are not yet verified; use the SKSE fallback
+                // rather than risking a patch on a non-matching 0xE8 byte.
+                logger::info("PanelFrameQueue: Skyrim {} detected (unverified Main::Update offset) - using SKSE game task fallback",
+                    version.string("."));
+                return 0;
             } else if (version >= REL::Version{ 1, 6, 1130, 0 }) {
                 candidates = { 0xC26, 0xC2B };
             } else {
@@ -109,7 +147,7 @@ namespace PanelFrameQueue
     {
         const char* label = name ? name : "panel";
         if (!IsInstalled()) {
-            AddTaskToGameThread(label, std::move(fn));
+            EnqueueFallbackTask(label, std::move(fn));
             return;
         }
         if (!g_core.PostDeferred(label, std::move(fn), critical)) {
@@ -121,16 +159,16 @@ namespace PanelFrameQueue
     {
         const char* label = name ? name : "panel";
         if (!IsInstalled()) {
-            if (IsOnGameThread()) {
+            if (IsOnGameThread() && g_fallbackInFlight.load(std::memory_order_acquire) == 0) {
                 try {
-                    fn();
+                    if (fn) fn();
                 } catch (const std::exception& e) {
                     LogTaskError(label, e.what());
                 } catch (...) {
                     LogTaskError(label, "unknown exception");
                 }
             } else {
-                AddTaskToGameThread(label, std::move(fn));
+                EnqueueFallbackTask(label, std::move(fn));
             }
             return;
         }

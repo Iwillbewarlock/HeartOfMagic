@@ -65,6 +65,8 @@ public:
     // not the key also gets through to the view, which it does not always.
     void OnEscapePressed();
     bool IsInitialized() const { return m_isInitialized; }
+    // Active UI framework id ("prismaui" / "magelight") currently drawing the panel, or "" before init
+    [[nodiscard]] const char* ActivePanelHostId() const { return m_host ? m_host->Id() : ""; }
     
     // Settings (the pause also changes how a host-bound panel key opens it)
     void SetPauseGameOnFocus(bool pause);

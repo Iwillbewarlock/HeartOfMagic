@@ -2,6 +2,8 @@
 
 #include "XPSource.h"
 #include <atomic>
+#include <condition_variable>
+#include <memory>
 #include <thread>
 #include <mutex>
 
@@ -42,7 +44,7 @@ public:
           )
     {}
 
-    ~PassiveLearningSource() override { Shutdown(); }
+    ~PassiveLearningSource() override;
 
     void Initialize() override;
     void Shutdown() override;
@@ -61,17 +63,23 @@ public:
     static PassiveLearningSource* GetSingleton();
 
 private:
+    void StartPolling();
+    void StopPolling(bool allowLog);
     void PollLoop();
     void GrantPassiveXP(float gameHoursElapsed);
-    float GetTierCap(RE::FormID spellId) const;
-    bool IsSpellEligible(RE::FormID spellId) const;
+    static float TierCapFor(const Settings& settings, const std::string& tier);
+    static bool IsSpellEligibleFor(const Settings& settings, RE::FormID spellId, const std::string& tier);
 
     Settings m_settings;
     mutable std::mutex m_settingsMutex;
 
-    // Polling thread
+    // Polling thread (lazy-started only while enabled, woken immediately by m_cv on stop)
     std::atomic<bool> m_running{false};
+    std::mutex m_threadMutex;
+    std::mutex m_cvMutex;
+    std::condition_variable m_cv;
     std::thread m_pollThread;
+    std::shared_ptr<std::atomic<bool>> m_alive = std::make_shared<std::atomic<bool>>(true);
 
     // Game time tracking
     float m_lastGameTime = 0.0f;   // game hours (Calendar::GetHoursPassed)

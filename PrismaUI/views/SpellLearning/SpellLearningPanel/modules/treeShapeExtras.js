@@ -95,7 +95,7 @@ var TreeShapeExtras = {
     showHelp: function (rowKey) {
         if (!rowKey || !this.HELP_META[rowKey]) return;
         var box = typeof document !== 'undefined' ? document.getElementById('ts_helpBox') : null;
-        if (this._activeHelpKey === rowKey && box && box.innerHTML) return;
+        if (this._activeHelpKey === rowKey && box && box.childNodes && box.childNodes.length > 0) return;
         this._activeHelpKey = rowKey;
         this.renderHelp();
     },
@@ -128,6 +128,11 @@ var TreeShapeExtras = {
     markStale: function () {
         this._metricsGen++;
         this._stale = true;
+        var box = typeof document !== 'undefined' ? document.getElementById('ts_metricsBox') : null;
+        if (box && this._lastMetrics && box.childNodes && box.childNodes.length > 0) {
+            box.classList.add('is-stale');
+            return;
+        }
         this.renderMetrics();
     },
 
@@ -142,7 +147,12 @@ var TreeShapeExtras = {
         if (typeof TreeShapeMetrics === 'undefined' || !input) return;
         var gen = ++this._metricsGen;
         this._stale = true;
-        this.renderMetrics();
+        var box = typeof document !== 'undefined' ? document.getElementById('ts_metricsBox') : null;
+        if (box && this._lastMetrics && box.childNodes && box.childNodes.length > 0) {
+            box.classList.add('is-stale');
+        } else {
+            this.renderMetrics();
+        }
         var self = this;
         TreeShapeMetrics.measureAsync(
             input,

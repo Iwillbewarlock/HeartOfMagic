@@ -49,27 +49,44 @@ var PanelHostSettingTest = {
         var oldSettings = g.settings, oldDocument = g.document, oldAutoSave = g.autoSaveSettings;
         var self = this;
         try {
-            var els = { panelHostSelect: this._el() };
+            var noteEl = {
+                textContent: '',
+                _cls: { hidden: true },
+                classList: {
+                    add: function(c) { noteEl._cls[c] = true; },
+                    remove: function(c) { delete noteEl._cls[c]; },
+                    contains: function(c) { return !!noteEl._cls[c]; }
+                }
+            };
+            var els = { panelHostSelect: this._el(), panelHostActive: noteEl };
             var saves = 0;
             g.document = { getElementById: function(id) { return els[id] || null; } };
             g.autoSaveSettings = function() { saves++; };
             g.settings = {};
             var PH = g.PanelHostSetting;
+            PH.activeHost = '';
 
             PH.init();
             self.check(els.panelHostSelect.value === 'prismaui', 'no saved setting: PrismaUI');
+            self.check(noteEl.classList.contains('hidden'), 'active note hidden before C++ reports activePanelHost');
 
             els.panelHostSelect.value = 'magelight';
             els.panelHostSelect.fire('change');
             self.check(g.settings.panelHost === 'magelight' && saves === 1, 'choosing Magelight saves it');
 
             var config = PH.saveTo({});
-            self.check(config.panelHost === 'magelight', 'saved as config.panelHost');
+            self.check(config.panelHost === 'magelight' && config.activePanelHost === undefined, 'saved as config.panelHost without activePanelHost');
 
             g.settings = {};
-            PH.loadFrom(config);
+            PH.loadFrom({ panelHost: 'magelight', activePanelHost: 'prismaui' });
             self.check(g.settings.panelHost === 'magelight' && els.panelHostSelect.value === 'magelight',
                 'save -> load keeps Magelight');
+            self.check(!noteEl.classList.contains('hidden') && noteEl.textContent.indexOf('PrismaUI') >= 0 && noteEl.textContent.indexOf('Magelight UI') >= 0,
+                'active note shows running host and pending restart switch');
+
+            PH.loadFrom({ panelHost: 'prismaui', activePanelHost: 'prismaui' });
+            self.check(!noteEl.classList.contains('hidden') && noteEl.textContent.indexOf('PrismaUI') >= 0 && noteEl.textContent.indexOf('restart') < 0,
+                'active note shows running host when matching selection');
 
             PH.loadFrom({ panelHost: 'ultralight' });
             self.check(g.settings.panelHost === 'prismaui' && els.panelHostSelect.value === 'prismaui',

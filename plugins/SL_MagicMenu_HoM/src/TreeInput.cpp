@@ -157,31 +157,48 @@ namespace HomAddon
             std::abs(it->sy - a_before->second) > kSamePlace) {
             menu.hovered = -1;
         }
+        menu.hoverCheckDirty = true;
         menu.tooltipDue = true;
     }
 
-    // review v11 #10: a redraw can put another mark (or none) under a still mouse without a roll-out, so each frame while a node is
-    // hovered its hit area is tested at the mouse (one hitTest, only while hovering); off it, the hover, its outline and (through
-    // RedrawTooltip) the tooltip go. The layout mode drops the hover at once (f83dc6f3 did so at the mode's start, W:6099)
+    // review v11 #10: a redraw can put another mark (or none) under a still mouse without a roll-out, so while a node is
+    // hovered its hit area is tested whenever the mouse moves or the tree redraws; off it, the hover, its outline and
+    // (through RedrawTooltip) the tooltip go. The layout mode drops the hover at once (f83dc6f3 did so at the mode's start, W:6099)
     void DropStaleHover(RE::GFxMovieView* a_movie, RE::GFxValue& a_content)
     {
         auto& menu = Menu();
-        if (menu.hovered < 0) return;
-        auto clip = NodeClip(a_content, menu.hovered);
+        if (menu.hovered < 0) {
+            menu.hoverCheckMouse.reset();
+            return;
+        }
         if (menu.layoutMode) {
+            auto clip = NodeClip(a_content, menu.hovered);
             if (clip.IsDisplayObject()) ShowFocus(clip, false);
             menu.hovered = -1;
+            menu.hoverCheckMouse.reset();
             menu.tooltipDue = true;
             return;
         }
-        auto hit = clip.IsDisplayObject() ? Child(clip, "hit") : RE::GFxValue{};
         const auto at = RootMouse(a_movie);
-        if (!hit.IsDisplayObject() || !at) return;
+        if (!at) return;
+        const bool samePos = menu.hoverCheckMouse &&
+            std::abs(at->first - menu.hoverCheckMouse->first) < 0.25 &&
+            std::abs(at->second - menu.hoverCheckMouse->second) < 0.25;
+        if (samePos && !menu.hoverCheckDirty && menu.hoverCheckEpoch == menu.epoch) {
+            return;
+        }
+        menu.hoverCheckMouse = at;
+        menu.hoverCheckEpoch = menu.epoch;
+        menu.hoverCheckDirty = false;
+        auto clip = NodeClip(a_content, menu.hovered);
+        auto hit = clip.IsDisplayObject() ? Child(clip, "hit") : RE::GFxValue{};
+        if (!hit.IsDisplayObject()) return;
         RE::GFxValue result;
         std::array<RE::GFxValue, 3> args{ RE::GFxValue(at->first), RE::GFxValue(at->second), RE::GFxValue(true) };  // shapeFlag: the polygon
         if (!hit.Invoke("hitTest", &result, args.data(), args.size()) || !result.IsBool() || result.GetBool()) return;
         ShowFocus(clip, false);
         menu.hovered = -1;
+        menu.hoverCheckMouse.reset();
     }
 
     void TakeNodeClick(RE::GFxMovieView* a_movie, RE::GFxValue& a_content, const BlockApi::Context& a_context, const Spells::Snapshot& a_snapshot)

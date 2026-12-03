@@ -512,11 +512,66 @@
     color: var(--status-working, #e8a84c);
     margin-left: 0.35em;
 }
+.preset-name-modal {
+    width: min(92vw, 22em);
+    max-width: 92vw;
+}
+
 .hom-sim-expand-btn {
     margin: 0.4em 0.7em;
 }
 
-/* Narrow viewport / 4:3: stack split modals vertically as a flex column */
+/* Narrow viewport, 4:3, or narrow panel on ultrawide monitors: stack split modals vertically */
+body.hom-narrow-panel #blacklist-modal .blacklist-modal.blacklist-modal-wide,
+body.hom-narrow-panel #starting-spells-modal .starting-spells-modal {
+    width: min(94vw, 48em);
+    height: 88vh;
+}
+body.hom-narrow-panel .hom-modal-split,
+body.hom-narrow-panel .hom-modal-split.roots-split {
+    display: flex;
+    flex-direction: column;
+}
+body.hom-narrow-panel .hom-split-left {
+    border-right: 0;
+    border-bottom: 1px solid var(--divider);
+    flex: 0 0 auto;
+    max-height: 32vh;
+}
+body.hom-narrow-panel .hom-split-left .hom-pane-scroll {
+    flex: 0 1 auto;
+    min-height: 0;
+    max-height: 22vh;
+    overflow-y: auto;
+}
+body.hom-narrow-panel .hom-split-right {
+    flex: 1 1 0;
+    min-height: 0;
+}
+body.hom-narrow-panel .roots-split .hom-split-left {
+    max-height: none;
+}
+body.hom-narrow-panel .roots-split .hom-split-left .hom-pane-scroll {
+    flex: none;
+    min-height: auto;
+    max-height: none;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35em;
+    padding: 0.55em 0.8em;
+    overflow-y: visible;
+}
+body.hom-narrow-panel .roots-split .roots-school-item {
+    border: 1px solid var(--divider);
+    padding: 0.4em 0.65em;
+    flex: 1 1 auto;
+}
+body.hom-narrow-panel .roots-split .roots-school-item.active {
+    border-color: var(--accent-gold);
+    border-left: 1px solid var(--accent-gold);
+    padding-left: 0.65em;
+}
+
 @media (max-width: 1080px) {
     #blacklist-modal .blacklist-modal.blacklist-modal-wide,
     #starting-spells-modal .starting-spells-modal {

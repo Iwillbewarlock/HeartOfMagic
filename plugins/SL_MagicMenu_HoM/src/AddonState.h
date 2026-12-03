@@ -11,6 +11,7 @@
 
 #include <array>
 #include <atomic>
+#include <chrono>
 #include <cstddef>
 #include <cstdint>
 #include <map>
@@ -58,8 +59,12 @@ namespace HomAddon
     // field sits where the core drew it in the card's box (x from kPad, y from the box's top)
     inline constexpr double kCardPad = kCardTop;
     inline constexpr double kLineFactor = 1.25;  // a text line's height per size unit until the host's Context gives the font's
-    inline constexpr int kPollFrames = 15;       // HoM state is asked for again this often
-    inline constexpr int kNoDataFrames = 600;    // frames without HoM's state for the school before the card stops saying "loading"
+    // Time-based HoM state polling (refresh rate independent across 60-240Hz):
+    // fast while the active school still waits for its first snapshot, slower once loaded.
+    inline constexpr auto kPollIntervalNoData = std::chrono::milliseconds(250);
+    inline constexpr auto kPollIntervalLive = std::chrono::milliseconds(500);
+    inline constexpr auto kPollIntervalPaused = std::chrono::milliseconds(1000);
+    inline constexpr auto kNoDataTimeout = std::chrono::milliseconds(10000);
 
     // The active school's state counts over its non-dup nodes (Q2); available = Spells::Learnable, candidates = those of them
     // with a place in the tree
@@ -99,6 +104,7 @@ namespace HomAddon
         std::uint64_t generation = 0;  // the open it belongs to
         bool firstFrame = true;        // no frame call seen yet this menu
         int frame = 0;
+        std::chrono::steady_clock::time_point lastPollAt{};  // last periodic RequestState timestamp
         std::uint32_t sharedFrameSeq = 0;  // fix round 1 I1: the host frame whose shared work ran (Selection::TakesSharedWork)
         bool refresh = true;           // ask Spells for HoM's state at the end of this frame
         bool dirty = true;             // the cards are drawn again ('SLMD')
@@ -118,9 +124,9 @@ namespace HomAddon
         std::uint32_t lastRequest = 0;           // the requestId of the add-on's last 'SLMS' (Task 7's tree click; 0 = none)
         SchoolInfo schoolInfo;
         std::set<std::string> availabilityLogged;
-        std::string uncoveredSchool;             // the school no snapshot has had since frame uncoveredFrom
-        int uncoveredFrom = 0;
-        bool noData = false;                     // kNoDataFrames passed without HoM's state for uncoveredSchool
+        std::string uncoveredSchool;             // the school no snapshot has had since uncoveredSince
+        std::chrono::steady_clock::time_point uncoveredSince{};
+        bool noData = false;                     // kNoDataTimeout passed without HoM's state for uncoveredSchool
         TextFit::Log textLog{ {}, {}, kLogPrefix };  // the Q4 cut / room lines and the Q2 states logged this menu
         TextFit::Metrics metrics{ 0.0, kLineFactor, kLineFactor };  // the host's (Context), the fallback until the first frame
         std::array<std::optional<TextFit::Metrics>, kBlockCount> drawnWith;  // the metrics each block was last drawn with
@@ -139,6 +145,9 @@ namespace HomAddon
         RE::FormID pickShown = 0;      // the card's form when U picked (Selection::StaleKeyPick)
         // the tree window (Task 7): the hovered node and its tooltip, the nodes of the last draw, a node click to act on
         int hovered = -1;                         // the node clip under the mouse (onRollOver / onRollOut record it; spec v10 T6)
+        std::optional<std::pair<double, double>> hoverCheckMouse;  // last mouse position tested by DropStaleHover
+        std::uint64_t hoverCheckEpoch = 0;        // snapshot epoch at last DropStaleHover check
+        bool hoverCheckDirty = true;              // tree redrew since last DropStaleHover check
         int tooltipFor = -1;                      // the node the tooltip shows (-1: none)
         bool tooltipDue = false;                  // the tree was drawn again: the tooltip is drawn again too
         std::uint32_t tooltipGeneration = 0;      // Context::overlayGeneration of the overlay the tooltip was drawn into

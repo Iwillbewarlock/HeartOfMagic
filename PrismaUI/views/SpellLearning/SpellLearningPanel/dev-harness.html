@@ -1052,6 +1052,7 @@
                                     <div class="setting-info">
                                         <span class="setting-label" data-i18n="settings.ui.panelHost">Panel Framework</span>
                                         <span class="setting-desc" data-i18n="settings.ui.panelHostDesc">Which installed UI framework draws this panel. Takes effect after restarting the game; if the chosen one is not installed, the other is used.</span>
+                                        <span class="setting-desc panel-host-active hidden" id="panelHostActive"></span>
                                     </div>
                                     <select id="panelHostSelect" class="setting-select">
                                         <option value="prismaui">PrismaUI</option>
@@ -1898,11 +1899,11 @@
                             <span class="settings-block-title" data-i18n="settings.treeGen.title">Tree Generation</span>
                         </div>
                         <div class="settings-block-content">
-                            <div class="setting-hint" style="font-size: 0.8em; color: var(--text-muted); margin-bottom: 12px; padding: 8px; background: rgba(0,0,0,0.2); border-radius: 4px;" data-i18n="settings.treeGen.importHint">These settings control how an imported tree is checked.</div>
+                            <div class="setting-hint" style="font-size: 0.8em; color: var(--text-muted); margin-bottom: 12px; padding: 8px; background: var(--btn-bg, rgba(0,0,0,0.2)); border-radius: 4px;" data-i18n="settings.treeGen.importHint">These settings control how an imported tree is checked.</div>
                         
                             <!-- Validation Settings -->
-                            <div class="settings-subsection" style="margin-left: 8px; padding-left: 8px; border-left: 2px solid var(--accent-orange);">
-                                <div class="settings-sublabel" style="font-size: 0.75em; color: var(--accent-orange); margin-bottom: 8px;" data-i18n="settings.treeGen.validationAutofix">Validation &amp; auto-fix</div>
+                            <div class="settings-subsection" style="margin-left: 8px; padding-left: 8px; border-left: 2px solid var(--status-working, #e0a860);">
+                                <div class="settings-sublabel" style="font-size: 0.75em; color: var(--status-working, #e0a860); margin-bottom: 8px;" data-i18n="settings.treeGen.validationAutofix">Validation &amp; auto-fix</div>
                                 <div class="setting-row">
                                     <div class="setting-info">
                                         <span class="setting-label" data-i18n="settings.treeGen.aggressivePath">Aggressive Path Validation</span>
@@ -1982,7 +1983,7 @@
     <!-- Preset Name Prompt Modal -->
     <div id="preset-name-modal" class="modal hidden">
         <div class="modal-backdrop"></div>
-        <div class="modal-content" style="width: 320px;">
+        <div class="modal-content preset-name-modal">
             <div class="modal-header">
                 <h3 id="preset-name-title" data-i18n="modals.presetName.title">Save Preset</h3>
                 <button class="modal-close" id="preset-name-close"><span class="hom-icon" data-icon="close" aria-hidden="true"></span></button>
@@ -2073,10 +2074,13 @@
                         <button type="button" class="btn btn-sm hom-sim-mode-btn" data-sim-mode="function" data-i18n="modals.blacklist.simModeFunc">Similar function</button>
                     </div>
                     <label class="hom-sim-cross-label">
-                        <input type="checkbox" id="blacklist-similar-cross" checked>
+                        <span class="toggle-switch">
+                            <input type="checkbox" id="blacklist-similar-cross" checked>
+                            <span class="toggle-slider"></span>
+                        </span>
                         <span data-i18n="modals.blacklist.simCrossPlugin">Different mods only</span>
                     </label>
-                    <select id="blacklist-similar-school" class="hom-sim-select">
+                    <select id="blacklist-similar-school" class="setting-select hom-sim-select">
                         <option value="all" data-i18n="modals.blacklist.simAllSchools">All schools</option>
                         <option value="Destruction" data-i18n="chips.school.destruction">Destruction</option>
                         <option value="Restoration" data-i18n="chips.school.restoration">Restoration</option>

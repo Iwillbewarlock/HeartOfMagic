@@ -62,9 +62,39 @@ namespace
         return std::string(std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>());
     }
 
-    // The content a write of which failed (the view holds the file): not tried again this session
-    std::mutex g_failedLocaleMutex;
+    // Resolves a panel subdirectory relative to SkyrimSE.exe first, falling back to CWD.
+    std::filesystem::path ResolvePanelSubDir(const char* relPath)
+    {
+        std::error_code ec;
+        wchar_t exe[MAX_PATH] = {};
+        if (::GetModuleFileNameW(nullptr, exe, MAX_PATH) > 0) {
+            const auto fromExe = std::filesystem::path(exe).parent_path() / relPath;
+            if (std::filesystem::is_directory(fromExe, ec)) return fromExe;
+        }
+        const auto rel = std::filesystem::path(relPath);
+        if (std::filesystem::is_directory(rel, ec)) return rel;
+        return {};
+    }
+
+    std::filesystem::path ResolvePanelLangDir()
+    {
+        return ResolvePanelSubDir(kPanelLangFolder);
+    }
+
+    // Serializes all user_locale.js writes (game thread + config save worker) and guards
+    // view-active / last-failed state so concurrent saves never race on user_locale.js.tmp.
+    std::mutex g_localeWriteMutex;
     std::string g_failedLocaleContent;
+    bool g_panelViewActive = false;
+}
+
+void SetPanelViewActive(bool active)
+{
+    std::lock_guard<std::mutex> lock(g_localeWriteMutex);
+    g_panelViewActive = active;
+    if (!active) {
+        g_failedLocaleContent.clear();
+    }
 }
 
 void WritePanelLocale(const nlohmann::json& config)
@@ -75,11 +105,16 @@ void WritePanelLocale(const nlohmann::json& config)
         return;
     }
 
-    std::filesystem::path path = std::filesystem::path(kPanelLangFolder) / kPanelUserLocaleFile;
-    std::error_code ec;
-    // No panel installed where expected: do not create its folders
-    if (!std::filesystem::is_directory(path.parent_path(), ec)) return;
+    std::lock_guard<std::mutex> lock(g_localeWriteMutex);
+    // While the panel view exists it already loaded user_locale.js (and holds the handle on Windows/USVFS).
+    // Next session's WritePanelLocaleFromSavedConfig() updates the file before view creation.
+    if (g_panelViewActive) return;
 
+    const auto langDir = ResolvePanelLangDir();
+    if (langDir.empty()) return;
+
+    std::filesystem::path path = langDir / kPanelUserLocaleFile;
+    std::error_code ec;
     bool exists = std::filesystem::exists(path, ec);
     // '' means "whatever locale.js says": with no file that is already the case
     if (code.empty() && !exists) return;
@@ -90,15 +125,12 @@ void WritePanelLocale(const nlohmann::json& config)
                     "window._i18nUserLocale = '") + code + "';\r\n";
 
     if (exists && ReadWholeFile(path) == content) return;
+    if (content == g_failedLocaleContent) return;
 
-    {
-        std::lock_guard<std::mutex> lock(g_failedLocaleMutex);
-        if (content == g_failedLocaleContent) return;   // held by the view: next start (see the top)
-    }
     if (FileUtils::WriteAtomically(path, content, false)) {
+        g_failedLocaleContent.clear();
         logger::info("UIManager: panel language file set to '{}'", code);
     } else {
-        std::lock_guard<std::mutex> lock(g_failedLocaleMutex);
         g_failedLocaleContent = content;
         logger::warn("UIManager: could not write {} (the panel holds it) - written before the panel opens next time",
                      PathText::Utf8(path));
@@ -127,7 +159,10 @@ namespace
     // window._i18nLocale = 'ko'; -> "ko" ('' when the file or the line is not there)
     std::string ReadDefaultLocale()
     {
-        auto text = ReadWholeFile(std::filesystem::path(kPanelLangFolder) / kPanelDefaultLocaleFile);
+        const auto langDir = ResolvePanelLangDir();
+        const auto path = langDir.empty() ? (std::filesystem::path(kPanelLangFolder) / kPanelDefaultLocaleFile)
+                                          : (langDir / kPanelDefaultLocaleFile);
+        auto text = ReadWholeFile(path);
         auto at = text.find(kDefaultLocaleVar);
         if (at == std::string::npos) return {};
         auto quote = text.find_first_of("'\"", at);
@@ -148,6 +183,8 @@ std::string ResolvePanelLocale(const nlohmann::json& config)
 
 std::filesystem::path PanelLanguageFile(const std::string& localeCode)
 {
+    const auto langDir = ResolvePanelLangDir();
+    if (!langDir.empty()) return langDir / (localeCode + ".json");
     return std::filesystem::path(kPanelLangFolder) / (localeCode + ".json");
 }
 
@@ -219,15 +256,7 @@ namespace
 
     std::filesystem::path ResolvePanelThemesDir()
     {
-        std::error_code ec;
-        wchar_t exe[MAX_PATH] = {};
-        if (::GetModuleFileNameW(nullptr, exe, MAX_PATH) > 0) {
-            const auto fromExe = std::filesystem::path(exe).parent_path() / kPanelThemesRelPath;
-            if (std::filesystem::is_directory(fromExe, ec)) return fromExe;
-        }
-        const auto rel = std::filesystem::path(kPanelThemesRelPath);
-        if (std::filesystem::is_directory(rel, ec)) return rel;
-        return {};
+        return ResolvePanelSubDir(kPanelThemesRelPath);
     }
 
     std::string ReadCappedFile(const std::filesystem::path& path)
@@ -237,10 +266,20 @@ namespace
         if (ec || sz == 0 || sz > kMaxThemeFileBytes) return {};
         return ReadWholeFile(path);
     }
+
+    // Cached once per game session so JS OnLoadThemes never stalls render/page threads on disk I/O
+    std::mutex g_themesCacheMutex;
+    bool g_themesCached = false;
+    std::string g_themesCacheJson;
 }
 
 std::string ReadPanelThemesJson()
 {
+    {
+        std::lock_guard<std::mutex> lock(g_themesCacheMutex);
+        if (g_themesCached) return g_themesCacheJson;
+    }
+
     nlohmann::json result = nlohmann::json::array();
     const auto dir = ResolvePanelThemesDir();
     if (dir.empty()) return result.dump();
@@ -294,5 +333,11 @@ std::string ReadPanelThemesJson()
         clean["cssFile"] = cssFile;
         result.push_back(std::move(clean));
     }
-    return result.dump();
+    std::string dumped = result.dump();
+    {
+        std::lock_guard<std::mutex> lock(g_themesCacheMutex);
+        g_themesCacheJson = dumped;
+        g_themesCached = true;
+    }
+    return dumped;
 }

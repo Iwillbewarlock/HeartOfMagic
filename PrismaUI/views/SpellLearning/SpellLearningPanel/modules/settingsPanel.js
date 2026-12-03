@@ -2265,18 +2265,25 @@ function initializeHeartSettings() {
         });
     }
 
-    // Node font size slider
+    // Node font size slider (debounce redraw while dragging, persist on release)
     var nodeFontSize = document.getElementById('tree-node-font-size');
     var nodeFontSizeVal = document.getElementById('tree-node-font-size-val');
     if (nodeFontSize) {
+        var _nodeFontRenderTimer = null;
         nodeFontSize.value = settings.nodeFontSize || DEFAULT_NODE_FONT_SIZE;
         if (nodeFontSizeVal) nodeFontSizeVal.textContent = settings.nodeFontSize || DEFAULT_NODE_FONT_SIZE;
         nodeFontSize.addEventListener('input', function() {
-            settings.nodeFontSize = parseInt(this.value);
+            settings.nodeFontSize = parseInt(this.value, 10);
             if (nodeFontSizeVal) nodeFontSizeVal.textContent = this.value;
-            if (typeof CanvasRenderer !== 'undefined') {
-                CanvasRenderer._needsRender = true;
-            }
+            if (_nodeFontRenderTimer) clearTimeout(_nodeFontRenderTimer);
+            _nodeFontRenderTimer = setTimeout(function() {
+                _nodeFontRenderTimer = null;
+                if (typeof CanvasRenderer !== 'undefined') CanvasRenderer._needsRender = true;
+            }, 80);
+        });
+        nodeFontSize.addEventListener('change', function() {
+            if (_nodeFontRenderTimer) { clearTimeout(_nodeFontRenderTimer); _nodeFontRenderTimer = null; }
+            if (typeof CanvasRenderer !== 'undefined') CanvasRenderer._needsRender = true;
             autoSaveSettings();
         });
     }

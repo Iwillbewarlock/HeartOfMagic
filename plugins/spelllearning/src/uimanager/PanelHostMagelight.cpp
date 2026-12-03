@@ -21,7 +21,9 @@
 
 #include <atomic>
 #include <filesystem>
+#include <memory>
 #include <string>
+#include <vector>
 
 namespace
 {
@@ -44,6 +46,8 @@ namespace
     // A close came after the host had already run our entry (CancelUIModeRequest: Denied):
     // its UIModeEntered is on its way and is not an open - it is let go, not announced
     bool g_dropNextEntered = false;
+    // Set when an asynchronous UIModeRefused arrives because another mod holds the screen
+    bool g_asyncRefusalBusy = false;
 
     const char* LastError()
     {
@@ -64,11 +68,12 @@ namespace
 
     bool PostToGame(std::function<void()>&& task)
     {
-        auto* boxed = new std::function<void()>(std::move(task));
-        if (g_api->PostGameTask(&RunPosted, boxed) != ML::Result::Ok) {
-            delete boxed;
+        if (!g_api || !g_api->PostGameTask) return false;
+        auto boxed = std::make_unique<std::function<void()>>(std::move(task));
+        if (g_api->PostGameTask(&RunPosted, boxed.get()) != ML::Result::Ok) {
             return false;
         }
+        boxed.release();
         return true;
     }
 
@@ -180,6 +185,10 @@ namespace
                 if (!ours) return;
                 g_requested = false;
                 g_dropNextEntered = false;
+                {
+                    const auto owner = (g_api && g_api->GetUIModeOwner) ? g_api->GetUIModeOwner() : 0;
+                    g_asyncRefusalBusy = (owner != 0 && owner != g_mod);
+                }
                 // A late refusal of an older request leaves an open panel on screen
                 if (!g_own) g_api->ShowView(view, false);
                 ui->OnHostRefused(!detail.empty() ? detail.c_str() : "refused");
@@ -271,7 +280,15 @@ namespace
             const auto r = g_api->CreateViewEx(g_mod, &d, &view);
             logger::info("UIManager: [magelight] CreateViewEx(\"{}\") -> {} view {} {}", m_path, static_cast<int>(r), view,
                 r == ML::Result::Ok ? "" : LastError());
-            if (r != ML::Result::Ok || !view) return false;
+            if (r != ML::Result::Ok || !view) {
+                // Clean up mod registration immediately on Create failure so fallback to PrismaUI
+                // does not leave a dangling OnEvent sink (never call UnregisterMod in static dtor).
+                if (g_api && g_mod && g_api->UnregisterMod) {
+                    g_api->UnregisterMod(g_mod);
+                }
+                g_mod = 0;
+                return false;
+            }
             g_view = view;
             if (g_api->QueryCapability("mainMenu") == 1) {
                 logger::info("UIManager: [magelight] SetViewMainMenu -> {}",
@@ -287,12 +304,15 @@ namespace
 
         void RegisterListener(const char* name, Listener fn) override
         {
-            // Lives as long as the view (the game run): never freed
-            auto* box = new ListenerBox{ fn, name };
-            const auto r = g_api->RegisterJSListenerEx(g_view, name, &ListenerThunk, box);
+            auto box = std::make_unique<ListenerBox>(ListenerBox{ std::move(fn), name });
+            const auto r = g_api->RegisterJSListenerEx(g_view, name, &ListenerThunk, box.get());
             if (r != ML::Result::Ok) {
                 logger::error("UIManager: [magelight] listener '{}' refused ({}): {}", name, static_cast<int>(r), LastError());
+                return;
             }
+            // Intentional process-lifetime leak on success: Magelight's render/page thread may
+            // invoke ListenerThunk during shutdown after static UIManager destruction.
+            (void)box.release();
         }
 
         void InteropCall(const char* function, const char* argument) override
@@ -306,6 +326,7 @@ namespace
         {
             m_refusal.clear();
             m_refusalBusy = false;
+            g_asyncRefusalBusy = false;
             if (g_dead.load(std::memory_order_acquire)) {
                 m_refusal = "Magelight overlay is off";
                 return false;
@@ -354,7 +375,7 @@ namespace
         }
 
         const char* LastRefusal() const override { return m_refusal.c_str(); }
-        bool LastRefusalBusy() const override { return m_refusalBusy; }
+        bool LastRefusalBusy() const override { return m_refusalBusy || g_asyncRefusalBusy; }
 
         bool BindPanelKey(std::uint32_t dxScancode, bool pauseGame) override
         {
