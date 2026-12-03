@@ -1,11 +1,9 @@
 // Auto-generated from ja.json - do not edit directly
 window._i18nPreload = {
-    "_meta": {
-        "language": "日本語",
-        "locale": "ja",
-        "author": "Claude（機械翻訳）",
-        "version": "2.0.0"
-    },
+    "_meta.language": "日本語",
+    "_meta.locale": "ja",
+    "_meta.author": "Claude（機械翻訳）",
+    "_meta.version": "2.0.0",
     "buildProgress.analyzingSpellRelationships": "呪文の関連性を分析中...",
     "buildProgress.buildFailed": "構築失敗",
     "buildProgress.statusNoSpells": "呪文がスキャンされていません — 先にスキャンしてください",

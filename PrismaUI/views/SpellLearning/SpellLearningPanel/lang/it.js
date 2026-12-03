@@ -1,11 +1,9 @@
 // Auto-generated from it.json - do not edit directly
 window._i18nPreload = {
-    "_meta": {
-        "language": "Italiano",
-        "locale": "it",
-        "author": "Claude (traduzione automatica)",
-        "version": "2.0.0"
-    },
+    "_meta.language": "Italiano",
+    "_meta.locale": "it",
+    "_meta.author": "Claude (traduzione automatica)",
+    "_meta.version": "2.0.0",
     "buildProgress.analyzingSpellRelationships": "Analisi delle relazioni tra incantesimi...",
     "buildProgress.buildFailed": "Costruzione fallita",
     "buildProgress.statusNoSpells": "Nessun incantesimo scansionato: esegui prima la scansione",

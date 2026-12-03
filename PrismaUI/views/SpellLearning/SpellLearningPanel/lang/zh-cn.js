@@ -1,11 +1,9 @@
 // Auto-generated from zh-cn.json - do not edit directly
 window._i18nPreload = {
-    "_meta": {
-        "language": "简体中文",
-        "locale": "zh-cn",
-        "author": "Claude（机器翻译）",
-        "version": "2.0.0"
-    },
+    "_meta.language": "简体中文",
+    "_meta.locale": "zh-cn",
+    "_meta.author": "Claude（机器翻译）",
+    "_meta.version": "2.0.0",
     "buildProgress.analyzingSpellRelationships": "正在分析法术关联...",
     "buildProgress.buildFailed": "构建失败",
     "buildProgress.statusNoSpells": "尚未扫描法术——请先扫描",

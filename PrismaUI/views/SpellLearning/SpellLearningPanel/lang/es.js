@@ -1,11 +1,9 @@
 // Auto-generated from es.json - do not edit directly
 window._i18nPreload = {
-    "_meta": {
-        "language": "Español",
-        "locale": "es",
-        "author": "Claude (traducción automática)",
-        "version": "2.0.0"
-    },
+    "_meta.language": "Español",
+    "_meta.locale": "es",
+    "_meta.author": "Claude (traducción automática)",
+    "_meta.version": "2.0.0",
     "buildProgress.analyzingSpellRelationships": "Analizando relaciones entre hechizos...",
     "buildProgress.buildFailed": "Construcción fallida",
     "buildProgress.statusNoSpells": "No hay hechizos escaneados: escanea primero",

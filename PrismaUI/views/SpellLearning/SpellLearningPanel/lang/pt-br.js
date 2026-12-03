@@ -1,11 +1,9 @@
 // Auto-generated from pt-br.json - do not edit directly
 window._i18nPreload = {
-    "_meta": {
-        "language": "Português (Brasil)",
-        "locale": "pt-br",
-        "author": "Claude (tradução automática)",
-        "version": "2.0.0"
-    },
+    "_meta.language": "Português (Brasil)",
+    "_meta.locale": "pt-br",
+    "_meta.author": "Claude (tradução automática)",
+    "_meta.version": "2.0.0",
     "buildProgress.analyzingSpellRelationships": "Analisando relações entre magias...",
     "buildProgress.buildFailed": "Falha na construção",
     "buildProgress.statusNoSpells": "Nenhuma magia escaneada — escaneie primeiro",

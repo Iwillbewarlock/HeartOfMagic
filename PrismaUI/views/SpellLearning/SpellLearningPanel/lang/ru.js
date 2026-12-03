@@ -1,11 +1,9 @@
 // Auto-generated from ru.json - do not edit directly
 window._i18nPreload = {
-    "_meta": {
-        "language": "Русский",
-        "locale": "ru",
-        "author": "Claude (машинный перевод)",
-        "version": "2.0.0"
-    },
+    "_meta.language": "Русский",
+    "_meta.locale": "ru",
+    "_meta.author": "Claude (машинный перевод)",
+    "_meta.version": "2.0.0",
     "buildProgress.analyzingSpellRelationships": "Анализ связей между заклинаниями...",
     "buildProgress.buildFailed": "Построение не удалось",
     "buildProgress.statusNoSpells": "Заклинания не просканированы — сначала выполните сканирование",

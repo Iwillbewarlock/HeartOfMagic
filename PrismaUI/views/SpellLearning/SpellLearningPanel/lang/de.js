@@ -1,11 +1,9 @@
 // Auto-generated from de.json - do not edit directly
 window._i18nPreload = {
-    "_meta": {
-        "language": "Deutsch",
-        "locale": "de",
-        "author": "Claude (Maschinenübersetzung)",
-        "version": "2.0.0"
-    },
+    "_meta.language": "Deutsch",
+    "_meta.locale": "de",
+    "_meta.author": "Claude (Maschinenübersetzung)",
+    "_meta.version": "2.0.0",
     "buildProgress.analyzingSpellRelationships": "Analysiere Zauberverbindungen...",
     "buildProgress.buildFailed": "Erstellung fehlgeschlagen",
     "buildProgress.statusNoSpells": "Keine Zauber gescannt – zuerst scannen",

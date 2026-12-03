@@ -67,6 +67,28 @@ var I18nRelabelTest = {
             var missing = this._element();
             win.setI18n(missing, 'a.new', { n: 2 }, 'New {{n}}');
             this.check(missing.textContent === 'New 2', 'a key the language lacks shows the English fallback');
+
+            // Nested _meta object (hand-authored preload) must also match without XHR fallback
+            win._i18nPreload = { _meta: { locale: 'ja', language: '日本語' }, 'a.count': '{{count}}件' };
+            win.initI18n('ja');
+            this.check(win.getLocale() === 'ja' && win.t('a.count', { count: 4 }) === '4件',
+                'nested _meta.locale preload loads without XHR fallback');
+
+            // Shipped lang/*.js preloads must all carry matching locale metadata
+            var langDir = path.join(__dirname, '..', 'lang');
+            var badPreloads = [];
+            fs.readdirSync(langDir).filter(function(f) {
+                return f.endsWith('.js') && ['locale.js', 'languages.js', 'user_locale.js', 'build-preloads.js'].indexOf(f) === -1;
+            }).forEach(function(f) {
+                var code = f.slice(0, -3);
+                var w = {};
+                vm.runInNewContext(fs.readFileSync(path.join(langDir, f), 'utf8'), { window: w });
+                var p = w._i18nPreload || {};
+                var got = p['_meta.locale'] || (p._meta && p._meta.locale);
+                if (got !== code) badPreloads.push(f + ':' + got);
+            });
+            this.check(badPreloads.length === 0, 'all shipped lang/*.js preloads expose matching _meta.locale' +
+                (badPreloads.length ? ' (' + badPreloads.join(', ') + ')' : ''));
         } catch (e) {
             this.check(false, 'i18n.js relabel checked: ' + e.message);
         }

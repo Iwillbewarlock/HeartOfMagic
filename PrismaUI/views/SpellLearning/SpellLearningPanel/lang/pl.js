@@ -1,11 +1,9 @@
 // Auto-generated from pl.json - do not edit directly
 window._i18nPreload = {
-    "_meta": {
-        "language": "Polski",
-        "locale": "pl",
-        "author": "Claude (tłumaczenie maszynowe)",
-        "version": "2.0.0"
-    },
+    "_meta.language": "Polski",
+    "_meta.locale": "pl",
+    "_meta.author": "Claude (tłumaczenie maszynowe)",
+    "_meta.version": "2.0.0",
     "buildProgress.analyzingSpellRelationships": "Analizowanie powiązań między zaklęciami...",
     "buildProgress.buildFailed": "Budowanie nie powiodło się",
     "buildProgress.statusNoSpells": "Brak zeskanowanych zaklęć — najpierw skanuj",

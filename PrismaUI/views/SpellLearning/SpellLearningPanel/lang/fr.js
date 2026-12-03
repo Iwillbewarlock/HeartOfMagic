@@ -1,11 +1,9 @@
 // Auto-generated from fr.json - do not edit directly
 window._i18nPreload = {
-    "_meta": {
-        "language": "Français",
-        "locale": "fr",
-        "author": "Titouling",
-        "version": "2.0.0"
-    },
+    "_meta.language": "Français",
+    "_meta.locale": "fr",
+    "_meta.author": "Titouling",
+    "_meta.version": "2.0.0",
     "buildProgress.analyzingSpellRelationships": "Analyse des liens entre les sorts...",
     "buildProgress.buildFailed": "Construction échouée",
     "buildProgress.statusNoSpells": "Aucun sort scanné — lancez d'abord un scan",

@@ -1,11 +1,9 @@
 // Auto-generated from ko.json - do not edit directly
 window._i18nPreload = {
-    "_meta": {
-        "language": "한국어",
-        "locale": "ko",
-        "author": "Claude (기계 번역)",
-        "version": "1.0.0"
-    },
+    "_meta.language": "한국어",
+    "_meta.locale": "ko",
+    "_meta.author": "Claude (기계 번역)",
+    "_meta.version": "1.0.0",
     "buildProgress.analyzingSpellRelationships": "주문 관계 분석 중...",
     "buildProgress.buildFailed": "구축 실패",
     "buildProgress.statusNoSpells": "스캔한 주문이 없습니다 — 먼저 스캔하세요",

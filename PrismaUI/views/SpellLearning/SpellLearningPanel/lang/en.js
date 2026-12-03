@@ -1,11 +1,9 @@
 // Auto-generated from en.json - do not edit directly
 window._i18nPreload = {
-    "_meta": {
-        "language": "English",
-        "locale": "en",
-        "author": "Heart of Magic Team",
-        "version": "2.0.0"
-    },
+    "_meta.language": "English",
+    "_meta.locale": "en",
+    "_meta.author": "Heart of Magic Team",
+    "_meta.version": "2.0.0",
     "buildProgress.analyzingSpellRelationships": "Analyzing spell relationships...",
     "buildProgress.buildFailed": "Build failed",
     "buildProgress.statusNoSpells": "No spells scanned — scan first",
