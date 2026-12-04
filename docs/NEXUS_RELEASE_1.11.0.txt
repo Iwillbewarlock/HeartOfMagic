@@ -1,0 +1,37 @@
+Heart of Magic Librarian 1.11.0 - text for the Nexus upload
+(The page: docs/NEXUS_PAGE.bbcode, "New in 1.11.0". Full list: CHANGELOG.md. Tree Shape Guide article:
+docs/NEXUS_ARTICLE_TREE_SHAPE_1.11.0.txt. SpellLearning.dll, the panel, MagicMenuRewrite_HoM.dll and 4 design add-ons
+(Modern Dark, Arcane, Chalkboard, Night Grimoire) changed; Magic Menu Rewrite stays 1.2.0 and Design - Classic stays
+1.7.0.)
+
+=====================================================================
+1. Files tab - main file
+=====================================================================
+
+Name: HeartOfMagic Librarian 1.11.0
+Version: 1.11.0
+
+Description:
+Adds Magelight UI (1.7.1+) support alongside PrismaUI (pick under Settings > UI Display > Panel Framework), the new Tree shape workspace in Scan > Complex (Grow outward only default, Avoid crossing branches, live preview, presets, Tree number seed, metrics and HOM1 share codes), plugin-first blacklist + experimental Similar spells tab, fixed starting spells per school, Beyond Skyrim earth/water/dispel rules, early-learned tome re-reading + Spell Research 15% milestone sync, Magic Menu Rewrite HoM block reverse-unlock and early-learned target fixes, plus UI/canvas controls and idle-performance optimizations. Install over 1.10.0; update the 4 updated Design add-ons if used.
+
+Debug Symbols file description (same version):
+Optional. Puts function names into Crash Logger reports. Install it only if you want to send a crash log.
+
+Updated Design add-ons (1.11.0):
+- Design - Modern Dark (v3 group 8279940): Updated button/modal radii and contrast for 1.11.0.
+- Design - Arcane (v3 group 8279946): Updated parchment contrast for Similar spells modal controls and warning badges in 1.11.0.
+- Design - Chalkboard (v3 group 8279955): Updated school-chip contrast in 1.11.0.
+- Design - Night Grimoire (v3 group 8279958): Updated school-chip contrast in 1.11.0.
+
+=====================================================================
+2. Changelogs tab - version 1.11.0 (one line per entry)
+=====================================================================
+
+Added: Magelight UI (1.7.1 or later) support alongside PrismaUI - either framework works; choose under Settings > UI Display > Panel Framework (PrismaUI default, fallback if not installed, active framework shown, main-thread PanelFrameQueue, CSP-safe preloaded themes and locales).
+Added: Tree shape workspace in Scan > Complex mode beside the live Tree Growth Preview (Grow outward only on by default, optional Avoid crossing branches, live sample preview, Tree number seed, Quick presets Standard/Compact/Spread out/Like 1.10, hover help diagrams, Preview vs Saved metrics and per-school room bars, and HOM1 share codes; layout settings persist across restarts).
+Added: By plugin spell blacklist tab, experimental Similar spells tab (manual cross-plugin grouping, no auto-exclusion), and per-school fixed starting spells on the Scan tab.
+Changed: Beyond Skyrim: Assets 2026.11 (Bruma 2.0) earth and water spells now get earth/water elements, and Beyond Skyrim Dispel / Dispel Target carry only the dispel technique.
+Changed: Plain-language Tree shape and layout labels across all 13 panel languages; Sun grid size no longer depends on preview canvas size, and Apply always runs a full layout after slider changes.
+Fixed: Reloading the same tree keeps camera pan, zoom and rotation; clearing a fixed starting spell persists across restarts; early-learned (weakened) tome re-reading re-selects the learning target safely (including with ISL), notifies on target switch, and forwards first-read XP milestones to Spell Research memory.
+Fixed: Magic Menu Rewrite HoM block (MagicMenuRewrite_HoM.dll) now allows re-selecting early-learned spells as learning targets, supports reverse unlock rules, and polls on refresh-rate-independent intervals with hover hitTest caching.
+Fixed: UI contrast across all 6 designs (4 updated Design add-ons: Modern Dark, Arcane, Chalkboard, Night Grimoire), Ultralight JS compatibility, Edit mode drag/undo guards, canvas panning/clipping/hover refresh and Ctrl+F focus, hotkey capture ESC cancel, settings auto-save, Windows Unicode clipboard for share codes, and C++/JS idle-loop optimizations.

@@ -5,7 +5,7 @@ A rebuild of [url=https://www.nexusmods.com/skyrimspecialedition/mods/171146]Hea
 released with the original author's permission to improve and re-release it.[/center]
 [center][color=#ffff00][size=6]PLZ read change log. [/size][/color]
 [/center]
-[center]Source code: [url=https://github.com/Iwillbewarlock/HeartOfMagic/tree/v1.10.0]https://github.com/Iwillbewarlock/HeartOfMagic/tree/v1.10.0[/url][/center]
+[center]Source code: [url=https://github.com/Iwillbewarlock/HeartOfMagic/tree/v1.11.0]https://github.com/Iwillbewarlock/HeartOfMagic/tree/v1.11.0[/url][/center]
 [center][youtube]fyMM1G6eWow[/youtube]
 
 [img][img]https://staticdelivery.nexusmods.com/mods/1704/images/193381/193381-1790651548-1806132487.png[/img][/img][/center]
@@ -21,6 +21,17 @@ No spell lists to maintain and no patches per spell mod: the tree is built from 
 [center][img][img]https://staticdelivery.nexusmods.com/mods/1704/images/193381/193381-1790651595-1004967725.gif[/img][/img][/center]
 
 [line]
+
+[size=5][b]New in 1.11.0[/b][/size]
+[list]
+[*][b]Magelight UI support (1.7.1 or later):[/b] The panel now runs on [url=https://www.nexusmods.com/skyrimspecialedition/mods/193303]Magelight UI[/url] (1.7.1+) as well as Prisma UI - either one is enough. When both are installed, pick which one to use under Settings > UI Display > Panel Framework (Prisma UI by default; takes effect after a restart; shows which framework is currently active, and falls back to the other if the chosen one is missing). Open/close and host events run on a main-thread frame queue, and themes and all 13 panel languages load without fetch/XHR so Magelight's CSP does not block user-added themes or translations.[/*]
+[*][b]Tree shape workspace (Scan > Complex):[/b] All layout settings now sit in one [b]Tree shape[/b] panel beside the live [b]Tree Growth Preview[/b] (side by side at 880 px and wider; stacked with a compact pinned preview on narrower panels). Includes [b]Grow outward only[/b] (on by default, size 550, density 0), optional [b]Avoid crossing branches[/b], live sample previews while dragging sliders, a [b]Tree number[/b] seed for reproducible trees, [b]Quick presets[/b] (Standard, Compact, Spread out, Like 1.10), hover before-and-after help diagrams, Preview vs Saved metrics with per-school room bars, and [b]HOM1|...[/b] share codes with Windows clipboard support. Layout settings now persist across restarts, Sun grid size no longer depends on preview canvas size, and labels are written in plain player terms across all 13 languages.[/*]
+[*][b]By plugin blacklist, experimental Similar spells tab, and fixed starting spells:[/b] The Spell Blacklist modal adds a [b]By plugin[/b] tab to exclude whole plugins or single spells per ESP, plus an experimental [b]Similar spells[/b] tab that groups cross-plugin look-alike spells by effect/name so you can manually choose which plugin's version to exclude (nothing is excluded automatically). On the Scan page you can also pick one or more fixed starting spells per school (Novice-first, falling back to all tiers if a school has no Novice spells), and clearing a chosen starting spell now persists across restarts.[/*]
+[*][b]Beyond Skyrim: Assets 2026.11 (Bruma 2.0) elements and dispels:[/b] Beyond Skyrim earth and water destruction spells ([i]MagicDamageEarth[/i] / [i]MagicDamageWater[/i]) now get earth and water elements so the tree, perk adapters and Spell Research see them, and Beyond Skyrim's Dispel / Dispel Target carry only the [i]dispel[/i] technique.[/*]
+[*][b]Tome re-reading, Spell Research memory, and Magic Menu Rewrite block:[/b] Reading a tome for an early-learned (weakened) spell now safely re-selects it as your active learning target (including with ISL), re-reading a tome that already gave XP shows a notification when the target switches, and first-read tome XP now forwards 15% milestones to Spell Research memory. In the bundled Magic Menu Rewrite HoM block ([i]MagicMenuRewrite_HoM.dll[/i]), you can now re-select early-learned spells as learning targets and use reverse unlock rules, and its polling now runs on refresh-rate-independent intervals with hover hit-test caching.[/*]
+[*][b]Controls, 6-theme contrast, and idle performance fixes:[/b] Reloading the same tree keeps your camera pan, zoom and rotation; fixed Edit mode drag/Ctrl+Z guards, canvas pan/clipping/hover refresh and Ctrl+F search focus, hotkey capture ESC cancel, settings auto-save, two-click Clear All blacklist confirmation, dropdown keyboard navigation, and direct Learn/Unlock from hover cards. Updated contrast and radii across the 6 designs (4 Design add-ons updated to 1.11.0: Modern Dark, Arcane, Chalkboard, Night Grimoire), fixed Ultralight JS compatibility, and eliminated C++/JS idle background loops.[/*]
+[/list]
+[b]After updating:[/b] Install 1.11.0 over 1.10.0. Your saves and existing tree keep working; to rebuild with the new Tree shape defaults, press Scan > Build > Apply. If you use the optional Modern Dark, Arcane, Chalkboard or Night Grimoire design add-ons, update them to 1.11.0 from the Files tab (Classic stays 1.7.0 and Magic Menu Rewrite stays 1.2.0).
 
 [size=5][b]New in 1.10.0[/b][/size]
 [list]
@@ -292,7 +303,7 @@ The full list of changes is in the Changelog.
 [*]Skyrim Special Edition 1.5.97, Anniversary Edition 1.6.x, or Anniversary Edition 1.7.99 / 1.7.104 - one download for all of them (not VR). 1.7 support is built and checked offline only; it has not been run in game yet.[/*]
 [*][url=https://skse.silverlock.org/]SKSE64[/url] (the build for your game version)[/*]
 [*][url=https://www.nexusmods.com/skyrimspecialedition/mods/32444]Address Library for SKSE Plugins[/url] (on 1.7.x, a version that includes your game version)[/*]
-[*][url=https://www.nexusmods.com/skyrimspecialedition/mods/148718]Prisma UI[/url][/*]
+[*][url=https://www.nexusmods.com/skyrimspecialedition/mods/148718]Prisma UI[/url] [b]or[/b] [url=https://www.nexusmods.com/skyrimspecialedition/mods/193303]Magelight UI[/url] (1.7.1 or later) - either one works[/*]
 [/list]
 One light plugin (HeartOfMagic.esp, ESL-flagged, one record, Skyrim.esm as its only master); no Python, no API key. Safe to add to an existing save.
 
@@ -387,7 +398,7 @@ The next goal is to connect magic mods to each other. Today every spell mod is i
 
 [size=5][b]Source code[/b][/size]
 
-The full source (C++ plugin, PrismaUI panel, Papyrus scripts, tagging rule files, build scripts) is public at [url=https://github.com/Iwillbewarlock/HeartOfMagic]github.com/Iwillbewarlock/HeartOfMagic[/url]; the tag [i]v1.6.0[/i] is the complete source of this release (each release has its own tag), and it is also the [i]Source[/i] file on the Files tab. The project's own source is MIT. The released DLLs are GPL-3.0-or-later, as a combined work with CommonLibSSE-NG (see License below). Build it with [i]BuildRelease.ps1[/i] (see the README); CommonLibSSE-NG comes in as a git submodule (tag v10.0.0).
+The full source (C++ plugin, PrismaUI panel, Papyrus scripts, tagging rule files, build scripts) is public at [url=https://github.com/Iwillbewarlock/HeartOfMagic]github.com/Iwillbewarlock/HeartOfMagic[/url]; the tag [i]v1.11.0[/i] is the complete source of this release (each release has its own tag). The project's own source is MIT. The released DLLs are GPL-3.0-or-later, as a combined work with CommonLibSSE-NG (see License below). Build it with [i]BuildRelease.ps1[/i] (see the README); CommonLibSSE-NG comes in as a git submodule (tag v10.0.0).
 
 [line]
 
@@ -400,6 +411,7 @@ The full source (C++ plugin, PrismaUI panel, Papyrus scripts, tagging rule files
 [*][b]Prisma UI[/b] developers, [b]SKSE[/b] team, [b]CommonLibSSE-NG[/b] (alandtse and contributors, GPL-3.0-or-later with the Modding and Linking Exceptions; built on CommonLibSSE by Ryan-rsm-McKenzie)[/*]
 [*][url=https://www.nexusmods.com/skyrimspecialedition/mods/43095]Don't Eat Spell Tomes[/url] by Exit-9B - the spell tome hook is based on it (MIT)[/*]
 [*][url=https://www.nexusmods.com/skyrimspecialedition/mods/183829]Risa's All In One Menu[/url] by [b]Risa[/b] (risarei) - its integration header, copied unchanged (MIT)[/*]
+[*][url=https://www.nexusmods.com/skyrimspecialedition/mods/193303]Magelight UI[/url] by [b]Severause[/b] - its integration API header ([i]MagelightUI_API.h[/i]), copied unchanged (MIT)[/*]
 [*]Optional ISL patch script: [b]Hackfield[/b] - [url=https://www.nexusmods.com/skyrimspecialedition/mods/45514]Immersive Spell Learning - DESTified[/url], its base script; [b]Ameisenfutter[/b] - the original Immersive Spell Learning; [b]Parapets[/b] - Don't Eat Spell Tomes; [b]GiraPomba[/b] - [url=https://www.nexusmods.com/skyrimspecialedition/mods/121282]I Just Want to Sit Down and Read[/url], the sit-down study animations. Its Gate to Sovngarde CE Bookworm trait support is compatibility code only; no GTS CE files are included.[/*]
 [*]Fonts: SIL Open Font License 1.1 (Google Fonts, LXGW Xiaolai) and Hakgyoansim Bunpil (KERIS)[/*]
 [*]Panel icons (19): shapes from [url=https://game-icons.net]game-icons.net[/url] by [b]Delapouite[/b] and [b]Lorc[/b], licensed [url=https://creativecommons.org/licenses/by/3.0/]CC BY 3.0[/url], redrawn as ink and chalk drawings for Heart of Magic (Arcane, Night Grimoire, Chalkboard); the Classic and Modern designs use recoloured line versions of the original shapes[/*]

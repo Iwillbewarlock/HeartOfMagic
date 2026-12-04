@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## Heart of Magic Librarian 1.11.0
 
 ### Added
 
@@ -73,6 +73,25 @@
   with hover `hitTest` caching, cached positive `SpellResearchMemory` lookups, eliminated `TreeShapePanel` slider
   drag reflows / repeated i18n rebuilds and `TreeShapeExtras` SVG/metrics DOM re-parsing, stopped hidden Scan-tab
   previews and idle `TrustedRenderer` loops, and removed CPU-heavy `box-shadow` on dropdowns/chips.
+- **Magelight UI preload and GPU canvas compatibility.** Flattened nested `_meta` objects in all 13 preloaded
+  `lang/*.js` files (`build-preloads.js`, `i18n.js`) so locale loading stays CSP-safe on Magelight UI without falling
+  back to XHR, and guarded `canvasRendererFrame.js` against `getImageData` GPU readback errors on Magelight.
+- **Spell tome re-reading, Spell Research memory, clipboard, and Magic Menu Rewrite HoM block fixes.** Reading a tome
+  for an early-learned (weakened) spell now re-selects it as the active learning target instead of blocking or removing
+  the spell under ISL, re-reading a tome that already granted XP notifies when the active learning target switches
+  (`hud.reviewTargetSwitched`), 0-XP calls are guarded in `AddXPMeasured`, first-read tome XP now forwards 15%
+  progress milestones to Spell Research memory (`OnPracticeProgress`), Windows Unicode `SetClipboard` support was added
+  for Tree shape share codes (`UIManagerIO.cpp`), and `MagicMenuRewrite_HoM.dll` now allows re-selecting early-learned
+  (`kLearning`) spells and supports reverse unlock rules (`reverseUnlock` / `reverseUnlockToRoot`).
+- **Second-pass UI, canvas, and controls fixes.** Validated per-member functional similarity and split pair-cache keys
+  in `Similar spells` while preserving scroll position; added `Edit mode` `Ctrl+Z` input/modal/tab guards and a 3 px
+  drag threshold (preventing accidental clicks and 0 px undo entries); kept edges visible when `showSelectionPath` is
+  off, clipped chain edges with Liang-Barsky, and cleared all 4 path sets on `clear()`; fixed pan RAF contention,
+  cross-toolbar/details drag continuity, horizontal wheel guard, post-zoom hover refresh, and `Ctrl+F` quick focus;
+  fixed hotkey capture `ESC` cancel/cleanup, auto-save on Early Learning and 5 settings toggles, immediate
+  `showRootSpellNames` canvas redraw, fullscreen header drag guard, `ESC`/`Tab` layering, `blacklist-clear-all`
+  two-click confirmation, `SelectSkin` keyboard navigation, Easy-mode preset rebuild preservation when `clearTree` is
+  declined, `BuildProgress` slow-build notice, and direct Learn/Unlock from hover cards.
 
 ## Heart of Magic Librarian 1.10.0
 
