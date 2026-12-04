@@ -69,26 +69,40 @@ inline void SampleThread(ThreadSampleKind kind) noexcept
 // If the TaskInterface is unavailable (SKSE init failure), the task is
 // dropped and an error is logged. Any unhandled exception inside the task
 // is caught and logged rather than crashing Skyrim.
+// A UI host whose callbacks must not post through SKSE's task interface sets this for
+// the length of each panel listener call (Magelight: its listeners run on its render or
+// page thread, and its contract asks for PostGameTask there; PanelHostMagelight.cpp).
+// False from the poster: the task could not be posted (dropped, logged).
+using GameTaskPoster = bool (*)(std::function<void()>&& task);
+inline thread_local GameTaskPoster t_gameTaskPoster = nullptr;
+
 inline void AddTaskToGameThread(std::string taskName, std::function<void()>&& task)
 {
     const SKSE::TaskInterface* taskInterface = SKSE::GetTaskInterface();
-    if (taskInterface) {
-        logger::debug("AddTaskToGameThread: Submitting task '{}' to main game thread", taskName);
-        auto safeTask = [taskName = std::move(taskName), task = std::move(task)]() {
-            const GameThreadFlag::Scope gameThreadWork;   // IsOnGameThread() inside the task
-            SampleThread(ThreadSampleKind::kTask);
-            try {
-                task();
-            } catch (const std::exception& e) {
-                logger::error("AddTaskToGameThread: Exception in task '{}': {}", taskName, e.what());
-            } catch (...) {
-                logger::error("AddTaskToGameThread: Unknown exception in task '{}'", taskName);
-            }
-        };
-        taskInterface->AddTask(std::move(safeTask));
-    } else {
+    if (!taskInterface && !t_gameTaskPoster) {
         logger::error("AddTaskToGameThread: TaskInterface is nullptr — dropping task '{}'", taskName);
+        return;
     }
+    logger::debug("AddTaskToGameThread: Submitting task '{}' to main game thread", taskName);
+    std::string name = taskName;
+    auto safeTask = [taskName = std::move(taskName), task = std::move(task)]() {
+        const GameThreadFlag::Scope gameThreadWork;   // IsOnGameThread() inside the task
+        SampleThread(ThreadSampleKind::kTask);
+        try {
+            task();
+        } catch (const std::exception& e) {
+            logger::error("AddTaskToGameThread: Exception in task '{}': {}", taskName, e.what());
+        } catch (...) {
+            logger::error("AddTaskToGameThread: Unknown exception in task '{}'", taskName);
+        }
+    };
+    if (t_gameTaskPoster) {
+        if (!t_gameTaskPoster(std::move(safeTask))) {
+            logger::error("AddTaskToGameThread: the UI host would not take task '{}' - dropped", name);
+        }
+        return;
+    }
+    taskInterface->AddTask(std::move(safeTask));
 }
 
 // How long a Papyrus native waits for the game thread before giving its script

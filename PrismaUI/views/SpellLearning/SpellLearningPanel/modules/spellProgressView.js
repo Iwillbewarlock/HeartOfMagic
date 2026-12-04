@@ -194,8 +194,9 @@ function _drawDetailsProgression(node, preview) {
     var percent = progress.required > 0 ? (progress.xp / progress.required) * 100 : 0;
     progressBar.style.width = Math.min(percent, 100) + '%';
     progressText.textContent = Math.floor(progress.xp) + ' / ' + Math.floor(progress.required) + ' ' + tOr('details.xpUnit', null, 'XP');
-    // A spell that was locked when the card was drawn: its Learn comes back on (not on a preview)
-    learnBtn.disabled = preview;
+    // A spell that was locked when the card was drawn: its Learn comes back on (even on preview;
+    // clicking Learn during preview adopts the peeked node first via DetailsPeek.adopt)
+    learnBtn.disabled = false;
     
     if (progress.ready || progress.xp >= progress.required) {
         // Ready to unlock - show unlock button

@@ -427,11 +427,18 @@ var AutoBuild = {
     _apply: function(run, summary) {
         this._report('apply', 'built' + (summary ? ' (' + summary + ')' : '') + ' - saving');
         var self = this;
-        var sent = TreeGrowthClassic.applyTree({
-            auto: true,
-            isCurrent: function() { return self._current(run); },
-            onSaved: function(count) { if (self._current(run)) self._finish(count + ' spells saved to spell_tree.json'); }
-        });
+        var sent;
+        try {
+            sent = TreeGrowthClassic.applyTree({
+                auto: true,
+                isCurrent: function() { return self._current(run); },
+                onSaved: function(count) { if (self._current(run)) self._finish(count + ' spells saved to spell_tree.json'); }
+            });
+        } catch (e) {
+            console.error('[AutoBuild] Apply threw: ' + (e && e.stack ? e.stack : e));
+            this._fail('saving the tree failed (' + (e && e.message ? e.message : e) + ') - nothing saved');
+            return;
+        }
         if (!sent) this._fail('no spell was placed - nothing saved');
     },
 

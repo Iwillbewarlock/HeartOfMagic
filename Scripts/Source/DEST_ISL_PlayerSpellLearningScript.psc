@@ -110,7 +110,7 @@ Event OnSpellTomeRead(Book akBook, Spell akSpell, ObjectReference akContainer)
 				MagReqMessage.show()
 			endif
 			return
-		else
+		elseif SpellMagEffect != None
 			if PlayerRef.getAV(SpellMagEffect.GetAssociatedSkill()) < baseSchoolReq.getValue()
 				if FPerson.GetValue()
 					FPSchoolReqMessage.show()
@@ -197,8 +197,12 @@ Event OnSpellTomeRead(Book akBook, Spell akSpell, ObjectReference akContainer)
 EndEvent
 
 function CalculatehoursToMaster(Spell akSpell) ;D&D = 2 hours per level, check 10 + spell level
-	Float SpellLevel = SpellMagEffect.GetSkillLevel()
-	Float playerSchoolLevel = PlayerRef.getAV(SpellMagEffect.GetAssociatedSkill())
+	Float SpellLevel = 5
+	Float playerSchoolLevel = 2
+	if SpellMagEffect != None
+		SpellLevel = SpellMagEffect.GetSkillLevel()
+		playerSchoolLevel = PlayerRef.getAV(SpellMagEffect.GetAssociatedSkill())
+	endif
 	Float mult = 1
 	if extraBonuses.GetValue()
 		mult = self.GetMultiplier()
@@ -319,24 +323,28 @@ function Study(int hoursStudied, Spell akSpell)
 	; [HoM] Report study progress for XP gain
 	SpellLearning_ISL.OnStudyProgress(akSpell, hoursStudied, hoursStudiedTotal.getValue(), hoursToMaster.getValue())
 
-	if Game.GetFormFromFile(0x00000826, "ccqdrsse001-survivalmode.esl")
-		globalvariable Survival_ModeEnabled = Game.GetFormFromFile(0x00000826, "ccqdrsse001-survivalmode.esl") as globalvariable
-		if Survival_ModeEnabled.GetValue()
-			(Quest.GetQuest("Survival_NeedExhaustionQuest") as survival_needexhaustion).IncreaseExhaustion(hoursStudied * exhaustionPerHour.getValue())
+	globalvariable Survival_ModeEnabled = Game.GetFormFromFile(0x00000826, "ccqdrsse001-survivalmode.esl") as globalvariable
+	if Survival_ModeEnabled && Survival_ModeEnabled.GetValue()
+		survival_needexhaustion survivalQuest = Quest.GetQuest("Survival_NeedExhaustionQuest") as survival_needexhaustion
+		if survivalQuest
+			survivalQuest.IncreaseExhaustion(hoursStudied * exhaustionPerHour.getValue())
 		endif
 	endif
 
-	if Game.GetFormFromFile(0x2EB63, "SunHelmSurvival.esp")
-		globalvariable Survival_ModeEnabled = Game.GetFormFromFile(0x2EB63, "SunHelmSurvival.esp") as globalvariable
+	globalvariable SH_SurvivalEnabled = Game.GetFormFromFile(0x2EB63, "SunHelmSurvival.esp") as globalvariable
+	if SH_SurvivalEnabled
 		globalvariable _SHFatigueShouldBeDisabled = Game.GetFormFromFile(0x752709, "SunHelmSurvival.esp") as globalvariable
-		if Survival_ModeEnabled.GetValue() && !(_SHFatigueShouldBeDisabled.GetValue())
-			(Quest.GetQuest("_SHFatigueQuest") as _SHFatigueSystem).IncreaseFatigueLevel(hoursStudied * exhaustionPerHour.getValue())
+		if SH_SurvivalEnabled.GetValue() && (!_SHFatigueShouldBeDisabled || !(_SHFatigueShouldBeDisabled.GetValue()))
+			_SHFatigueSystem shQuest = Quest.GetQuest("_SHFatigueQuest") as _SHFatigueSystem
+			if shQuest
+				shQuest.IncreaseFatigueLevel(hoursStudied * exhaustionPerHour.getValue())
+			endif
 		endif
 	endif
 
 	; [HoM] Settings > Spell Tomes > Skill XP from Studying: off leaves skills to a skill mod.
 	; Asked as "skip?" so that a missing native (an older SpellLearning_ISL.pex: None = false) raises the skill as ISL does
-	if SkillExp.getValue() > 0 && !SpellLearning_ISL.SkipStudySkillXP()
+	if SkillExp.getValue() > 0 && SpellMagEffect != None && !SpellLearning_ISL.SkipStudySkillXP()
 		Game.AdvanceSkill(SpellMagEffect.GetAssociatedSkill(), SkillExp.getValue() * hoursStudied)
 	endif
 
@@ -398,13 +406,16 @@ float function GetMultiplier()
 	if PlayerRef.IsInLocation(WinterholdCollegeArcanaeumLocation)
 		mult += 0.15
 	endIf
-	;Check if player is in an inn
-	if PlayerRef.GetCurrentLocation().HasKeyword(LocTypeInn)
-		mult += 0.05
-	endIf
-	;Check if player is in an owned home
-	if PlayerRef.GetCurrentLocation().HasKeyword(LocTypePlayerHouse)
-		mult += 0.10
+	Location currentLoc = PlayerRef.GetCurrentLocation()
+	if currentLoc != None
+		;Check if player is in an inn
+		if currentLoc.HasKeyword(LocTypeInn)
+			mult += 0.05
+		endIf
+		;Check if player is in an owned home
+		if currentLoc.HasKeyword(LocTypePlayerHouse)
+			mult += 0.10
+		endIf
 	endIf
 	;Check if player is Rested or Well Rested
 	if PlayerRef.HasMagicEffect(RestedSkillEffect)

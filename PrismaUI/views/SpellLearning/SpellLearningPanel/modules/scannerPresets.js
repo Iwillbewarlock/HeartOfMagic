@@ -73,10 +73,39 @@ function saveScannerPreset(name) {
     var preset = {
         name: name,
         created: Date.now(),
-        settings: {}
+        settings: captureScannerSettings()
     };
+    scannerPresets[name] = preset;
+    _activeScannerPreset = name;
+    // The panel now matches this preset: later changes are compared with it (settingsPanel.js saveTo)
+    window._treeShapePresetCapture = JSON.stringify(preset.settings);
 
-    var s = preset.settings;
+    // Save as individual file via C++
+    if (window.callCpp) {
+        window.callCpp('SavePreset', JSON.stringify({
+            type: 'scanner',
+            name: name,
+            data: preset
+        }));
+    }
+
+    // Save active preset name to unified config
+    if (typeof autoSaveSettings === 'function') {
+        autoSaveSettings();
+    }
+
+    updateScannerPresetsUI();
+    console.log('[ScannerPresets] Saved preset file:', name);
+}
+
+/**
+ * Everything a scanner preset holds, as the panel has it now. Also what the unified
+ * config keeps as the player's current tree settings (settingsPanel.js treeShapeCurrent),
+ * so a restart does not hand them back to the preset (1.11.0).
+ * @returns {Object}
+ */
+function captureScannerSettings() {
+    var s = {};
 
     // Root Base — Sun mode
     if (typeof TreePreviewSun !== 'undefined') {
@@ -121,62 +150,79 @@ function saveScannerPreset(name) {
         s.prmEnabled = PreReqMaster.isEnabled();
         s.prmSettings = PreReqMaster.getSettings();
     }
+    // The tree number is the player's, not a look a preset carries (TreeBuilderSetting keeps it in the config)
+    delete s.treeSeed;
+    return s;
+}
 
-    scannerPresets[name] = preset;
-    _activeScannerPreset = name;
-
-    // Save as individual file via C++
-    if (window.callCpp) {
-        window.callCpp('SavePreset', JSON.stringify({
-            type: 'scanner',
-            name: name,
-            data: preset
-        }));
-    }
-
-    // Save active preset name to unified config
-    if (typeof autoSaveSettings === 'function') {
-        autoSaveSettings();
-    }
-
-    updateScannerPresetsUI();
-    console.log('[ScannerPresets] Saved preset file:', name);
+/**
+ * Whether saved tree settings marked unchanged (treeShapeFollows, settingsPanel.js) belong to the
+ * preset just applied: then they are that preset's values and are not put back on top of it.
+ * @param {string|null} follows - the preset name saved with them; null when they were changed
+ * @param {string} appliedKey
+ * @returns {boolean}
+ */
+function treeShapeFollowsPreset(follows, appliedKey) {
+    if (!follows || !appliedKey) return false;
+    return String(follows).toLowerCase() === String(appliedKey).toLowerCase();
 }
 
 // =============================================================================
 // APPLY PRESET
 // =============================================================================
 
-function applyScannerPreset(name) {
+/**
+ * @param {string} name
+ * @param {Object} [opts] - { atStart: true } from onPresetsLoaded: no save yet (the player's own
+ *   settings go on top first, then one save), and a pending restore is left to it
+ */
+function applyScannerPreset(name, opts) {
     var preset = scannerPresets[name];
     if (!preset || !preset.settings) {
         console.warn('[ScannerPresets] Preset not found:', name);
         return;
     }
-
-    var s = preset.settings;
+    var atStart = !!(opts && opts.atStart);
     console.log('[ScannerPresets] Applying preset:', name);
+    applyScannerSettings(preset.settings);
+    _activeScannerPreset = name;
+    // What the preset gives, to tell later whether the player changed anything (settingsPanel.js saveTo)
+    window._treeShapePresetCapture = JSON.stringify(captureScannerSettings());
+    // A preset picked by the player replaces the settings kept from last time
+    if (!atStart) {
+        window._treeShapeRestored = true;
+        window._treeShapeSaved = null;
+    }
+    updateScannerPresetsUI();
+    if (!atStart && typeof autoSaveSettings === 'function') {
+        autoSaveSettings();
+    }
+    console.log('[ScannerPresets] Applied preset:', name);
+}
+
+/**
+ * Put saved scanner settings (a preset's, or the config's treeShapeCurrent) on the
+ * panel, controls included. Leaves the active preset's name alone.
+ * @param {Object} s - captureScannerSettings() output
+ */
+function applyScannerSettings(s) {
+    if (!s) return;
 
     // An older preset's treeGeneration block is ignored (nothing reads it since 2026-09-28)
 
     // --- Root Base — Sun mode ---
     if (s.sunSettings && typeof TreePreviewSun !== 'undefined') {
+        // A preset from before point spacing was a setting: the default, not the previous preset's
+        if (!('gridReference' in s.sunSettings)) TreePreviewSun.settings.gridReference = TreePreviewSun.GRID_REFERENCE_SIZE;
         _deepCopy(s.sunSettings, TreePreviewSun.settings);
         _updateDragInputs({
             'tpSunRingTier': TreePreviewSun.settings.ringTier,
             'tpSunNodeSize': TreePreviewSun.settings.nodeSize,
-            'tpSunRoots': TreePreviewSun.settings.rootsPerSchool,
-            'tpSunGrid': TreePreviewSun.settings.gridDensity,
-            'tpSunTiers': TreePreviewSun.settings.tierDensity,
-            'tpSunClump': TreePreviewSun.settings.rootClumping,
             'tpSunRand': TreePreviewSun.settings.rootRandomness
         });
-        // Update grid type toggle buttons
-        _updateToggleButtons('tpSunGrid', TreePreviewSun.settings.gridType);
         // Update section split buttons
         _updatePairButtons('tpSunSplitEqual', 'tpSunSplitProp', !TreePreviewSun.settings.proportional);
-        // Update growth direction buttons
-        _updatePairButtons('tpSunGrowOut', 'tpSunGrowInvert', !TreePreviewSun.settings.invertGrowth);
+        // Point pattern, growth direction, starting points, spokes, rings, clumping: Tree shape section (below)
     }
 
     // --- Root Base — Flat mode ---
@@ -204,16 +250,16 @@ function applyScannerPreset(name) {
 
     // --- Classic Growth ---
     if (s.classicSettings && typeof TreeGrowthClassic !== 'undefined') {
+        // Options newer than the preset: their defaults, not the previous preset's (1.11.0)
+        if (!('forwardOnly' in s.classicSettings)) TreeGrowthClassic.settings.forwardOnly = true;
+        if (!('avoidCrossing' in s.classicSettings)) TreeGrowthClassic.settings.avoidCrossing = false;
         _deepCopy(s.classicSettings, TreeGrowthClassic.settings);
         _updateDragInputs({
             'tgClassicOpacity': TreeGrowthClassic.settings.ghostOpacity,
             'tgClassicNodeSize': TreeGrowthClassic.settings.nodeRadius,
-            'tgClassicSpread': TreeGrowthClassic.settings.spread,
             'tgClassicRadialBias': TreeGrowthClassic.settings.radialBias,
             'tgClassicCenterMask': TreeGrowthClassic.settings.centerMask
         });
-        // Spell matching toggle needs special handling
-        _updateClassicMatchButtons(TreeGrowthClassic.settings.spellMatching);
         // The tier zone chart reads the same settings (classicSettings.js): show the preset's zones
         if (typeof ClassicSettings !== 'undefined' && ClassicSettings.refreshTierChart) ClassicSettings.refreshTierChart();
     }
@@ -222,7 +268,7 @@ function applyScannerPreset(name) {
     // A preset from before they were saved gets the defaults (1.0, off), so a
     // preset gives the same build whatever was set before it
     if (typeof TreeBuilderSetting !== 'undefined') {
-        TreeBuilderSetting.loadFrom(s);
+        TreeBuilderSetting.loadFrom(s, { keepSeed: true });
     }
 
     // --- Tree Growth active mode ---
@@ -235,22 +281,18 @@ function applyScannerPreset(name) {
         _applyPrmSettings(s.prmSettings, s.prmEnabled);
     }
 
+    // --- The Tree shape section shows what is set now (treeShapePanel.js) ---
+    if (typeof TreeShapePanel !== 'undefined') TreeShapePanel.sync();
+
     // --- Mark all canvases dirty ---
     if (typeof TreePreview !== 'undefined' && TreePreview._markDirty) {
         TreePreview._markDirty();
     }
+    // A built tree is laid out again for the settings it now has (live preview), before the redraw
+    if (typeof TreeGrowthClassic !== 'undefined' && TreeGrowthClassic._relayoutSoon) TreeGrowthClassic._relayoutSoon();
     if (typeof TreeGrowth !== 'undefined' && TreeGrowth._markDirty) {
         TreeGrowth._markDirty();
     }
-
-    _activeScannerPreset = name;
-    updateScannerPresetsUI();
-
-    if (typeof autoSaveSettings === 'function') {
-        autoSaveSettings();
-    }
-
-    console.log('[ScannerPresets] Applied preset:', name);
 }
 
 // =============================================================================
@@ -289,6 +331,8 @@ function deleteScannerPreset(name, deleteBtn) {
 
     if (_activeScannerPreset === name) {
         _activeScannerPreset = '';
+        // No preset to follow any more: the panel's settings are the player's own (kept on restart)
+        window._treeShapePresetCapture = null;
     }
 
     updateScannerPresetsUI();
@@ -335,7 +379,7 @@ function renameScannerPreset(oldName, newName) {
         delete scannerPresets[clash];
         overwrite = true;
         // The replaced preset is gone: not the active one any more (as its delete does)
-        if (_activeScannerPreset === clash) _activeScannerPreset = '';
+        if (_activeScannerPreset === clash) { _activeScannerPreset = ''; window._treeShapePresetCapture = null; }
     }
 
     var preset = scannerPresets[oldName];
@@ -570,23 +614,6 @@ function _updateDragInputs(idValueMap) {
     }
 }
 
-/**
- * Update grid type toggle buttons (e.g. Naive/Linear/EqualArea/Fibonacci/Square).
- * Looks for buttons with data-grid attribute inside the parent matching the prefix.
- */
-function _updateToggleButtons(prefix, activeValue) {
-    var buttons = document.querySelectorAll('[data-grid]');
-    for (var i = 0; i < buttons.length; i++) {
-        var btn = buttons[i];
-        if (btn.id && btn.id.indexOf('tpSunGrid') === 0) {
-            if (btn.getAttribute('data-grid') === activeValue) {
-                btn.classList.add('active');
-            } else {
-                btn.classList.remove('active');
-            }
-        }
-    }
-}
 
 /**
  * Update a pair of toggle buttons (one active, one off).
@@ -704,23 +731,5 @@ function _applyPrmSettings(prmSettings, prmEnabled) {
     }
 }
 
-/**
- * Update Classic Growth spell matching 3-way toggle buttons.
- */
-function _updateClassicMatchButtons(mode) {
-    var modes = ['Simple', 'Layered', 'Smart'];
-    for (var i = 0; i < modes.length; i++) {
-        var btn = document.getElementById('tgClassicMatch' + modes[i]);
-        if (btn) {
-            if (modes[i].toLowerCase() === mode) {
-                btn.style.background = 'rgba(184,168,120,0.25)';
-                btn.style.color = 'rgba(184,168,120,0.9)';
-            } else {
-                btn.style.background = 'transparent';
-                btn.style.color = 'rgba(184,168,120,0.4)';
-            }
-        }
-    }
-}
 
 console.log('[ScannerPresets] Loaded');

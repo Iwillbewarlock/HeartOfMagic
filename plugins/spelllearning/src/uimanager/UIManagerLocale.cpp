@@ -2,8 +2,10 @@
 #include "PathText.h"
 #include "FileUtils.h"
 
+#include <algorithm>
 #include <fstream>
 #include <iterator>
+#include <vector>
 #include <nlohmann/json.hpp>
 
 #include "uimanager/UIManagerInternal.h"
@@ -60,9 +62,39 @@ namespace
         return std::string(std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>());
     }
 
-    // The content a write of which failed (the view holds the file): not tried again this session
-    std::mutex g_failedLocaleMutex;
+    // Resolves a panel subdirectory relative to SkyrimSE.exe first, falling back to CWD.
+    std::filesystem::path ResolvePanelSubDir(const char* relPath)
+    {
+        std::error_code ec;
+        wchar_t exe[MAX_PATH] = {};
+        if (::GetModuleFileNameW(nullptr, exe, MAX_PATH) > 0) {
+            const auto fromExe = std::filesystem::path(exe).parent_path() / relPath;
+            if (std::filesystem::is_directory(fromExe, ec)) return fromExe;
+        }
+        const auto rel = std::filesystem::path(relPath);
+        if (std::filesystem::is_directory(rel, ec)) return rel;
+        return {};
+    }
+
+    std::filesystem::path ResolvePanelLangDir()
+    {
+        return ResolvePanelSubDir(kPanelLangFolder);
+    }
+
+    // Serializes all user_locale.js writes (game thread + config save worker) and guards
+    // view-active / last-failed state so concurrent saves never race on user_locale.js.tmp.
+    std::mutex g_localeWriteMutex;
     std::string g_failedLocaleContent;
+    bool g_panelViewActive = false;
+}
+
+void SetPanelViewActive(bool active)
+{
+    std::lock_guard<std::mutex> lock(g_localeWriteMutex);
+    g_panelViewActive = active;
+    if (!active) {
+        g_failedLocaleContent.clear();
+    }
 }
 
 void WritePanelLocale(const nlohmann::json& config)
@@ -73,11 +105,16 @@ void WritePanelLocale(const nlohmann::json& config)
         return;
     }
 
-    std::filesystem::path path = std::filesystem::path(kPanelLangFolder) / kPanelUserLocaleFile;
-    std::error_code ec;
-    // No panel installed where expected: do not create its folders
-    if (!std::filesystem::is_directory(path.parent_path(), ec)) return;
+    std::lock_guard<std::mutex> lock(g_localeWriteMutex);
+    // While the panel view exists it already loaded user_locale.js (and holds the handle on Windows/USVFS).
+    // Next session's WritePanelLocaleFromSavedConfig() updates the file before view creation.
+    if (g_panelViewActive) return;
 
+    const auto langDir = ResolvePanelLangDir();
+    if (langDir.empty()) return;
+
+    std::filesystem::path path = langDir / kPanelUserLocaleFile;
+    std::error_code ec;
     bool exists = std::filesystem::exists(path, ec);
     // '' means "whatever locale.js says": with no file that is already the case
     if (code.empty() && !exists) return;
@@ -88,15 +125,12 @@ void WritePanelLocale(const nlohmann::json& config)
                     "window._i18nUserLocale = '") + code + "';\r\n";
 
     if (exists && ReadWholeFile(path) == content) return;
+    if (content == g_failedLocaleContent) return;
 
-    {
-        std::lock_guard<std::mutex> lock(g_failedLocaleMutex);
-        if (content == g_failedLocaleContent) return;   // held by the view: next start (see the top)
-    }
     if (FileUtils::WriteAtomically(path, content, false)) {
+        g_failedLocaleContent.clear();
         logger::info("UIManager: panel language file set to '{}'", code);
     } else {
-        std::lock_guard<std::mutex> lock(g_failedLocaleMutex);
         g_failedLocaleContent = content;
         logger::warn("UIManager: could not write {} (the panel holds it) - written before the panel opens next time",
                      PathText::Utf8(path));
@@ -125,7 +159,10 @@ namespace
     // window._i18nLocale = 'ko'; -> "ko" ('' when the file or the line is not there)
     std::string ReadDefaultLocale()
     {
-        auto text = ReadWholeFile(std::filesystem::path(kPanelLangFolder) / kPanelDefaultLocaleFile);
+        const auto langDir = ResolvePanelLangDir();
+        const auto path = langDir.empty() ? (std::filesystem::path(kPanelLangFolder) / kPanelDefaultLocaleFile)
+                                          : (langDir / kPanelDefaultLocaleFile);
+        auto text = ReadWholeFile(path);
         auto at = text.find(kDefaultLocaleVar);
         if (at == std::string::npos) return {};
         auto quote = text.find_first_of("'\"", at);
@@ -146,5 +183,161 @@ std::string ResolvePanelLocale(const nlohmann::json& config)
 
 std::filesystem::path PanelLanguageFile(const std::string& localeCode)
 {
+    const auto langDir = ResolvePanelLangDir();
+    if (!langDir.empty()) return langDir / (localeCode + ".json");
     return std::filesystem::path(kPanelLangFolder) / (localeCode + ".json");
+}
+
+// =============================================================================
+// PANEL UI THEMES (read from disk for CSP-safe delivery to Magelight / PrismaUI)
+// =============================================================================
+
+namespace
+{
+    constexpr const char* kPanelThemesRelPath = "Data/PrismaUI/views/SpellLearning/SpellLearningPanel/themes";
+    constexpr std::size_t kMaxThemeIdLength = 64;
+    constexpr std::size_t kMaxThemesCount = 64;
+    constexpr std::uintmax_t kMaxThemeFileBytes = 64 * 1024;
+
+    bool IsSafeThemeId(const std::string& id)
+    {
+        if (id.empty() || id.size() > kMaxThemeIdLength) return false;
+        for (char c : id) {
+            const bool ok = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') ||
+                            (c >= '0' && c <= '9') || c == '-' || c == '_';
+            if (!ok) return false;
+        }
+        return true;
+    }
+
+    std::string LowerAscii(const std::string& s)
+    {
+        std::string out = s;
+        for (char& c : out) {
+            if (c >= 'A' && c <= 'Z') c = static_cast<char>(c - 'A' + 'a');
+        }
+        return out;
+    }
+
+    bool IsSafePathSegment(std::string_view seg)
+    {
+        if (seg.empty() || seg == "." || seg == "..") return false;
+        for (char c : seg) {
+            const bool ok = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') ||
+                            (c >= '0' && c <= '9') || c == '-' || c == '_' || c == '.';
+            if (!ok) return false;
+        }
+        return true;
+    }
+
+    // Validate theme cssFile with strict segment allowlist (blocks %2e%2e URL-encoded traversal,
+    // protocols, backslashes, and arbitrary '..'). Built-in skyrim uses "../styles-skyrim.css";
+    // user themes live under themes/<segments>.css.
+    bool IsSafeThemeCssFile(const std::string& css)
+    {
+        if (css.empty() || css.size() > 128) return false;
+        if (css.size() < 4 || LowerAscii(css.substr(css.size() - 4)) != ".css") return false;
+        std::string_view rest = css;
+        if (rest.starts_with("../")) {
+            rest.remove_prefix(3);
+            return rest.find('/') == std::string_view::npos && IsSafePathSegment(rest);
+        }
+        std::size_t pos = 0;
+        while (pos < rest.size()) {
+            const std::size_t slash = rest.find('/', pos);
+            const std::string_view seg = (slash == std::string_view::npos) ? rest.substr(pos) : rest.substr(pos, slash - pos);
+            if (!IsSafePathSegment(seg)) return false;
+            if (slash == std::string_view::npos) break;
+            pos = slash + 1;
+            if (pos == rest.size()) return false; // trailing slash
+        }
+        return true;
+    }
+
+    std::filesystem::path ResolvePanelThemesDir()
+    {
+        return ResolvePanelSubDir(kPanelThemesRelPath);
+    }
+
+    std::string ReadCappedFile(const std::filesystem::path& path)
+    {
+        std::error_code ec;
+        const auto sz = std::filesystem::file_size(path, ec);
+        if (ec || sz == 0 || sz > kMaxThemeFileBytes) return {};
+        return ReadWholeFile(path);
+    }
+
+    // Cached once per game session so JS OnLoadThemes never stalls render/page threads on disk I/O
+    std::mutex g_themesCacheMutex;
+    bool g_themesCached = false;
+    std::string g_themesCacheJson;
+}
+
+std::string ReadPanelThemesJson()
+{
+    {
+        std::lock_guard<std::mutex> lock(g_themesCacheMutex);
+        if (g_themesCached) return g_themesCacheJson;
+    }
+
+    nlohmann::json result = nlohmann::json::array();
+    const auto dir = ResolvePanelThemesDir();
+    if (dir.empty()) return result.dump();
+
+    const std::string manifestText = ReadCappedFile(dir / "manifest.json");
+    if (manifestText.empty()) return result.dump();
+
+    const auto manifest = nlohmann::json::parse(manifestText, nullptr, false);
+    if (manifest.is_discarded() || !manifest.is_object() ||
+        !manifest.contains("themes") || !manifest["themes"].is_array()) {
+        logger::warn("UIManager: themes/manifest.json is missing a valid 'themes' array");
+        return result.dump();
+    }
+
+    std::vector<std::string> seenLower;
+    for (const auto& entry : manifest["themes"]) {
+        if (result.size() >= kMaxThemesCount) break;
+        if (!entry.is_string()) continue;
+        const std::string id = entry.get<std::string>();
+        if (!IsSafeThemeId(id)) {
+            logger::warn("UIManager: skipped unsafe theme id '{}' in manifest.json", id);
+            continue;
+        }
+        const std::string lowered = LowerAscii(id);
+        if (std::find(seenLower.begin(), seenLower.end(), lowered) != seenLower.end()) continue;
+        seenLower.push_back(lowered);
+
+        const std::string themeText = ReadCappedFile(dir / (id + ".json"));
+        if (themeText.empty()) continue;
+        const auto themeJson = nlohmann::json::parse(themeText, nullptr, false);
+        if (themeJson.is_discarded() || !themeJson.is_object()) {
+            logger::warn("UIManager: themes/{}.json could not be parsed", id);
+            continue;
+        }
+        const std::string declaredId = SafeJsonValue<std::string>(themeJson, "id", "");
+        if (!IsSafeThemeId(declaredId) || LowerAscii(declaredId) != lowered) {
+            logger::warn("UIManager: themes/{}.json id '{}' does not match manifest entry", id, declaredId);
+            continue;
+        }
+        const std::string cssFile = SafeJsonValue<std::string>(themeJson, "cssFile", declaredId + ".css");
+        if (!IsSafeThemeCssFile(cssFile)) {
+            logger::warn("UIManager: themes/{}.json has unsafe cssFile '{}'", id, cssFile);
+            continue;
+        }
+        nlohmann::json clean = nlohmann::json::object();
+        clean["id"] = declaredId;
+        clean["name"] = SafeJsonValue<std::string>(themeJson, "name", declaredId);
+        clean["description"] = SafeJsonValue<std::string>(themeJson, "description", "");
+        clean["author"] = SafeJsonValue<std::string>(themeJson, "author", "");
+        clean["version"] = SafeJsonValue<std::string>(themeJson, "version", "1.0");
+        clean["cssFile"] = cssFile;
+        result.push_back(std::move(clean));
+    }
+    std::string dumped = result.dump();
+    {
+        std::lock_guard<std::mutex> lock(g_themesCacheMutex);
+        g_themesCacheJson = dumped;
+        g_themesCached = true;
+    }
+    return dumped;
 }

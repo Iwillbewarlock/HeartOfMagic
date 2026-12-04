@@ -58,19 +58,20 @@ namespace HomAddon
         void WatchTab(const BlockApi::Context& a_context, const Spells::Snapshot& a_snapshot)
         {
             auto& menu = Menu();
-            const std::string school = a_context.tabSchool ? a_context.tabSchool : "";
+            const std::string_view school = a_context.tabSchool ? a_context.tabSchool : std::string_view{};
             if (menu.tabBits && *menu.tabBits == a_context.tabBits && menu.tabSchool == school) return;
             const bool first = !menu.tabBits.has_value();
             menu.tabBits = a_context.tabBits;
-            menu.tabSchool = school;
+            menu.tabSchool.assign(school.data(), school.size());
             const bool keep = !first && a_context.shown != 0;
             if (keep) {
                 logger::info("HoM block: category change keeps the selection {:08X} (school {}, centre kept)", a_context.shown,
                     TheSession().school.empty() ? "-" : TheSession().school);
             } else if (!school.empty()) {
-                SetSchool(school);
-                if (CentreSchool() != school) SetDefaultCentre(school, a_snapshot);
+                SetSchool(menu.tabSchool);
+                if (CentreSchool() != menu.tabSchool) SetDefaultCentre(menu.tabSchool, a_snapshot);
             }
+            menu.refresh = true;
             menu.dirty = true;
         }
 
@@ -159,7 +160,8 @@ namespace HomAddon
             }
             const auto& node = Data().tree.nodes[menu.selected];
             const auto look = Spells::LookOf(a_snapshot, menu.selected);
-            if (look.state != State::kAvailable) {
+            // kLearning: known early, not the target now - picked again to go on mastering it
+            if (look.state != State::kAvailable && look.state != State::kLearning) {
                 logger::info("HoM block: set target - {} is {}, not learnable", Spells::NodeName(menu.selected), Spells::StateText(look.state));
                 return;
             }
@@ -194,8 +196,7 @@ namespace HomAddon
         }
 
         // Q2 (review round 1 #3): "loading" only while HoM's state for the school can still come. When no snapshot has had the
-        // school for kNoDataFrames frames (a refresh is asked for every kPollFrames frames), the progress card says the data did
-        // not arrive; logged once per school and menu.
+        // school for kNoDataTimeout (refresh-rate independent), the progress card says the data did not arrive; logged once per school and menu.
         void WatchSnapshotCover(const Spells::Snapshot& a_snapshot)
         {
             auto& menu = Menu();
@@ -205,18 +206,19 @@ namespace HomAddon
                 menu.noData = false;
                 return;
             }
+            const auto now = std::chrono::steady_clock::now();
             if (menu.uncoveredSchool != school) {
                 menu.uncoveredSchool = school;
-                menu.uncoveredFrom = menu.frame;
+                menu.uncoveredSince = now;
                 menu.noData = false;
                 return;
             }
-            if (menu.noData || menu.frame - menu.uncoveredFrom < kNoDataFrames) return;
+            if (menu.noData || now - menu.uncoveredSince < kNoDataTimeout) return;
             menu.noData = true;
             menu.dirty = true;
-            logger::warn("HoM block: no HoM state for {} after {} frames (HoM API {}, a refresh asked every {} frames) - the progress card says the "
+            logger::warn("HoM block: no HoM state for {} after {} ms (HoM API {}, polling every {} ms) - the progress card says the "
                          "data did not arrive",
-                school, kNoDataFrames, Hom::Ready() ? "ready" : "NOT ready", kPollFrames);
+                school, kNoDataTimeout.count(), Hom::Ready() ? "ready" : "NOT ready", kPollIntervalNoData.count());
         }
 
         // 2026-11-03: each school's learning target a snapshot shows, kept for the session (Session::lastTarget): once it is mastered
@@ -300,8 +302,20 @@ namespace HomAddon
             const bool key = keys.setTarget;
             const bool button = TakeButton();
             SetTargetIfChosen(key, button, a_snapshot);
-            if (++menu.frame % kPollFrames == 0) menu.refresh = true;
-            if (menu.refresh) RequestState();
+            ++menu.frame;
+            const auto now = std::chrono::steady_clock::now();
+            const auto& activeSchool = TheSession().school;
+            const bool waitingData = !activeSchool.empty() && !a_snapshot.Covers(activeSchool) && Spells::SchoolNamed(activeSchool);
+            auto* ui = RE::UI::GetSingleton();
+            const bool paused = !ui || ui->GameIsPaused();
+            const auto pollInterval = waitingData ? kPollIntervalNoData : (paused ? kPollIntervalPaused : kPollIntervalLive);
+            if (menu.lastPollAt.time_since_epoch().count() == 0 || now - menu.lastPollAt >= pollInterval) {
+                menu.refresh = true;
+            }
+            if (menu.refresh) {
+                menu.lastPollAt = now;
+                RequestState();
+            }
             if (a_snapshot.epoch != menu.epoch) {
                 menu.epoch = a_snapshot.epoch;
                 menu.dirty = true;

@@ -1,0 +1,58 @@
+[size=5][b]Tree Shape Guide (Heart of Magic Librarian 1.11.0)[/b][/size]
+
+In [b]Scan > Complex[/b] mode, the [b]Tree shape[/b] panel gathers every layout setting in one place beside the live [b]Tree Growth Preview[/b]. On wide panels (880 px and wider) settings sit on the left while the preview stays pinned on the right; on narrower panels the preview pins to the top above the settings.
+
+Hovering or focusing any row shows a short before-and-after diagram in the help bar, a reset button back to the active preset, and a [b]changed[/b] marker whenever you customize a value.
+
+[size=4][b]Quick Presets[/b][/size]
+[list]
+[*][b]Standard[/b] — Balanced 1.11.0 default: grows outward only, size 550, clean ring spacing, low crossings without slowing layout down.
+[*][b]Compact[/b] — Tighter tree (size 500, denser rings) for smaller modlists or players who want every school closer to the centre.
+[*][b]Spread out[/b] — Wider spacing (675) with [b]Avoid crossing branches[/b] enabled, built for large spell modlists (400+ spells).
+[*][b]Like 1.10[/b] — Restores the classic 1.10.0 layout defaults (Grow outward only off, size 400, density 50).
+[/list]
+
+[size=4][b]Settings Reference[/b][/size]
+
+[b]Branch Rules[/b]
+[list]
+[*][b]Grow outward only[/b] (On / Off) — Keeps branches moving away from the centre instead of looping inward. Automatically disabled in Flat mode or when Growth direction is Inward.
+[*][b]Avoid crossing branches[/b] (On / Off) — Picks spots that cross fewer lines and runs an untangle pass. Cleaner trees, though layout takes several times longer on large modlists.
+[/list]
+
+[b]Size and Spacing (Sun mode)[/b]
+[list]
+[*][b]Tree size[/b] (400–700) — Overall scale of the ring grid. Higher values give large schools more breathing room.
+[*][b]Spell spacing[/b] (31–40) — Distance between rings. Dragging right gives more space between neighbouring spells.
+[/list]
+
+[b]Layout and Starting Points (Sun mode)[/b]
+[list]
+[*][b]Layout pattern[/b] (Rings, Even rings, Even spacing, Spiral, Grid) — Pattern of candidate positions spells attach to.
+[*][b]Starting points per school[/b] (1–5) — How many roots each school grows from.
+[*][b]Pull starting points together[/b] (0%–100%) — Clusters multiple starting points toward the middle of the school's wedge (active with 2+ starting points).
+[*][b]Growth direction[/b] (Outward / Inward) — Grow from the centre outward, or start from the rim and grow inward.
+[/list]
+
+[b]Grouping & Same Tree Again[/b]
+[list]
+[*][b]Group similar spells[/b] (0.0–2.0) — Higher values keep spells of the same element or theme on the same branch. Click [b]Build again[/b] after changing.
+[*][b]Placement method[/b] (Simple / By theme / Thorough) — Fastest distance-only placement, default theme direction, or thorough theme clustering.
+[*][b]Tree number[/b] (0 = random) — Seed for reproducible trees on the same load order. Click [b]Build again[/b] after changing.
+[/list]
+
+[b]More Settings (collapsed by default)[/b]
+[list]
+[*][b]Density[/b] (0–100) — 0–30 behave identically; 60+ packs spells tighter and increases crossings.
+[*][b]Spots per ring[/b] (5–40) — Candidate points per ring (unused by Grid).
+[/list]
+
+[size=4][b]Metrics & Room Bars[/b][/size]
+[list]
+[*][b]Preview vs Saved tree[/b] — Live draft count before Apply, then final decluttered tree count after Apply.
+[*][b]Placed / Crossings / Inward[/b] — Shows how many spells placed cleanly, total intersecting lines (within and across schools), and inward-pointing branches.
+[*][b]Room per school[/b] — Shows how full each school's grid wedge is. If a heavy school (such as Destruction) turns amber or full, raise [b]Tree size[/b] or [b]Spell spacing[/b].
+[/list]
+
+[size=4][b]Sharing Layouts (HOM1|... Share Codes)[/b][/size]
+Click [b]Share code[/b] at the top right of Tree shape to copy a compact code containing your layout, grouping, and tree number settings. Paste someone else's code and click [b]Apply[/b] to preview their shape immediately (your modlist and blacklist stay untouched).

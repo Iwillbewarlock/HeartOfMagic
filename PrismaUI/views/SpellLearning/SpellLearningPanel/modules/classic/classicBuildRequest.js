@@ -77,7 +77,9 @@ var ClassicBuildRequest = {
             // Gather grid layout info so C++ can adapt branching
             var gridHint = null;
             if (typeof TreePreview !== 'undefined' && TreePreview.getOutput) {
-                var previewOut = TreePreview.getOutput();
+                // From the settings as they are now (Easy mode and a hidden panel draw no frames)
+                var previewOut = (typeof TreeGrowthClassic !== 'undefined' && TreeGrowthClassic._freshBaseData)
+                    ? TreeGrowthClassic._freshBaseData() : TreePreview.getOutput();
                 if (previewOut) {
                     var avgPts = 0;
                     var schoolCount = previewOut.schools ? previewOut.schools.length : 0;

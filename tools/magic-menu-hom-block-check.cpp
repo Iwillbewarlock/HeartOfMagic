@@ -744,6 +744,7 @@ int main(int a_argc, char** a_argv)
     ProgressLayout();
     FitMath();
     HomBlockCheck::Choices();
+    HomBlockCheck::Unlock();
     std::printf("hom-block-check: %d PASS, %d FAIL\n", g_pass, g_fail);
     if (selftest) std::printf(g_fail == 0 ? "selftest: all PASS\n" : "selftest: %d FAIL\n", g_fail);
     return g_fail == 0 ? kExitOk : kExitFail;

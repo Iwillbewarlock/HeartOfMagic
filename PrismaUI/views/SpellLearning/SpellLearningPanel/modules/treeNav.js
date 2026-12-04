@@ -178,7 +178,8 @@ var TreeNav = {
         }
         if (!root) return;
 
-        CanvasRenderer.selectNodeAndFocus(root);
+        // A school tab is a jump the player asked for: it moves even with focusOnClick off
+        CanvasRenderer.selectNodeAndFocus(root, { forceFocus: true });
     },
 
     // =========================================================================

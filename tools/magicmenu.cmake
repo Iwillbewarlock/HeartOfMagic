@@ -122,13 +122,15 @@ target_link_libraries(magic-menu-sr-block-check PRIVATE
 # requests, and the tree window / progress card / node card arithmetic moved here
 # from magic-menu-preview-check (HoM add-on plan Task 6); the progress card's
 # next-spell rows (ChoiceRules.h, 2026-11-03: order, rows that fit, rooms at four
-# screen shapes, [Progress] iMaxChoices). The core's src is on the
+# screen shapes, [Progress] iMaxChoices); reverse unlock (UnlockRules.h, 2026-12-04:
+# HoM's IsUnlockedByKnownChild on made-up chains). The core's src is on the
 # include path for Settings.h, LayoutMath.h, BlockRules.h and BlockApi.h. One
 # PASS/FAIL line per check and a total; --selftest the same; exit 1 when any fails.
 
 add_executable(magic-menu-hom-block-check
     magic-menu-hom-block-check.cpp
     magic-menu-hom-block-check-choices.cpp
+    magic-menu-hom-block-check-unlock.cpp
 )
 
 target_compile_features(magic-menu-hom-block-check PRIVATE cxx_std_23)

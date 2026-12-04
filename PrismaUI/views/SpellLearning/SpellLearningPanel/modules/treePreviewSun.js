@@ -20,6 +20,11 @@ var TreePreviewSun = {
     LABEL_HEIGHT: 12,                // css px, for the fit
     LABEL_GAP: 6,                    // css px between an arrow's tip and its school's name
     ARROW_REACH: 18,                 // css px an outward arrow reaches past its root (_drawArrow: 2 + 16)
+    // The square the grid's reach is worked out from, whatever the canvas is. 550: points a
+    // little farther apart than the 400 the build at game start used before 1.11.0 - with
+    // spread 0 the fewest crossing branches of 500/550/600/650 offline (survey)
+    GRID_REFERENCE_SIZE: 550,
+    GRID_REFERENCE_MAX: 2000,        // a bad saved value cannot spread the points over the whole world
 
     settings: {
         ringTier: 3,
@@ -31,7 +36,8 @@ var TreePreviewSun = {
         rootRandomness: 0,
         gridType: 'naive',
         proportional: false,
-        invertGrowth: false
+        invertGrowth: false,
+        gridReference: 550       // point spacing: the square the grid's reach is worked out from (GRID_REFERENCE_SIZE)
     },
 
     // Pluggable grid renderers
@@ -71,23 +77,8 @@ var TreePreviewSun = {
         return '' +
             '<div class="tree-preview-settings-title">' + t('preview.sun.title') + '</div>' +
 
-            // --- Toggles at top ---
-            '<div class="tree-preview-setting">' +
-                '<label class="tree-preview-label">' + t('preview.sun.gridType') + '</label>' +
-                '<div class="tree-preview-toggle-row tree-preview-toggle-wrap">' +
-                    '<button class="tree-preview-toggle-btn' + (s.gridType === 'naive' ? ' active' : '') + '" ' +
-                        'id="tpSunGridNaive" data-grid="naive">' + t('preview.sun.naive') + '</button>' +
-                    '<button class="tree-preview-toggle-btn' + (s.gridType === 'linear' ? ' active' : '') + '" ' +
-                        'id="tpSunGridLinear" data-grid="linear">' + t('preview.sun.linear') + '</button>' +
-                    '<button class="tree-preview-toggle-btn' + (s.gridType === 'equalArea' ? ' active' : '') + '" ' +
-                        'id="tpSunGridEqArea" data-grid="equalArea">' + t('preview.sun.equalArea') + '</button>' +
-                    '<button class="tree-preview-toggle-btn' + (s.gridType === 'fibonacci' ? ' active' : '') + '" ' +
-                        'id="tpSunGridFib" data-grid="fibonacci">' + t('preview.sun.fibonacci') + '</button>' +
-                    '<button class="tree-preview-toggle-btn' + (s.gridType === 'square' ? ' active' : '') + '" ' +
-                        'id="tpSunGridSquare" data-grid="square">' + t('preview.sun.square') + '</button>' +
-                '</div>' +
-            '</div>' +
-
+            // Point pattern, growth direction, starting points, spokes, ring spacing and clumping
+            // are rows of the Tree shape section (treeShapePanel.js, 1.11.0)
             '<div class="tree-preview-setting">' +
                 '<label class="tree-preview-label">' + t('preview.sectionSplit') + '</label>' +
                 '<div class="tree-preview-toggle-row">' +
@@ -98,24 +89,10 @@ var TreePreviewSun = {
                 '</div>' +
             '</div>' +
 
-            '<div class="tree-preview-setting">' +
-                '<label class="tree-preview-label">' + t('preview.growthDirection') + '</label>' +
-                '<div class="tree-preview-toggle-row tree-preview-toggle-wrap">' +
-                    '<button class="tree-preview-toggle-btn' + (!s.invertGrowth ? ' active' : '') + '" ' +
-                        'id="tpSunGrowNormal">' + t('preview.sun.outward') + '</button>' +
-                    '<button class="tree-preview-toggle-btn' + (s.invertGrowth ? ' active' : '') + '" ' +
-                        'id="tpSunGrowInvert">' + t('preview.sun.inward') + '</button>' +
-                '</div>' +
-            '</div>' +
-
             // --- Numeric inputs in responsive grid ---
             '<div class="tree-preview-settings-grid">' +
                 H(t('preview.sun.ringTier'), 'tpSunRingTier', 1, 9999, 1, s.ringTier) +
                 H(t('preview.nodeSize'), 'tpSunNodeSize', 1, 9999, 1, s.nodeSize) +
-                H(t('preview.rootsPerSchool'), 'tpSunRoots', 1, 9999, 1, s.rootsPerSchool) +
-                H(t('preview.sun.spokeDensity'), 'tpSunGrid', 5, 9999, 5, s.gridDensity) +
-                H(t('preview.sun.tierDensity'), 'tpSunTiers', 5, 9999, 5, s.tierDensity) +
-                H(t('preview.clumping'), 'tpSunClump', 0, 100, 1, s.rootClumping, '%') +
                 H(t('preview.randomness'), 'tpSunRand', 0, 100, 1, s.rootRandomness, '%') +
             '</div>';
     },
@@ -130,43 +107,7 @@ var TreePreviewSun = {
 
         B('tpSunRingTier', function(v) { self.settings.ringTier = v; dirty(); });
         B('tpSunNodeSize', function(v) { self.settings.nodeSize = v; dirty(); });
-        B('tpSunRoots', function(v) { self.settings.rootsPerSchool = v; dirty(); });
-        B('tpSunGrid', function(v) { self.settings.gridDensity = v; dirty(); });
-        B('tpSunTiers', function(v) { self.settings.tierDensity = v; dirty(); });
-        B('tpSunClump', function(v) { self.settings.rootClumping = v; dirty(); });
         B('tpSunRand', function(v) { self.settings.rootRandomness = v; dirty(); });
-
-        // Growth direction toggle
-        var growBtnIds = ['tpSunGrowNormal', 'tpSunGrowInvert'];
-        growBtnIds.forEach(function(btnId) {
-            var btn = document.getElementById(btnId);
-            if (!btn) return;
-            btn.addEventListener('click', function() {
-                self.settings.invertGrowth = (btnId === 'tpSunGrowInvert');
-                growBtnIds.forEach(function(id) {
-                    var b = document.getElementById(id);
-                    if (b) b.classList.remove('active');
-                });
-                this.classList.add('active');
-                if (typeof TreePreview !== 'undefined') TreePreview._markDirty();
-            });
-        });
-
-        // Grid type toggle
-        var gridBtnIds = ['tpSunGridNaive', 'tpSunGridLinear', 'tpSunGridEqArea', 'tpSunGridFib', 'tpSunGridSquare'];
-        gridBtnIds.forEach(function(btnId) {
-            var btn = document.getElementById(btnId);
-            if (!btn) return;
-            btn.addEventListener('click', function() {
-                self.settings.gridType = this.getAttribute('data-grid');
-                gridBtnIds.forEach(function(id) {
-                    var b = document.getElementById(id);
-                    if (b) b.classList.remove('active');
-                });
-                this.classList.add('active');
-                if (typeof TreePreview !== 'undefined') TreePreview._markDirty();
-            });
-        });
 
         // Section split toggle
         var btnEqual = document.getElementById('tpSunSplitEqual');
@@ -207,7 +148,12 @@ var TreePreviewSun = {
         // Tier spacing scales to keep things fitting nicely
         var tierSpacing = Math.min(40, 250 / tiers);
         var ringRadius = s.ringTier * tierSpacing;
-        var maxExtent = Math.sqrt(w * w + h * h) * 3;
+        // How far out the grid's points go. Not the canvas's size: the fibonacci and
+        // equal-area grids spread a fixed number of points over this radius, so a
+        // larger preview canvas used to mean points farther apart and another tree
+        // (at 900 px the spells no longer reached a neighbouring point at all).
+        var ref = (isFinite(s.gridReference) && s.gridReference > 0) ? Math.min(s.gridReference, this.GRID_REFERENCE_MAX) : this.GRID_REFERENCE_SIZE;
+        var maxExtent = Math.sqrt(ref * ref + ref * ref) * 3;
 
         // --- Calculate school arcs early (needed for grid point coloring) ---
         var totalAngle = Math.PI * 2;
@@ -295,7 +241,7 @@ var TreePreviewSun = {
 
         // Collect grid point positions for downstream modules (cached)
         var gpCacheKey = s.gridType + '|' + spokes + '|' + tiers + '|' + tierSpacing + '|' +
-            schoolCount + '|' + (s.proportional ? 1 : 0) + '|' + (s.invertGrowth ? 1 : 0);
+            schoolCount + '|' + (s.proportional ? 1 : 0) + '|' + (s.invertGrowth ? 1 : 0) + '|' + maxExtent;
         if (this._gridPointCache && this._gridPointCacheKey === gpCacheKey) {
             this._lastRenderData.gridPoints = this._gridPointCache;
         } else {

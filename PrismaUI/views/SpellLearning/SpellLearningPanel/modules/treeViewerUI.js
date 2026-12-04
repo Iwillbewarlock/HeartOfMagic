@@ -128,10 +128,16 @@ var SmartRenderer = {
             }
 
             this.activeRenderer = 'canvas';
+            var prevCam = typeof TreeCamera !== 'undefined' && TreeCamera.captureView
+                ? TreeCamera.captureView(CanvasRenderer) : null;
             CanvasRenderer.clear();
             CanvasRenderer.setData(nodes, edges, schools);
             CanvasRenderer.show();
-            CanvasRenderer.centerView();
+            if (typeof TreeCamera !== 'undefined' && TreeCamera.restoreOrCenterView) {
+                TreeCamera.restoreOrCenterView(CanvasRenderer, nodes, !!CanvasRenderer.noRotate, prevCam);
+            } else {
+                CanvasRenderer.centerView();
+            }
             CanvasRenderer.forceRender();
             this.updateRendererBadge();
             console.log('[SmartRenderer] Canvas render triggered with ' + nodeCount + ' nodes');

@@ -15,8 +15,16 @@ PassiveLearningSource* PassiveLearningSource::GetSingleton() {
     return s_singleton;
 }
 
+PassiveLearningSource::~PassiveLearningSource() {
+    // Static singleton destructor runs during DLL_PROCESS_DETACH: do not call logger::info
+    // (another thread terminated by ExitProcess could hold spdlog's mutex).
+    if (m_alive) m_alive->store(false, std::memory_order_release);
+    StopPolling(false);
+}
+
 void PassiveLearningSource::Initialize() {
     s_singleton = this;
+    if (m_alive) m_alive->store(true, std::memory_order_release);
 
     // Register as an internal XP source for per-spell cap tracking (not shown in modded UI)
     ProgressionManager::GetSingleton()->RegisterModdedXPSource(ProgressionManager::kPassiveSource, "Passive Learning", true);
@@ -24,65 +32,107 @@ void PassiveLearningSource::Initialize() {
     auto* calendar = RE::Calendar::GetSingleton();
     if (calendar) {
         m_lastGameTime = calendar->GetHoursPassed();  // hours: GetCurrentGameTime is days
-        m_initialized = true;
     }
+    m_initialized.store(true, std::memory_order_release);
 
-    // Start polling thread
-    m_running = true;
+    bool shouldStart = false;
+    {
+        std::lock_guard<std::mutex> lock(m_settingsMutex);
+        shouldStart = m_settings.enabled;
+        logger::info("PassiveLearningSource: Initialized (enabled: {}, scope: {}, xp/day: {})",
+            m_settings.enabled, m_settings.scope, m_settings.xpPerGameDay);
+    }
+    if (shouldStart) {
+        StartPolling();
+    }
+}
+
+void PassiveLearningSource::StartPolling() {
+    std::lock_guard<std::mutex> lock(m_threadMutex);
+    if (m_pollThread.joinable()) return;
+    m_running.store(true, std::memory_order_release);
     m_pollThread = std::thread(&PassiveLearningSource::PollLoop, this);
+}
 
-    logger::info("PassiveLearningSource: Initialized (enabled: {}, scope: {}, xp/day: {})",
-        m_settings.enabled, m_settings.scope, m_settings.xpPerGameDay);
+void PassiveLearningSource::StopPolling(bool allowLog) {
+    {
+        std::lock_guard<std::mutex> cvLock(m_cvMutex);
+        m_running.store(false, std::memory_order_release);
+    }
+    m_cv.notify_all();
+    std::lock_guard<std::mutex> lock(m_threadMutex);
+    if (m_pollThread.joinable()) {
+        m_pollThread.join();
+    }
+    if (allowLog) {
+        logger::info("PassiveLearningSource: Polling stopped");
+    }
 }
 
 void PassiveLearningSource::Shutdown() {
     BaseXPSource::Shutdown();
-    m_running = false;
-    if (m_pollThread.joinable()) {
-        m_pollThread.join();
-    }
+    if (m_alive) m_alive->store(false, std::memory_order_release);
+    StopPolling(true);
     logger::info("PassiveLearningSource: Shutdown");
 }
 
 // Game thread: ApplySettingsFromConfig (the startup config at kDataLoaded, the panel's load
 // and saves through game thread tasks), so the Calendar and m_lastGameTime are ours here
 void PassiveLearningSource::SetSettings(const Settings& settings) {
-    std::lock_guard<std::mutex> lock(m_settingsMutex);
-    if (settings.enabled && !m_settings.enabled) {
-        // Switched on: the clock from now. The 3 s ticks while off left the last time up to
-        // 3 s behind, and a wait or fast travel in those seconds would be paid
-        if (auto* calendar = RE::Calendar::GetSingleton()) {
-            m_lastGameTime = ProgressionMath::PassiveTickFor(m_lastGameTime, calendar->GetHoursPassed(), false).lastHours;
+    bool wasEnabled = false;
+    {
+        std::lock_guard<std::mutex> lock(m_settingsMutex);
+        wasEnabled = m_settings.enabled;
+        if (settings.enabled && !wasEnabled) {
+            // Switched on: align clock to now so time passed while disabled is never paid
+            if (auto* calendar = RE::Calendar::GetSingleton()) {
+                m_lastGameTime = ProgressionMath::PassiveTickFor(m_lastGameTime, calendar->GetHoursPassed(), false).lastHours;
+            }
         }
+        m_settings = settings;
+        m_enabled = settings.enabled;
     }
-    m_settings = settings;
-    m_enabled = settings.enabled;
     logger::info("PassiveLearningSource: Settings updated - enabled: {}, scope: {}, xp/day: {}",
         settings.enabled, settings.scope, settings.xpPerGameDay);
+
+    if (m_initialized.load(std::memory_order_acquire)) {
+        if (settings.enabled) {
+            StartPolling();
+        } else if (wasEnabled) {
+            StopPolling(false);
+        }
+    }
 }
 
 void PassiveLearningSource::OnGameLoad() {
     auto* calendar = RE::Calendar::GetSingleton();
     if (calendar) {
         m_lastGameTime = calendar->GetHoursPassed();
-        m_initialized = true;
+        m_initialized.store(true, std::memory_order_release);
         logger::info("PassiveLearningSource: Game loaded, game time: {:.2f} hours", m_lastGameTime);
     }
 }
 
 void PassiveLearningSource::PollLoop() {
-    while (m_running) {
-        // Sleep 3 real-time seconds between checks
-        std::this_thread::sleep_for(std::chrono::seconds(3));
+    auto alive = m_alive;
+    while (m_running.load(std::memory_order_acquire)) {
+        // Wait up to 3 real-time seconds, waking immediately when disabled or shutting down
+        {
+            std::unique_lock<std::mutex> cvLock(m_cvMutex);
+            m_cv.wait_for(cvLock, std::chrono::seconds(3), [this]() {
+                return !m_running.load(std::memory_order_acquire);
+            });
+        }
 
-        if (!m_running) break;
+        if (!m_running.load(std::memory_order_acquire)) break;
+        if (!m_initialized.load(std::memory_order_acquire)) continue;
 
-        // Quick check without lock
-        if (!m_initialized) continue;
-
-        // Must read Calendar on the game thread. Also while off: the last time then follows
-        // the clock (PassiveTickFor), or switching it on paid every hour it was off
-        AddTaskToGameThread("PassiveLearningTick", [this]() {
+        // Must read Calendar on the game thread; guarded by `alive` so shutdown never touches a dead `this`
+        AddTaskToGameThread("PassiveLearningTick", [this, alive]() {
+            if (!alive || !alive->load(std::memory_order_acquire)) return;
+            if (auto* ui = RE::UI::GetSingleton()) {
+                if (ui->GameIsPaused() || ui->IsMenuOpen(RE::MainMenu::MENU_NAME)) return;
+            }
             auto* calendar = RE::Calendar::GetSingleton();
             if (!calendar) return;
             bool enabled = false;
@@ -90,6 +140,7 @@ void PassiveLearningSource::PollLoop() {
                 std::lock_guard<std::mutex> lock(m_settingsMutex);
                 enabled = m_settings.enabled;
             }
+            if (!enabled) return;
 
             // Game hours (the 0.1 h floor): GetCurrentGameTime is in days
             const auto tick = ProgressionMath::PassiveTickFor(m_lastGameTime, calendar->GetHoursPassed(), enabled);
@@ -117,15 +168,18 @@ void PassiveLearningSource::GrantPassiveXP(float gameHoursElapsed) {
 
     // Iterate all learning targets and grant passive XP
     // m_learningTargets is school -> formId, access via public API
-    const std::string schools[] = {"Alteration", "Conjuration", "Destruction", "Illusion", "Restoration"};
+    static constexpr const char* kSchools[] = {"Alteration", "Conjuration", "Destruction", "Illusion", "Restoration"};
 
     int granted = 0;
-    for (const auto& school : schools) {
+    for (const char* school : kSchools) {
         RE::FormID targetId = pm->GetLearningTarget(school);
         if (targetId == 0) continue;
 
+        // Single LookupByID + tier determination per active target
+        const std::string tier = SpellScanner::DetermineSpellTier(RE::TESForm::LookupByID<RE::SpellItem>(targetId));
+
         // Check if spell is eligible for passive learning based on scope
-        if (!IsSpellEligible(targetId)) continue;
+        if (!IsSpellEligibleFor(currentSettings, targetId, tier)) continue;
 
         auto progress = pm->GetProgress(targetId);
 
@@ -133,7 +187,7 @@ void PassiveLearningSource::GrantPassiveXP(float gameHoursElapsed) {
         if (progress.unlocked && progress.progressPercent >= 1.0f) continue;
 
         // Check tier cap for passive source
-        float tierCap = GetTierCap(targetId);
+        float tierCap = TierCapFor(currentSettings, tier);
         if (tierCap <= 0.0f) continue;
 
         // Calculate max XP allowed from passive for this spell
@@ -171,16 +225,7 @@ void PassiveLearningSource::GrantPassiveXP(float gameHoursElapsed) {
     }
 }
 
-float PassiveLearningSource::GetTierCap(RE::FormID spellId) const {
-    // The spell's own tier, not one read off its required XP: a spell learned
-    // downward costs a share of its XP (reverse unlock) and would pass for a lower tier
-    Settings currentSettings;
-    {
-        std::lock_guard<std::mutex> lock(m_settingsMutex);
-        currentSettings = m_settings;
-    }
-
-    const std::string tier = SpellScanner::DetermineSpellTier(RE::TESForm::LookupByID<RE::SpellItem>(spellId));
+float PassiveLearningSource::TierCapFor(const Settings& currentSettings, const std::string& tier) {
     if (tier == "Apprentice") return currentSettings.maxApprentice;
     if (tier == "Adept") return currentSettings.maxAdept;
     if (tier == "Expert") return currentSettings.maxExpert;
@@ -188,13 +233,7 @@ float PassiveLearningSource::GetTierCap(RE::FormID spellId) const {
     return currentSettings.maxNovice;
 }
 
-bool PassiveLearningSource::IsSpellEligible(RE::FormID spellId) const {
-    Settings currentSettings;
-    {
-        std::lock_guard<std::mutex> lock(m_settingsMutex);
-        currentSettings = m_settings;
-    }
-
+bool PassiveLearningSource::IsSpellEligibleFor(const Settings& currentSettings, RE::FormID spellId, const std::string& tier) {
     // "all" - every learning target gets passive XP
     if (currentSettings.scope == "all") return true;
 
@@ -202,13 +241,14 @@ bool PassiveLearningSource::IsSpellEligible(RE::FormID spellId) const {
 
     // "root" - only spells with no prerequisites (root/starting spells)
     if (currentSettings.scope == "root") {
+        if (!pm) return false;
         auto reqs = pm->GetPrereqRequirements(spellId);
         return reqs.hardPrereqs.empty() && reqs.softPrereqs.empty();
     }
 
-    // "novice" - only novice-tier spells (by the spell's tier, see GetTierCap)
+    // "novice" - only novice-tier spells (by the spell's tier, see TierCapFor)
     if (currentSettings.scope == "novice") {
-        return SpellScanner::DetermineSpellTier(RE::TESForm::LookupByID<RE::SpellItem>(spellId)) == "Novice";
+        return tier == "Novice";
     }
 
     return false;

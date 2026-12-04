@@ -137,7 +137,7 @@ namespace HomAddon
         const auto learnable = Spells::Learnable(a_snapshot, g_session.school);
         std::ranges::copy_if(learnable, std::back_inserter(info.candidates), Centrable);
         auto& t = info.tally;
-        t.available = static_cast<int>(learnable.size());
+        // learnable holds the known-early (kLearning) spells too: those count as learning below, not available
         t.candidates = static_cast<int>(info.candidates.size());
         const auto* school = Spells::SchoolNamed(g_session.school);
         if (!school) return info;
@@ -150,7 +150,7 @@ namespace HomAddon
             case State::kLearning: ++t.learning; break;
             case State::kMastered: ++t.mastered; break;
             case State::kLocked: ++t.locked; break;
-            case State::kAvailable: break;  // counted by Spells::Learnable above
+            case State::kAvailable: ++t.available; break;
             default: ++t.unknown; break;
             }
         }

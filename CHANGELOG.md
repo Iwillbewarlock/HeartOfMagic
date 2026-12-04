@@ -1,5 +1,79 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- **The panel on Magelight UI.** The panel can now be drawn by Magelight UI (1.7.1 or later) as well as PrismaUI:
+  one of the two is needed. With both installed, Settings > UI Display > Panel Framework chooses (config.json
+  `panelHost`, PrismaUI by default; read at game start, so a change applies after a restart); a chosen one that is
+  not installed gives way to the other (logged). On Magelight the panel asks for the screen and opens once
+  Magelight confirms; a close before that withdraws the request (and an entry that already ran is let go, not
+  shown); while another mod holds Magelight's screen the panel cannot open (Magelight takes no other page's key
+  then; an open from a script or Risa's menu shows "another window holds the screen"). The panel key, the saved one
+  from the start, is bound with Magelight itself (it opens and closes the panel; while Risa's menu holds the key it
+  is not bound; a settings save keeps an unchanged binding), Escape goes to the page, the page loads at the main menu
+  so the build at game start still runs there (without Magelight's page thread or on VR it waits for the first
+  in-game frame), and a page Magelight released for memory and loaded again gets its data and its open state again.
+  Panel console lines reach SpellLearning.log as on PrismaUI. A chosen framework that cannot make the panel's view
+  gives way to the other. Panel open/close/focus and Magelight host events serialize through a `Main::Update`
+  main-thread frame queue (`PanelFrameQueue`, with lock-free idle fast-path and serialized SKSE task fallback on VR
+  and unverified 1.7.x builds), Settings > UI Display > Panel Framework now shows which framework is currently active,
+  and UI themes load via preloaded `themes/manifest.js` + cached C++ disk delivery (`onThemesFromCpp`) without
+  `fetch()`, so Magelight's CSP does not block user-added themes. (`PanelHost.h`, `PanelFrameQueue.h`,
+  `PanelHostPrisma.cpp`, `PanelHostMagelight.cpp`, `PanelOpenState.h` with `tools/panel-open-state-check` and
+  `tools/panel-frame-queue-check`; `plugins/MagelightUI_API.h`, MIT, in `THIRD-PARTY-NOTICES`)
+- **Tree shape workspace in Complex Scan mode (`docs/TREE_SHAPE_GUIDE.md`).** All layout controls now live in one
+  **Tree shape** section beside the live **Tree Growth Preview** (`>= 880 px` side by side with sticky preview;
+  stacked with compact sticky preview on narrower panels). Includes **Grow outward only** (now on by default with
+  size `550` and density `0`), **Avoid crossing branches** (opt-in, crossing-aware placement + untangle pass), live
+  sample preview while dragging sliders, **Tree number** seed for reproducible layouts, **Quick presets**
+  (`Standard`, `Compact`, `Spread out`, `Like 1.10`), hover/focus before-and-after help diagrams, Preview vs Saved
+  metrics (placed spells, within- and cross-school crossings, inward branches, and per-school room bars), and
+  `HOM1|...` share codes for importing/exporting layout settings. Layout settings now survive game restarts.
+- **Plugin-first spell blacklist and Similar spells tab (experimental).** The Spell Blacklist modal now includes a
+  **By plugin** tab to browse and exclude whole plugins or individual spells per ESP, plus an experimental **Similar
+  spells** tab that groups cross-plugin look-alike spells by effect/name so you can pick which plugin's version to
+  exclude from the tree (no automatic exclusion; matching rules may change, especially for translated load orders).
+- **Fixed starting spells per school.** Pick one or more fixed starting spells per school directly on the Scan page
+  (`Starting spells: auto / N fixed`), with a Novice-first filter that falls back to all tiers if a school has no
+  Novice spells.
+
+### Changed
+
+- **Beyond Skyrim earth and water magic get their elements.** Beyond Skyrim: Assets 2026.11 (the Bruma 2.0
+  update) adds earth, water and wind destruction spells. Wind already came out as air; earth and water spells
+  came out with no element, so the tree did not group them and perk adapters (Atromancy, Hydromancy, Ascension)
+  and the Spell Research lists did not see them. Effects carrying a keyword that ends in `MagicDamageEarth` or
+  `MagicDamageWater` now get earth or water, the same naming rule that gives air (`00_mgef.json`).
+- **Beyond Skyrim's Dispel and Dispel Target are dispel spells.** Their effect lists the keyword of every effect it
+  removes, so they came out with fourteen elements (fire, frost, air, undead...) and seven techniques. They now carry
+  only the `dispel` technique (`80_manual.json`).
+- **Plain-language layout settings across all 13 panel languages.** Rewrote Tree shape and remaining Classic / Sun /
+  Flat layout labels and descriptions in plain player terms.
+- **Sun grid size no longer depends on the preview canvas dimensions.** Applying after moving any layout slider now
+  runs a full layout rather than saving a quick sample or an empty tree.
+
+### Fixed
+
+- **Reloading the same spell tree keeps the current camera view.** Pan, zoom, and rotation are preserved when the
+  same tree reloads; only a different tree centers the view. Turning off `Center on Click` or `Zoom on Click` cancels
+  any active camera animation, greys out dependent controls, and still fires `Find Spell` completion updates.
+- **Clearing a fixed starting spell per school now persists across restarts.** `UIManagerConfigSave` replaces
+  `selectedRoots` wholesale instead of recursively merging old keys back in.
+- **UI rules, 6-theme contrast, and Ultralight compatibility audit fixes.** Removed ES2020 optional chaining (`?.`)
+  from `prereqMaster.js` and template literals from `constants.js`; fixed Arcane parchment contrast in the Similar
+  spells modal (select dropdown and warning badges), applied `SelectSkin` and `.toggle-switch` styling to Similar
+  spells controls, replaced undefined `--accent-orange`, updated Modern Dark radii and Chalkboard / Night Grimoire
+  school-chip contrast, added viewport clamping for panel position/size, hover tooltips, and custom dropdowns, added
+  narrow-panel modal/Easy-tab stacking, `prefers-reduced-motion`, and localized Find Spell tier labels.
+- **Runtime and UI idle-loop optimizations.** Lazy-started `PassiveLearningSource` only when enabled (with
+  condition-variable wake and shutdown-safe destructor), serialized `user_locale.js` writes with exe-relative paths
+  and view-active guard, moved `MagicMenuRewrite_HoM` polling to refresh-rate-independent `steady_clock` intervals
+  with hover `hitTest` caching, cached positive `SpellResearchMemory` lookups, eliminated `TreeShapePanel` slider
+  drag reflows / repeated i18n rebuilds and `TreeShapeExtras` SVG/metrics DOM re-parsing, stopped hidden Scan-tab
+  previews and idle `TrustedRenderer` loops, and removed CPU-heavy `box-shadow` on dropdowns/chips.
+
 ## Heart of Magic Librarian 1.10.0
 
 ### Added

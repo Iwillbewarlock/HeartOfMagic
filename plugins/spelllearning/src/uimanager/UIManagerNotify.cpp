@@ -14,7 +14,7 @@
 
 void UIManager::SendSpellData(const std::string& jsonData)
 {
-    if (!m_prismaUI || !m_prismaUI->IsValid(m_view)) {
+    if (!ViewReady()) {
         logger::error("UIManager: Cannot send spell data - not initialized");
         return;
     }
@@ -25,7 +25,7 @@ void UIManager::SendSpellData(const std::string& jsonData)
 
 void UIManager::UpdateStatus(const std::string& message)
 {
-    if (!m_prismaUI || !m_prismaUI->IsValid(m_view)) {
+    if (!ViewReady()) {
         return;
     }
 
@@ -35,7 +35,7 @@ void UIManager::UpdateStatus(const std::string& message)
 
 void UIManager::SendPrompt(const std::string& promptContent)
 {
-    if (!m_prismaUI || !m_prismaUI->IsValid(m_view)) {
+    if (!ViewReady()) {
         logger::error("UIManager: Cannot send prompt - not initialized");
         return;
     }
@@ -50,7 +50,7 @@ void UIManager::SendPrompt(const std::string& promptContent)
 
 bool UIManager::SendTreeData(const std::string& jsonData)
 {
-    if (!m_prismaUI || !m_prismaUI->IsValid(m_view)) {
+    if (!ViewReady()) {
         logger::error("UIManager: Cannot send tree data - not initialized");
         return false;
     }
@@ -65,7 +65,7 @@ bool UIManager::SendTreeData(const std::string& jsonData)
 
 void UIManager::SendSpellInfo(const std::string& jsonData)
 {
-    if (!m_prismaUI || !m_prismaUI->IsValid(m_view)) {
+    if (!ViewReady()) {
         logger::error("UIManager: Cannot send spell info - not initialized");
         return;
     }
@@ -75,7 +75,7 @@ void UIManager::SendSpellInfo(const std::string& jsonData)
 
 void UIManager::SendSpellInfoBatch(const std::string& jsonData)
 {
-    if (!m_prismaUI || !m_prismaUI->IsValid(m_view)) {
+    if (!ViewReady()) {
         logger::error("UIManager: Cannot send spell info batch - not initialized");
         return;
     }
@@ -86,7 +86,7 @@ void UIManager::SendSpellInfoBatch(const std::string& jsonData)
 
 void UIManager::UpdateSpellState(const std::string& formId, const std::string& state)
 {
-    if (!m_prismaUI || !m_prismaUI->IsValid(m_view)) {
+    if (!ViewReady()) {
         return;
     }
 
@@ -99,7 +99,7 @@ void UIManager::UpdateSpellState(const std::string& formId, const std::string& s
 
 void UIManager::UpdateTreeStatus(const std::string& message)
 {
-    if (!m_prismaUI || !m_prismaUI->IsValid(m_view)) {
+    if (!ViewReady()) {
         return;
     }
 
@@ -113,7 +113,7 @@ void UIManager::UpdateTreeStatus(const std::string& message)
 
 void UIManager::SendClipboardContent(const std::string& content)
 {
-    if (!m_prismaUI || !m_prismaUI->IsValid(m_view)) {
+    if (!ViewReady()) {
         logger::error("UIManager: Cannot send clipboard content - not initialized");
         return;
     }
@@ -136,10 +136,10 @@ void UIManager::NotifyProgressUpdate(RE::FormID formId, float currentXP, float r
         return;
     }
 
-    if (!m_prismaUI || !m_prismaUI->IsValid(m_view)) {
+    if (!ViewReady()) {
         static std::atomic<bool> warned{false};
         if (!warned.exchange(true)) {
-            logger::warn("UIManager: Cannot notify progress - PrismaUI not valid (not logged again)");
+            logger::warn("UIManager: Cannot notify progress - the panel view is not there (not logged again)");
         }
         return;
     }
@@ -185,7 +185,7 @@ void UIManager::NotifyProgressUpdate(const std::string& formIdStr)
 
 void UIManager::NotifySpellReady(RE::FormID formId)
 {
-    if (!m_prismaUI || !m_prismaUI->IsValid(m_view)) {
+    if (!ViewReady()) {
         return;
     }
 
@@ -203,7 +203,7 @@ void UIManager::NotifySpellReady(RE::FormID formId)
 
 void UIManager::NotifySpellUnlocked(RE::FormID formId, bool success)
 {
-    if (!m_prismaUI || !m_prismaUI->IsValid(m_view)) {
+    if (!ViewReady()) {
         return;
     }
 
@@ -216,7 +216,7 @@ void UIManager::NotifySpellUnlocked(RE::FormID formId, bool success)
 
 void UIManager::NotifyLearningTargetSet(const std::string& school, RE::FormID formId, const std::string& spellName)
 {
-    if (!m_prismaUI || !m_prismaUI->IsValid(m_view)) {
+    if (!ViewReady()) {
         return;
     }
 
@@ -239,7 +239,7 @@ void UIManager::NotifyLearningTargetSet(const std::string& school, RE::FormID fo
 
 void UIManager::NotifyLearningTargetCleared(RE::FormID formId)
 {
-    if (!m_prismaUI || !m_prismaUI->IsValid(m_view)) {
+    if (!ViewReady()) {
         return;
     }
 
@@ -257,7 +257,7 @@ void UIManager::NotifyLearningTargetCleared(RE::FormID formId)
 
 void UIManager::NotifyLearningTargetDropped(const std::string& school, RE::FormID formId)
 {
-    if (!m_prismaUI || !m_prismaUI->IsValid(m_view) || formId == 0) {
+    if (!ViewReady() || formId == 0) {
         return;
     }
     json notify;
@@ -270,8 +270,8 @@ void UIManager::NotifyModdedSourceRegistered(const std::string& sourceId,
                                               const std::string& displayName,
                                               float multiplier, float cap, bool enabled)
 {
-    if (!m_prismaUI || !m_prismaUI->IsValid(m_view)) {
-        logger::warn("UIManager: Cannot notify modded source registered - PrismaUI not valid");
+    if (!ViewReady()) {
+        logger::warn("UIManager: Cannot notify modded source registered - the panel view is not there");
         return;
     }
 
@@ -288,8 +288,8 @@ void UIManager::NotifyModdedSourceRegistered(const std::string& sourceId,
 
 void UIManager::NotifyMainMenuLoaded()
 {
-    if (!m_prismaUI || !m_prismaUI->IsValid(m_view)) {
-        logger::warn("UIManager: Cannot notify main menu loaded - PrismaUI not valid");
+    if (!ViewReady()) {
+        logger::warn("UIManager: Cannot notify main menu loaded - the panel view is not there");
         return;
     }
 
@@ -303,8 +303,8 @@ void UIManager::NotifySaveGameLoaded()
     EnsureFocusReleased();
     m_saveLoaded = true;   // a load order notice asked for from now on shows at once (UIManagerAutoBuild.cpp)
 
-    if (!m_prismaUI || !m_prismaUI->IsValid(m_view)) {
-        logger::warn("UIManager: Cannot notify save game loaded - PrismaUI not valid");
+    if (!ViewReady()) {
+        logger::warn("UIManager: Cannot notify save game loaded - the panel view is not there");
         return;
     }
 
@@ -316,7 +316,7 @@ void UIManager::NotifySaveGameLoaded()
 
 void UIManager::SendProgressData(const std::string& jsonData)
 {
-    if (!m_prismaUI || !m_prismaUI->IsValid(m_view)) {
+    if (!ViewReady()) {
         return;
     }
 
@@ -344,7 +344,7 @@ void UIManager::NotifySpellResearchStatus()
 
 bool UIManager::ViewReady() const
 {
-    return m_prismaUI != nullptr && m_prismaUI->IsValid(m_view);
+    return m_host != nullptr && m_host->Valid();
 }
 
 void UIManager::CallView(const char* function, const char* payload)
@@ -353,5 +353,5 @@ void UIManager::CallView(const char* function, const char* payload)
         logger::warn("UIManager: '{}' dropped - the panel's view is gone", function);
         return;
     }
-    m_prismaUI->InteropCall(m_view, function, payload);
+    m_host->InteropCall(function, payload);
 }

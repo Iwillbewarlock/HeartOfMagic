@@ -28,6 +28,14 @@
     var _locale = 'en';
     var _loaded = false;
 
+    /** Read a _meta field from either flattened ("_meta.locale") or nested ({ _meta: { locale } }) preloads. */
+    function _readMeta(obj, field) {
+        if (!obj || typeof obj !== 'object') return undefined;
+        var flat = obj['_meta.' + field];
+        if (flat !== undefined) return flat;
+        return (obj._meta && typeof obj._meta === 'object') ? obj._meta[field] : undefined;
+    }
+
     /**
      * Load a translation JSON file synchronously.
      * @param {string} [locale='en'] - Locale code (matches filename in lang/ folder)
@@ -42,7 +50,7 @@
         // Prefer preloaded data from <script src="lang/en.js"> (avoids sync XHR issues in Ultralight/USVFS)
         // Only use preload if the locale matches (prevents loading English when another locale is requested)
         if (window._i18nPreload && typeof window._i18nPreload === 'object') {
-            var preloadLocale = window._i18nPreload['_meta.locale'] || 'en';
+            var preloadLocale = _readMeta(window._i18nPreload, 'locale') || 'en';
             if (preloadLocale === locale) {
                 _translations = window._i18nPreload;
                 _loaded = true;
@@ -217,7 +225,7 @@
         script.id = 'i18n-switch-script';   // one tag, reused on every switch
         script.src = _detectBasePath() + 'lang/' + locale + '.js';
         script.onload = function() {
-            var loaded = window._i18nPreload && window._i18nPreload['_meta.locale'];
+            var loaded = _readMeta(window._i18nPreload, 'locale');
             if (loaded !== locale) {
                 // The file is there but it is not the language it was filed
                 // under. Put the old preload back: leaving the wrong one in
@@ -255,7 +263,7 @@
             return false;
         };
         if (!known('en')) list.unshift({ code: 'en', name: 'English' });
-        if (!known(_locale)) list.push({ code: _locale, name: _translations['_meta.language'] || _locale });
+        if (!known(_locale)) list.push({ code: _locale, name: _readMeta(_translations, 'language') || _locale });
         return list;
     }
 

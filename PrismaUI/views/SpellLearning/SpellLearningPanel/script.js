@@ -47,6 +47,9 @@ function initializePanel() {
     safeAddListener('scanBtn', 'click', onScanClick);
     safeAddListener('blacklistBtn', 'click', showBlacklistModal);
     safeAddListener('whitelistBtn', 'click', showWhitelistModal);
+    safeAddListener('startingSpellsBtn', 'click', function() {
+        if (typeof StartingSpellsModal !== 'undefined') StartingSpellsModal.show();
+    });
     safeAddListener('saveBtn', 'click', onSaveClick);
 
     safeAddListener('fullscreenBtn', 'click', toggleFullscreen);
@@ -119,6 +122,11 @@ function handleEscapePress() {
     var now = Date.now();
     if (now - _lastEscapeAt < ESCAPE_REPEAT_MS) return false;
     _lastEscapeAt = now;
+    // Settings > Hotkey waiting for a key: Escape only stops waiting
+    if (typeof PanelOpenSetting !== 'undefined' && PanelOpenSetting._activeKeyHandler) {
+        PanelOpenSetting.cancelListening();   // puts the saved key back on the field
+        return true;
+    }
     // An open drop-down list (selectSkin.js) takes the press: the list closes, the panel stays
     if (typeof SelectSkin !== 'undefined' && SelectSkin._open) {
         SelectSkin.close();
@@ -128,7 +136,37 @@ function handleEscapePress() {
         closeFindSpell();
         return true;
     }
+    var startingModal = document.getElementById('starting-spells-modal');
+    if (startingModal && !startingModal.classList.contains('hidden') && typeof StartingSpellsModal !== 'undefined') {
+        StartingSpellsModal.hide();
+        return true;
+    }
+    var blacklistModal = document.getElementById('blacklist-modal');
+    if (blacklistModal && !blacklistModal.classList.contains('hidden') && typeof hideBlacklistModal === 'function') {
+        hideBlacklistModal();
+        return true;
+    }
+    var whitelistModal = document.getElementById('whitelist-modal');
+    if (whitelistModal && !whitelistModal.classList.contains('hidden') && typeof hideWhitelistModal === 'function') {
+        hideWhitelistModal();
+        return true;
+    }
+    var importModal = document.getElementById('import-modal');
+    if (importModal && !importModal.classList.contains('hidden') && typeof hideImportModal === 'function') {
+        hideImportModal();
+        return true;
+    }
     if (document.querySelectorAll('.modal:not(.hidden)').length > 0) return true;
+    // The node states key and the How to Learn panel close before the panel does
+    if (typeof TreeLegend !== 'undefined' && TreeLegend.isOpen && TreeLegend.isOpen()) {
+        TreeLegend.close();
+        return true;
+    }
+    var howtoPanel = document.getElementById('howto-panel');
+    if (state.currentTab === 'spellTree' && howtoPanel && howtoPanel.classList.contains('open')) {
+        howtoPanel.classList.remove('open');
+        return true;
+    }
     if (state.currentTab === 'spellTree' && state.selectedNode && typeof clearSpellSelection === 'function') {
         clearSpellSelection();
         return true;
@@ -152,8 +190,9 @@ function initializeKeyboardShortcuts() {
         // Don't close if user is typing in an input/textarea
         var activeElement = document.activeElement;
         var isTyping = activeElement && (
-            activeElement.tagName === 'INPUT' || 
+            activeElement.tagName === 'INPUT' ||
             activeElement.tagName === 'TEXTAREA' ||
+            activeElement.tagName === 'SELECT' ||
             activeElement.isContentEditable
         );
         
@@ -172,8 +211,12 @@ function initializeKeyboardShortcuts() {
             return;
         }
         
-        // Tab closes only when not typing in a field
-        if (e.key === 'Tab' && !isTyping) {
+        // Tab closes only when not typing in a field and nothing is open over the
+        // panel (a dialog, a drop-down list, Find Spell): then Tab moves focus as usual
+        if (e.key === 'Tab' && !isTyping &&
+            document.querySelectorAll('.modal:not(.hidden)').length === 0 &&
+            !(typeof SelectSkin !== 'undefined' && SelectSkin._open) &&
+            !(typeof isFindSpellOpen === 'function' && isFindSpellOpen())) {
             e.preventDefault();
             e.stopPropagation();
             onCloseClick();
@@ -242,6 +285,7 @@ function switchTab(tabId) {
     if (typeof dismissFindSpell === 'function') dismissFindSpell();   // not left open behind another tab
     if (typeof ResetConfirm !== 'undefined') ResetConfirm.disarm();   // an armed Reset does not wait behind it
     if (typeof TreeLegend !== 'undefined') TreeLegend.close();         // the node states key does not stay open behind it
+    if (typeof PanelOpenSetting !== 'undefined' && PanelOpenSetting.cancelListening) PanelOpenSetting.cancelListening();   // no hotkey capture left waiting
 
     // The tree is only drawn while its tab is in front (CanvasRenderer.startRenderLoop
     // refuses otherwise); it used to go on animating behind the settings page
@@ -252,6 +296,12 @@ function switchTab(tabId) {
         } else {
             CanvasRenderer.stopRenderLoop();
         }
+    }
+    // Scan-tab previews stop when leaving the Scan tab so hidden canvases never spin
+    if (tabId !== 'spellScan') {
+        if (typeof TreeGrowth !== 'undefined' && TreeGrowth._stopRenderLoop) TreeGrowth._stopRenderLoop();
+        if (typeof TreePreview !== 'undefined' && TreePreview._stopRenderLoop) TreePreview._stopRenderLoop();
+        if (typeof PreReqMaster !== 'undefined' && PreReqMaster.pausePreview) PreReqMaster.pausePreview();
     }
 
     // Update header button active states
@@ -307,15 +357,70 @@ function getTreeRulesPrompt() {
 // DRAGGING & RESIZING
 // =============================================================================
 
+var PANEL_MIN_WIDTH = 500;
+var PANEL_MIN_HEIGHT = 500;
+var PANEL_HEADER_KEEP_PX = 44;
+
+function _syncNarrowPanelClass(panel) {
+    if (!panel || typeof document === 'undefined' || !document.body) return;
+    var w = panel.offsetWidth || window.innerWidth || 0;
+    if (w > 0) {
+        document.body.classList.toggle('hom-narrow-panel', w < 860);
+    }
+}
+
+function clampWindowBounds(panel) {
+    if (!panel || typeof window === 'undefined') return;
+    if (panel.classList && panel.classList.contains('fullscreen')) {
+        _syncNarrowPanelClass(panel);
+        return;
+    }
+    var winW = window.innerWidth || 0;
+    var winH = window.innerHeight || 0;
+    if (!(winW > 0) || !(winH > 0)) return;
+
+    var maxW = Math.max(PANEL_MIN_WIDTH, winW);
+    var maxH = Math.max(PANEL_MIN_HEIGHT, winH);
+    if (panel.style.width) {
+        var curW = parseInt(panel.style.width, 10);
+        if (isFinite(curW)) {
+            panel.style.width = Math.max(PANEL_MIN_WIDTH, Math.min(curW, maxW)) + 'px';
+        }
+    }
+    if (panel.style.height) {
+        var curH = parseInt(panel.style.height, 10);
+        if (isFinite(curH)) {
+            panel.style.height = Math.max(PANEL_MIN_HEIGHT, Math.min(curH, maxH)) + 'px';
+        }
+    }
+
+    if (panel.style.left !== '' && panel.style.top !== '' && panel.style.transform === 'none') {
+        var w = panel.offsetWidth || parseInt(panel.style.width, 10) || 900;
+        var h = panel.offsetHeight || parseInt(panel.style.height, 10) || 700;
+        var minLeft = -(w - Math.min(w, 160));
+        var maxLeft = Math.max(0, winW - Math.min(w, 160));
+        var maxTop = Math.max(0, winH - PANEL_HEADER_KEEP_PX);
+        var x = parseInt(panel.style.left, 10);
+        var y = parseInt(panel.style.top, 10);
+        if (isFinite(x)) panel.style.left = Math.round(Math.max(minLeft, Math.min(x, maxLeft))) + 'px';
+        if (isFinite(y)) panel.style.top = Math.round(Math.max(0, Math.min(y, maxTop))) + 'px';
+    }
+    _syncNarrowPanelClass(panel);
+}
+
 function applyWindowPositionAndSize() {
     var panel = document.getElementById('spellPanel');
     if (!panel) return;
     
-    // Apply saved size
+    // Apply saved size (clamped to current viewport so monitor/aspect changes never lose the panel)
     if (settings.windowWidth && settings.windowHeight) {
-        panel.style.width = settings.windowWidth + 'px';
-        panel.style.height = settings.windowHeight + 'px';
-        console.log('[SpellLearning] Applied window size:', settings.windowWidth, 'x', settings.windowHeight);
+        var winW = window.innerWidth || settings.windowWidth;
+        var winH = window.innerHeight || settings.windowHeight;
+        var clampedW = Math.max(PANEL_MIN_WIDTH, Math.min(settings.windowWidth, Math.max(PANEL_MIN_WIDTH, winW)));
+        var clampedH = Math.max(PANEL_MIN_HEIGHT, Math.min(settings.windowHeight, Math.max(PANEL_MIN_HEIGHT, winH)));
+        panel.style.width = clampedW + 'px';
+        panel.style.height = clampedH + 'px';
+        console.log('[SpellLearning] Applied window size:', clampedW, 'x', clampedH);
     }
     
     // Apply saved position
@@ -323,7 +428,10 @@ function applyWindowPositionAndSize() {
         panel.style.transform = 'none';
         panel.style.left = settings.windowX + 'px';
         panel.style.top = settings.windowY + 'px';
-        console.log('[SpellLearning] Applied window position:', settings.windowX, settings.windowY);
+        clampWindowBounds(panel);
+        console.log('[SpellLearning] Applied window position:', panel.style.left, panel.style.top);
+    } else {
+        _syncNarrowPanelClass(panel);
     }
     if (typeof PanelSnap !== 'undefined') PanelSnap.apply();
 }
@@ -352,13 +460,19 @@ function initializeDragging() {
     var header = document.getElementById('panelHeader');
     
     var startX, startY, initialX, initialY;
-    
+    var buttonsReported = false;
+
     header.addEventListener('mousedown', function(e) {
         if (e.target.closest('.header-btn')) return;
-        
+        // Fullscreen fills the screen (nothing to move); only the left button drags
+        if (state.isFullscreen || (typeof e.button === 'number' && e.button !== 0)) return;
+
         state.isDragging = true;
         startX = e.clientX;
         startY = e.clientY;
+        // Ultralight may send buttons 0 on every event: a move with buttons 0 means a
+        // lost release only when the press reported its button (as treeToolsScale.js)
+        buttonsReported = typeof e.buttons === 'number' && e.buttons > 0;
         
         // Whole pixels (PanelSnap): the margin that centred it goes too
         var rect = panel.getBoundingClientRect();
@@ -373,21 +487,42 @@ function initializeDragging() {
         
         document.addEventListener('mousemove', onDrag);
         document.addEventListener('mouseup', onDragEnd);
+        // Focus lost mid-drag (the release never reaches the page): the drag ends
+        window.addEventListener('blur', onDragEnd);
     });
-    
+
     function onDrag(e) {
         if (!state.isDragging) return;
+        // A move with no button held: the release was lost
+        if (buttonsReported && e.buttons === 0) {
+            onDragEnd();
+            return;
+        }
         var dx = e.clientX - startX;
         var dy = e.clientY - startY;
-        panel.style.left = Math.round(initialX + dx) + 'px';
-        panel.style.top = Math.round(initialY + dy) + 'px';
+        var winW = window.innerWidth || 0;
+        var winH = window.innerHeight || 0;
+        var w = panel.offsetWidth || 500;
+        var nextX = Math.round(initialX + dx);
+        var nextY = Math.round(initialY + dy);
+        if (winW > 0 && winH > 0) {
+            var minLeft = -(w - Math.min(w, 160));
+            var maxLeft = Math.max(0, winW - Math.min(w, 160));
+            var maxTop = Math.max(0, winH - PANEL_HEADER_KEEP_PX);
+            nextX = Math.max(minLeft, Math.min(nextX, maxLeft));
+            nextY = Math.max(0, Math.min(nextY, maxTop));
+        }
+        panel.style.left = nextX + 'px';
+        panel.style.top = nextY + 'px';
     }
     
     function onDragEnd() {
+        if (!state.isDragging) return;
         state.isDragging = false;
         document.removeEventListener('mousemove', onDrag);
         document.removeEventListener('mouseup', onDragEnd);
-        
+        window.removeEventListener('blur', onDragEnd);
+
         // Save window position
         var rect = panel.getBoundingClientRect();
         settings.windowX = Math.round(rect.left);
@@ -402,31 +537,49 @@ function initializeResizing() {
     var handle = document.getElementById('resizeHandle');
     
     var startX, startY, startWidth, startHeight;
-    
+    var buttonsReported = false;
+
     handle.addEventListener('mousedown', function(e) {
+        if (state.isFullscreen || (typeof e.button === 'number' && e.button !== 0)) return;
         state.isResizing = true;
         startX = e.clientX;
         startY = e.clientY;
         startWidth = panel.offsetWidth;
         startHeight = panel.offsetHeight;
-        
+        // See initializeDragging: buttons 0 counts only when the press reported its button
+        buttonsReported = typeof e.buttons === 'number' && e.buttons > 0;
+
         document.addEventListener('mousemove', onResize);
         document.addEventListener('mouseup', onResizeEnd);
+        window.addEventListener('blur', onResizeEnd);
         e.preventDefault();
     });
-    
+
     function onResize(e) {
         if (!state.isResizing) return;
-        var newWidth = Math.max(500, startWidth + (e.clientX - startX));
-        var newHeight = Math.max(400, startHeight + (e.clientY - startY));
+        if (buttonsReported && e.buttons === 0) {
+            onResizeEnd();
+            return;
+        }
+        var maxW = (window.innerWidth > 0) ? Math.max(PANEL_MIN_WIDTH, window.innerWidth) : 9999;
+        var maxH = (window.innerHeight > 0) ? Math.max(PANEL_MIN_HEIGHT, window.innerHeight) : 9999;
+        var newWidth = Math.max(PANEL_MIN_WIDTH, Math.min(maxW, startWidth + (e.clientX - startX)));
+        var newHeight = Math.max(PANEL_MIN_HEIGHT, Math.min(maxH, startHeight + (e.clientY - startY)));
         panel.style.width = newWidth + 'px';
         panel.style.height = newHeight + 'px';
+        _syncNarrowPanelClass(panel);
     }
+
+    window.addEventListener('resize', function() {
+        clampWindowBounds(panel);
+    });
     
     function onResizeEnd() {
+        if (!state.isResizing) return;
         state.isResizing = false;
         document.removeEventListener('mousemove', onResize);
         document.removeEventListener('mouseup', onResizeEnd);
+        window.removeEventListener('blur', onResizeEnd);
         
         // Save window size
         settings.windowWidth = panel.offsetWidth;
@@ -436,6 +589,8 @@ function initializeResizing() {
         if (typeof PanelSnap !== 'undefined') PanelSnap.apply();
         // Settings' category list: a column, or a row on top of a narrow page
         if (typeof SettingsCategories !== 'undefined') SettingsCategories.layout();
+        // Tree shape + preview workspace: side by side >= 880px, stacked below
+        if (typeof TreeShapePanel !== 'undefined' && TreeShapePanel.layout) TreeShapePanel.layout(true);
     }
 }
 
@@ -562,7 +717,7 @@ function initializeEarlyLearningSettings() {
             settings.earlySpellLearning.enabled = this.checked;
             updateEarlyLearningSettingsVisibility();
             console.log('[SpellLearning] Early learning enabled:', settings.earlySpellLearning.enabled);
-
+            autoSaveSettings();
         });
     }
     
@@ -591,7 +746,7 @@ function initializeEarlyLearningSettings() {
         gameDisplayToggle.addEventListener('change', function() {
             settings.earlySpellLearning.modifyGameDisplay = this.checked;
             console.log('[SpellLearning] Modify game display:', this.checked);
-
+            autoSaveSettings();
         });
     }
     
@@ -751,14 +906,14 @@ function onPowerStepInputChange(e) {
     renderPowerSteps();
     
     console.log('[SpellLearning] Power step updated:', settings.earlySpellLearning.powerSteps);
-
+    autoSaveSettings();
 }
 
 function resetPowerStepsToDefaults() {
     settings.earlySpellLearning.powerSteps = JSON.parse(JSON.stringify(DEFAULT_POWER_STEPS));
     renderPowerSteps();
     console.log('[SpellLearning] Power steps reset to defaults');
-
+    autoSaveSettings();
 }
 
 function setupEarlyLearningSlider(elementBaseName, settingName, suffix) {
@@ -777,7 +932,8 @@ function setupEarlyLearningSlider(elementBaseName, settingName, suffix) {
             if (valueEl) valueEl.textContent = value + suffix;
             // Update slider fill visual
             updateSliderFillGlobal(this);
-
+            // autoSaveSettings waits for a pause (settingsPanel.js), so a drag writes once
+            autoSaveSettings();
         });
     }
 }

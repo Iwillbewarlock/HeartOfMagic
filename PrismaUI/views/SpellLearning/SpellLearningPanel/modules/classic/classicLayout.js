@@ -34,6 +34,16 @@ var ClassicLayout = {
     DENSIFY_TOLERANCE: 0.9,
     DENSIFY_MAX_ROUNDS: 60,
 
+    /** Score a candidate point loses per line its own line would cross (avoid crossing, second search); direction is +-1, a tier zone +-5 */
+    CROSSING_COST: 20,
+
+    // avoidCrossing's state for the school being laid out (_layoutOnGrid resets it)
+    _lines: [],
+    _placedById: {},
+    _placedAt: {},
+    _waitingFor: {},
+    _forwardOnly: false,
+
     /** Minimum spacing between grid points added by _densifyGrid. */
     _densifyMinSpacing: function (tierSpacing) {
         var ratio = 1;
@@ -53,7 +63,7 @@ var ClassicLayout = {
         this._treeLevels = typeof ClassicRadialOrder !== 'undefined' ? ClassicRadialOrder.treeLevels(treeData) : null;
 
         var ls = layoutSettings || {};
-        var spread = ls.spread !== undefined ? ls.spread : 50;
+        var spread = ls.spread !== undefined ? ls.spread : 0;
         var radialBias = ls.radialBias !== undefined ? ls.radialBias : 50;
 
         // Spread → hard cap on how many occupied neighbors a candidate can have.
@@ -65,6 +75,9 @@ var ClassicLayout = {
         // Direction score is ±1.0, so radialWeight of 3.0 at max fully overrides it.
         this._radialWeight = radialBias * 0.03;
 
+        // Avoid crossing: a child's point is chosen so its line crosses no line already drawn (_findSlots)
+        this._avoidCrossing = !!ls.avoidCrossing;
+
         // Spell Matching: 'simple' = no theme scoring, 'layered'/'smart' = theme-aware
         var matchMode = ls.spellMatching || 'layered';
         this._useThemeScoring = (matchMode === 'layered' || matchMode === 'smart');
@@ -74,6 +87,9 @@ var ClassicLayout = {
         this._dynamicGridExpansion = ls.dynamicGridExpansion !== false;
 
         var mode = baseData.mode || 'sun';
+        // Forward only: not for flat (no centre) nor for inward growth (the root ring grows toward the centre)
+        var inwardGrowth = mode === 'sun' && typeof TreePreviewSun !== 'undefined' && !!TreePreviewSun.settings.invertGrowth;
+        this._forwardOnly = ls.forwardOnly !== false && mode !== 'flat' && !inwardGrowth;
         var grid = baseData.grid;
         var baseSchools = baseData.schools || [];
         var rootNodes = baseData.rootNodes || [];
@@ -207,23 +223,48 @@ var ClassicLayout = {
 
         // ---- Pass 2 (or only pass): Layout with tier zones using per-school height ----
         var globalMaxGridR = 0;
+        var finalStats = {
+            flat: mode === 'flat',
+            inwardMode: false,
+            schools: {}
+        };
         for (var p2i = 0; p2i < schoolDataList.length; p2i++) {
             var sd2 = schoolDataList[p2i];
             // Set per-school simulated max radius for tier zone scoring
             this._simulatedMaxRadius = schoolHeights[sd2.name] || 0;
             this._seed = this._hashString(sd2.name);
+            this._lastSchoolStats = null;
             var positioned = this._layoutOnGrid(
                 sd2.tree, sd2.info, sd2.roots, grid, sd2.gridPts, mode
             );
+            var schoolStats = this._lastSchoolStats || {
+                target: sd2.tree && sd2.tree.nodes ? sd2.tree.nodes.length : 0,
+                placed: positioned.length,
+                availableGridPoints: sd2.gridPts.length,
+                addedGridPoints: 0,
+                forcePlaced: 0,
+                inwardMode: mode !== 'flat' && sd2.roots.length > 0 && !this._isOutward(sd2.roots[0])
+            };
+            if (schoolStats.inwardMode) finalStats.inwardMode = true;
+            finalStats.schools[sd2.name] = schoolStats;
             // Nearby spells trade places: higher tier, then dearer, farther out (ClassicRadialOrder)
             if (typeof ClassicRadialOrder !== 'undefined') {
                 var spellMap2 = this._spellMap || {};
                 var trades = ClassicRadialOrder.apply(positioned,
-                    function (id) { return spellMap2[id] || null; }, grid.tierSpacing || grid.spacing || 30);
+                    function (id) { return spellMap2[id] || null; }, grid.tierSpacing || grid.spacing || 30,
+                    { forwardOnly: this._forwardOnly, center: { x: this._globeX || 0, y: this._globeY || 0 } });
                 console.log('[ClassicLayout] ' + sd2.name + ': ' + trades + ' radial order trades');
+                if (ls.avoidCrossing) {
+                    var un = ClassicRadialOrder.untangle(positioned, grid.tierSpacing || grid.spacing || 30, {
+                        forwardOnly: this._forwardOnly, keepOrder: ls.untangleKeepOrder !== false && mode !== 'flat',
+                        center: { x: this._globeX || 0, y: this._globeY || 0 },
+                        spellOf: function (id) { return spellMap2[id] || null; } });
+                    console.log('[ClassicLayout] ' + sd2.name + ': untangled ' + un.before + ' -> ' + un.after + ' crossings in ' + un.trades + ' trades');
+                }
             }
             result.schools[sd2.name] = {
                 nodes: positioned,
+                forwardOnly: this._forwardOnly,
                 color: sd2.info.color || '#888888',
                 treeMaxRadius: schoolHeights[sd2.name] || this._maxGridRadius
             };
@@ -232,11 +273,16 @@ var ClassicLayout = {
                 ' nodes on ' + sd2.gridPts.length + ' grid points');
         }
 
-        // Store zone info for visual debug rendering
+        // Store zone info, globe center, and final-pass placement stats for summary & room bars
         result.zoneInfo = {
             ringRadius: ringRadius,
             maxGridRadius: globalMaxGridR
         };
+        result.globe = {
+            x: this._globeX || 0,
+            y: this._globeY || 0
+        };
+        result.stats = finalStats;
 
         return result;
     },
@@ -257,14 +303,39 @@ var ClassicLayout = {
         // Center mask: non-root nodes cannot be placed inside this radius
         var centerMaskR = (this._centerMask || 0) * tierSpacing;
         var centerMaskR2 = centerMaskR * centerMaskR;
+        var inwardMode = !isFlat && schoolRoots && schoolRoots.length > 0 && !this._isOutward(schoolRoots[0]);
+        var nodeCount = schoolTree.nodes ? schoolTree.nodes.length : 0;
 
         if (!schoolGridPts || schoolGridPts.length === 0) {
             console.warn('[ClassicLayout] No grid points for school');
+            this._lastSchoolStats = {
+                target: nodeCount,
+                placed: 0,
+                availableGridPoints: 0,
+                addedGridPoints: 0,
+                forcePlaced: 0,
+                inwardMode: inwardMode
+            };
             return [];
         }
 
+        // Count usable pre-expansion grid points (outside center mask, plus root spots)
+        var initialGridPtsCount = schoolGridPts.length;
+        var initialUsablePts = 0;
+        var gx0 = this._globeX || 0;
+        var gy0 = this._globeY || 0;
+        for (var ugi = 0; ugi < schoolGridPts.length; ugi++) {
+            var ugp = schoolGridPts[ugi];
+            if (centerMaskR2 > 0 && !isFlat) {
+                var udx = ugp.x - gx0;
+                var udy = ugp.y - gy0;
+                if (udx * udx + udy * udy < centerMaskR2) continue;
+            }
+            initialUsablePts++;
+        }
+        initialUsablePts = Math.max(initialUsablePts, schoolRoots ? schoolRoots.length : 0);
+
         // Count tree nodes to check if grid has enough capacity
-        var nodeCount = schoolTree.nodes ? schoolTree.nodes.length : 0;
         var deficit = nodeCount - schoolGridPts.length;
         // Also check grid depth: estimate tiers needed and ensure grid extends far enough
         if (nodeCount > 0) {
@@ -336,6 +407,11 @@ var ClassicLayout = {
         var groups = this._buildGroups(rootFormId, rootChildren, schoolRoots, nodeLookup);
 
         var positioned = [];
+        // This school's lines so far (_notePlaced), x1,y1,x2,y2 flat, and its placed spells
+        this._lines = [];
+        this._placedById = {};
+        this._placedAt = {};
+        this._waitingFor = {};
         var placed = {};    // formId -> true (tree nodes already positioned)
         var occupied = {};  // grid point index -> true
         var queued = {};    // formId -> true (in BFS queue, prevents double-assign)
@@ -511,6 +587,7 @@ var ClassicLayout = {
                     isRoot: cur.parentFormId === null,
                     gridIdx: cur.gridIdx
                 });
+                this._notePlaced(positioned[positioned.length - 1]);
 
                 // Collect children for NEXT wave (not current)
                 var children = curNode.children || [];
@@ -748,6 +825,7 @@ var ClassicLayout = {
                         isRoot: false,
                         gridIdx: dfIdx
                     });
+                    this._notePlaced(positioned[positioned.length - 1]);
                     parentChildCount[bestAttachFormId] = (parentChildCount[bestAttachFormId] || 0) + 1;
 
                     // Enqueue children
@@ -925,6 +1003,7 @@ var ClassicLayout = {
 
                 var fpPt = gridGraph.points[nearGridIdx];
                 var fpSpell = this._findSpell(fpId, spells);
+
                 positioned.push({
                     formId: fpId,
                     x: fpPt.x,
@@ -937,6 +1016,7 @@ var ClassicLayout = {
                     isRoot: false,
                     gridIdx: nearGridIdx
                 });
+                this._notePlaced(positioned[positioned.length - 1]);
                 if (fpParentId) {
                     parentChildCount[fpParentId] = (parentChildCount[fpParentId] || 0) + 1;
                 }
@@ -946,9 +1026,19 @@ var ClassicLayout = {
             for (var sui = 0; sui < allNodeIds.length; sui++) {
                 if (!placed[allNodeIds[sui]]) stillUnplaced++;
             }
-            console.log('[ClassicLayout] Phase 4 done: ' + (unplacedIds.length - stillUnplaced) +
+            var forcePlacedCount = unplacedIds.length - stillUnplaced;
+            console.log('[ClassicLayout] Phase 4 done: ' + forcePlacedCount +
                 ' force-placed, ' + stillUnplaced + ' could not fit (grid full)');
         }
+
+        this._lastSchoolStats = {
+            target: nodeCount,
+            placed: positioned.length,
+            availableGridPoints: initialUsablePts,
+            addedGridPoints: Math.max(0, gridGraph.points.length - initialGridPtsCount),
+            forcePlaced: typeof forcePlacedCount === 'number' ? forcePlacedCount : 0,
+            inwardMode: inwardMode
+        };
 
         return positioned;
     },
@@ -1077,6 +1167,67 @@ var ClassicLayout = {
      * @returns {number[]} array of grid point indices
      */
     _findSlots: function (gridGraph, occupied, parentIdx, count, growDirX, growDirY, minR2, skillLevel, bfsDepth, theme) {
+        if (!this._avoidCrossing) {
+            return this._findSlotsPass(gridGraph, occupied, parentIdx, count, growDirX, growDirY, minR2, skillLevel, bfsDepth, theme, false);
+        }
+        // "Avoid crossing": first only points whose line to the parent crosses no line
+        // already drawn in this school; what is still missing comes from a second search
+        // where a crossing costs score instead (it orders the points of the first ring of
+        // free neighbours the search reaches; not the fewest crossings over all points).
+        var slots = this._findSlotsPass(gridGraph, occupied, parentIdx, count, growDirX, growDirY, minR2, skillLevel, bfsDepth, theme, true);
+        if (slots.length < count) {
+            var more = this._findSlotsPass(gridGraph, occupied, parentIdx, count, growDirX, growDirY, minR2, skillLevel, bfsDepth, theme, false);
+            for (var m = 0; m < more.length && slots.length < count; m++) {
+                if (slots.indexOf(more[m]) < 0) slots.push(more[m]);
+            }
+        }
+        return slots;
+    },
+
+    /**
+     * A spell was placed (every positioned.push): its line to its parent, when that is
+     * placed, becomes one of the school's lines for _crossings. The lines are the placed
+     * spells' own coordinates, so a root placed off its grid point counts where it is.
+     */
+    _notePlaced: function (entry) {
+        if (!this._avoidCrossing || !entry) return;
+        this._placedById[entry.formId] = entry;
+        if (typeof entry.gridIdx === 'number') this._placedAt[entry.gridIdx] = entry;
+        var parent = entry.parentFormId ? this._placedById[entry.parentFormId] : null;
+        // Noted when placed, not when Phase 2 takes the point: noting siblings of one wave at once was
+        // tried and gave more crossings offline (360 against 272, 1427 spells)
+        if (parent) this._lines.push(parent.x, parent.y, entry.x, entry.y);
+        // A child placed before its parent: its line is noted when the parent comes
+        var waiting = this._waitingFor[entry.formId];
+        if (waiting) {
+            for (var w = 0; w < waiting.length; w++) this._lines.push(entry.x, entry.y, waiting[w].x, waiting[w].y);
+            delete this._waitingFor[entry.formId];
+        }
+        if (entry.parentFormId && !parent) (this._waitingFor[entry.parentFormId] = this._waitingFor[entry.parentFormId] || []).push(entry);
+    },
+
+    /**
+     * How many of the school's lines so far the line a-b would cross (strictly: a line
+     * from the same point does not count). A plain scan, O(lines) per call - a school
+     * of 600 spells is 600 lines and a few thousand candidates; move to a spatial grid
+     * (layoutLineGrid.js) if a school ten times that size gets slow.
+     */
+    _crossings: function (ax, ay, bx, by) {
+        var L = this._lines, count = 0;
+        for (var i = 0; i < L.length; i += 4) {
+            var cx = L[i], cy = L[i + 1], dx = L[i + 2], dy = L[i + 3];
+            var o1 = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax);
+            var o2 = (bx - ax) * (dy - ay) - (by - ay) * (dx - ax);
+            if (o1 * o2 >= 0) continue;
+            var o3 = (dx - cx) * (ay - cy) - (dy - cy) * (ax - cx);
+            var o4 = (dx - cx) * (by - cy) - (dy - cy) * (bx - cx);
+            if (o3 * o4 < 0) count++;
+        }
+        return count;
+    },
+
+    /** One search of _findSlots. strictNoCrossing: a point whose line would cross another is passed through, not taken. */
+    _findSlotsPass: function (gridGraph, occupied, parentIdx, count, growDirX, growDirY, minR2, skillLevel, bfsDepth, theme, strictNoCrossing) {
         if (count <= 0 || parentIdx < 0) return [];
         minR2 = minR2 || 0;
 
@@ -1143,6 +1294,13 @@ var ClassicLayout = {
                     continue;
                 }
 
+                var from = this._avoidCrossing ? (this._placedAt[parentIdx] || parent) : parent;
+                var lineCrossings = this._avoidCrossing ? this._crossings(from.x, from.y, n.x, n.y) : 0;
+                if (strictNoCrossing && lineCrossings > 0) {
+                    queue.push({ idx: nIdx, depth: curDepth + 1 });
+                    continue;
+                }
+
                 // Direction score: alignment with growth direction from parent
                 var dx = n.x - parent.x;
                 var dy = n.y - parent.y;
@@ -1158,7 +1316,7 @@ var ClassicLayout = {
                 // Prefer closer hops (depth penalty)
                 var depthPenalty = curDepth * 0.3;
 
-                var finalScore = dirScore + radialBonus - depthPenalty;
+                var finalScore = dirScore + radialBonus - depthPenalty - lineCrossings * this.CROSSING_COST;
 
                 // Tier zone scoring: bias placement toward correct RADIAL zone
                 // Uses physical radius from center so candidates at different rings

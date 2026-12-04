@@ -99,6 +99,7 @@ loadModule('newSpellsTest', './modules/newSpellsTest.js');
 loadModule('classicRadialOrderTest', './modules/classicRadialOrderTest.js');
 loadModule('prereqEditTest', './modules/prereqEditTest.js');
 loadModule('notificationSettingTest', './modules/notificationSettingTest.js');
+loadModule('panelHostSettingTest', './modules/panelHostSettingTest.js');
 loadModule('panelOpenSettingTest', './modules/panelOpenSettingTest.js');
 loadModule('spellResearchStatusTest', './modules/spellResearchStatusTest.js');
 loadModule('spellResearchMemorySettingTest', './modules/spellResearchMemorySettingTest.js');
@@ -175,6 +176,8 @@ loadModule('panelLayoutTest', './modules/panelLayoutTest.js');
 loadModule('spellCardNeedsTest', './modules/spellCardNeedsTest.js');
 loadModule('spellCardMasteryTest', './modules/spellCardMasteryTest.js');
 loadModule('panelAuditTest', './modules/panelAuditTest.js');
+loadModule('scanModalsTest', './modules/scanModalsTest.js');
+loadModule('nexusHandoffTest', './modules/nexusHandoffTest.js');
 loadModule('unificationTest', './modules/unificationTest.js');
 
 console.log('');

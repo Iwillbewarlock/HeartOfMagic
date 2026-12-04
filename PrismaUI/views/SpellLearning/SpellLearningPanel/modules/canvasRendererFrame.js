@@ -488,8 +488,17 @@
             if (pm) {
                 this._partAt = PerfMeter.part('chapters', this._partAt);
                 // The browser may only rasterize the calls when the canvas is read
-                // or painted: a one-pixel read makes it do it here, to be timed
-                try { ctx.getImageData(0, 0, 1, 1); } catch (e) { /* tainted or no support: untimed */ }
+                // or painted: a one-pixel read makes it do it here, to be timed.
+                // Skip on Magelight UI (Ultralight 2.0 GPU canvases log a console
+                // error on every getImageData call) and latch off if readback fails.
+                var isMagelight = typeof PanelHostSetting !== 'undefined' && PanelHostSetting.activeHost === 'magelight';
+                if (!isMagelight && !this._rasterProbeUnsupported && ctx.canvas && ctx.canvas.width > 0 && ctx.canvas.height > 0) {
+                    try {
+                        if (!ctx.getImageData(0, 0, 1, 1)) this._rasterProbeUnsupported = true;
+                    } catch (e) {
+                        this._rasterProbeUnsupported = true;
+                    }
+                }
                 PerfMeter.part('raster', this._partAt);
             }
         },

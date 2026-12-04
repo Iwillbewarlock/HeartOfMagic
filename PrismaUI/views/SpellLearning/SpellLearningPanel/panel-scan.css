@@ -182,3 +182,387 @@
 /* The bar at the foot of the Complex page is solid: its upper part faded to nothing, and the page
    scrolled under it showed through its Presets row (2.0 audit) */
 #contentSpellScan .scan-actions-bottom { background: var(--panel-bg-solid, #0a0a0a); }
+
+/* Tree shape + Tree growth responsive workspace (1.11.0):
+   < 880 css px: stacked column with compact sticky preview on top (static when short).
+   >= 880 css px (.is-wide): settings left (54%), sticky live preview right (44%). */
+#scannerComplexContent {
+    padding-bottom: 1.6em;
+}
+.tree-shape-workspace {
+    display: flex;
+    flex-direction: column;
+    gap: 0.9em;
+    min-width: 0;
+}
+.tree-shape-workspace > #treeShapeSection,
+.tree-shape-workspace > #treeGrowthSection {
+    flex: none;
+    width: 100%;
+    align-self: stretch;
+    min-width: 0;
+    margin-top: 0;
+    margin-bottom: 0;
+}
+.tree-shape-workspace > #treeGrowthSection {
+    order: -1;
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    background: var(--panel-bg-solid, #0a0a0a);
+    padding-top: 0;
+    padding-bottom: 0.4em;
+    border-top: 0;
+    border-bottom: 1px solid var(--divider);
+}
+.tree-shape-workspace.is-short > #treeGrowthSection {
+    position: static;
+}
+.tree-shape-workspace #treeGrowthSection .tree-preview-split {
+    display: flex;
+    flex-direction: column;
+    height: auto;
+    background: var(--preview-bg, rgba(0, 0, 0, 0.2));
+}
+.tree-shape-workspace #treeGrowthCanvasWrap {
+    order: -1;
+    flex: 0 0 auto;
+    width: 100%;
+    height: 180px;
+    height: clamp(150px, 22vh, 200px);
+    background: var(--preview-bg, #0a0a0f);
+}
+.tree-shape-workspace .tree-growth-details {
+    border-top: 1px solid var(--divider);
+    background: var(--panel-bg-solid, #0a0a0a);
+}
+.tree-shape-workspace .tree-growth-details-summary {
+    cursor: pointer;
+    padding: 0.4em 0.7em;
+    font-size: 0.85em;
+    color: var(--text-secondary);
+    user-select: none;
+}
+.tree-shape-workspace .tree-growth-details-summary:hover {
+    color: var(--accent-gold);
+}
+.tree-shape-workspace .tree-growth-details .tree-preview-left {
+    flex: none;
+    width: 100%;
+    height: auto;
+    max-height: 28vh;
+    overflow-y: auto;
+    border-right: 0;
+    padding: 0.75em;
+}
+.tree-shape-workspace.is-wide {
+    flex-direction: row;
+    align-items: flex-start;
+    gap: 1.2em;
+}
+.tree-shape-workspace.is-wide > #treeShapeSection {
+    flex: 1 1 54%;
+    width: auto;
+    order: 0;
+    padding-top: 0;
+    border-top: 0;
+}
+.tree-shape-workspace.is-wide > #treeGrowthSection {
+    flex: 1 1 44%;
+    width: auto;
+    order: 0;
+    position: sticky;
+    top: 0.4em;
+    align-self: flex-start;
+    z-index: 2;
+    background: transparent;
+    padding-top: 0;
+    padding-bottom: 0;
+    border-top: 0;
+    border-bottom: 0;
+}
+.tree-shape-workspace.is-wide.is-short > #treeGrowthSection {
+    position: static;
+}
+.tree-shape-workspace.is-wide #treeGrowthCanvasWrap {
+    height: 420px;
+    height: clamp(280px, 44vh, 520px);
+}
+.tree-shape-workspace.is-wide .tree-growth-details .tree-preview-left {
+    max-height: 36vh;
+}
+
+/* Tree shape section (modules/treeShapePanel.js, 1.11.0). Groups flow side by side while each
+   gets at least min(20em, 100%), so the number of columns follows the column's width without
+   overflowing narrow panels; a row's label and control wrap onto two lines when narrow. */
+.tree-shape-intro,
+.tree-shape-flat-note {
+    font-size: 0.85em;
+    color: var(--text-muted);
+    margin: 0 0 0.8em;
+}
+.tree-shape-flat-note { color: var(--status-working); }
+.tree-shape-groups {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(20em, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(20em, 100%), 1fr));
+    gap: 0.6em 1.4em;
+    max-width: 100%;
+}
+.tree-shape-column { min-width: 0; }
+.tree-shape-group + .tree-shape-group { margin-top: 1em; }
+.tree-shape-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.3em 0.8em;
+    padding: 0.45em 0;
+    border-bottom: 1px solid var(--divider);
+}
+.tree-shape-row .setting-info {
+    flex: 1 1 12em;
+    min-width: 0;
+}
+.tree-shape-row .setting-desc { display: block; }
+.tree-shape-control {
+    flex: 1 1 13em;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.5em;
+    min-width: 0;
+}
+.tree-shape-control .slider-container { flex: 1 1 auto; min-width: 0; }
+.tree-shape-control .slider-value { width: auto; min-width: 3.5em; white-space: nowrap; text-align: right; }
+.tree-shape-row .tree-preview-toggle-row { flex-wrap: wrap; gap: 0.25em; }
+.tree-shape-row .tree-preview-toggle-btn { flex: 0 0 auto; }
+/* A row of option buttons goes under its label, left-aligned, so the buttons stay on one line */
+.tree-shape-row[data-type="choice"] .tree-shape-control { flex-basis: 100%; justify-content: flex-start; }
+.tree-shape-row[data-type="choice"] .tree-preview-toggle-row { justify-content: flex-start; }
+.tree-shape-control .tree-preview-toggle-row { flex-wrap: wrap; justify-content: flex-end; }
+.tree-shape-seed {
+    width: 9em;
+    background: var(--btn-bg, transparent);
+    color: var(--text-primary);
+    border: 1px solid var(--divider);
+    padding: 0.2em 0.4em;
+}
+.tree-shape-changed {
+    margin-left: 0.5em;
+    font-size: 0.75em;
+    color: var(--accent-gold);
+}
+.tree-shape-reset,
+.tree-shape-rebuild {
+    background: transparent;
+    border: 1px solid var(--divider);
+    color: var(--text-secondary);
+    cursor: pointer;
+    padding: 0.15em 0.5em;
+    flex: 0 0 auto;
+}
+.tree-shape-reset:hover,
+.tree-shape-rebuild:hover { color: var(--accent-gold-hover); border-color: var(--accent-gold); }
+.tree-shape-reset:disabled { opacity: 0.3; cursor: default; pointer-events: none; }
+.tree-shape-off .setting-label,
+.tree-shape-off .tree-shape-control { opacity: 0.45; }
+.tree-shape-more { margin-top: 0.8em; }
+.tree-shape-more > summary {
+    cursor: pointer;
+    color: var(--text-secondary);
+    font-size: 0.9em;
+    margin-bottom: 0.4em;
+}
+
+/* Tree shape Slice 2: goal chips, help bar with inline SVGs, metrics + room bars, share code */
+.tree-shape-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.8em;
+    flex-wrap: wrap;
+}
+.tree-shape-goals-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.4em 0.8em;
+    margin: 0 0 0.7em;
+}
+.tree-shape-goals-label {
+    font-size: 0.85em;
+    color: var(--text-secondary);
+    white-space: nowrap;
+}
+.tree-shape-goal-btn {
+    white-space: nowrap;
+}
+.tree-shape-share-bar {
+    margin: 0 0 0.8em;
+    padding: 0.6em 0.8em;
+    border: 1px solid var(--divider);
+    background: var(--btn-bg, rgba(255, 255, 255, 0.03));
+    max-width: 64em;
+}
+.tree-shape-share-bar.hidden { display: none; }
+.ts-share-note {
+    font-size: 0.8em;
+    color: var(--text-secondary);
+    margin-bottom: 0.45em;
+}
+.ts-share-row {
+    display: flex;
+    align-items: center;
+    gap: 0.45em;
+    margin-top: 0.35em;
+    flex-wrap: wrap;
+}
+.tree-shape-share-input {
+    flex: 1 1 18em;
+    min-width: 0;
+    background: var(--panel-bg-solid, rgba(0, 0, 0, 0.25));
+    color: var(--text-primary);
+    border: 1px solid var(--divider);
+    padding: 0.25em 0.5em;
+    font-family: monospace;
+    font-size: 0.8em;
+}
+.ts-share-status {
+    margin-top: 0.35em;
+    font-size: 0.8em;
+    min-height: 1.1em;
+    color: var(--text-secondary);
+}
+.ts-share-status.ok { color: var(--accent-gold); }
+.ts-share-status.err { color: var(--status-error, #e06c6c); }
+
+.tree-shape-help {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5em 1.2em;
+    margin: 0 0 0.75em;
+    padding: 0.55em 0.8em;
+    border: 1px solid var(--divider);
+    background: var(--btn-bg, rgba(255, 255, 255, 0.025));
+    max-width: 112em;
+}
+.ts-help-head {
+    flex: 1 1 18em;
+    min-width: 0;
+}
+.ts-help-title {
+    display: block;
+    font-size: 0.9em;
+    font-weight: 600;
+    color: var(--accent-gold);
+}
+.ts-help-desc {
+    display: block;
+    font-size: 0.82em;
+    color: var(--text-secondary);
+    margin-top: 0.15em;
+}
+.ts-help-pair {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6em;
+    flex: 0 1 auto;
+}
+.ts-help-card {
+    display: flex;
+    align-items: center;
+    gap: 0.5em;
+    padding: 0.25em 0.5em;
+    border: 1px solid var(--divider);
+    min-width: 0;
+}
+.ts-help-svg {
+    flex: 0 0 auto;
+    stroke: var(--accent-gold, #c8b888);
+    stroke-width: 1.5;
+    fill: var(--text-primary, #d8d8c8);
+}
+.ts-help-svg .ts-svg-warn { stroke: var(--status-working, #e8a84c); }
+.ts-help-cap {
+    font-size: 0.78em;
+    color: var(--text-secondary);
+    max-width: 15em;
+}
+
+.tree-shape-metrics {
+    margin: 0 0 0.8em;
+    padding: 0.55em 0.8em;
+    border: 1px solid var(--divider);
+    max-width: 112em;
+    transition: opacity 0.15s ease;
+}
+.tree-shape-metrics.hidden { display: none; }
+.tree-shape-metrics.is-stale { opacity: 0.55; }
+.ts-metrics-head {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.4em 0.8em;
+    margin-bottom: 0.4em;
+}
+.ts-metrics-badge {
+    font-size: 0.78em;
+    padding: 0.1em 0.45em;
+    border: 1px solid var(--accent-gold);
+    color: var(--accent-gold);
+}
+.ts-metrics-note {
+    font-size: 0.78em;
+    color: var(--text-secondary);
+}
+.ts-metrics-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35em 1.2em;
+    font-size: 0.85em;
+    color: var(--text-primary);
+}
+.ts-metric-warn strong { color: var(--status-working, #e8a84c); }
+.ts-metric-ok strong { color: var(--text-bright, #e8e8d8); }
+.ts-room-title {
+    margin-top: 0.55em;
+    font-size: 0.78em;
+    color: var(--text-secondary);
+}
+.ts-room-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(15em, 1fr));
+    gap: 0.35em 1em;
+    margin-top: 0.25em;
+}
+.ts-room-item {
+    display: flex;
+    align-items: center;
+    gap: 0.45em;
+    font-size: 0.8em;
+    min-width: 0;
+}
+.ts-room-name {
+    flex: 0 0 6.5em;
+    color: var(--text-secondary);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.ts-room-track {
+    flex: 1 1 auto;
+    height: 0.45em;
+    background: var(--divider, rgba(255, 255, 255, 0.12));
+    overflow: hidden;
+}
+.ts-room-fill { height: 100%; }
+.ts-room-fill.ts-room-ok { background: var(--accent-gold, #b8a878); }
+.ts-room-fill.ts-room-warn { background: var(--status-working, #e8a84c); }
+.ts-room-fill.ts-room-danger { background: var(--status-error, #d86060); }
+.ts-room-val {
+    flex: 0 0 auto;
+    color: var(--text-secondary);
+    white-space: nowrap;
+}

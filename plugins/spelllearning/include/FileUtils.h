@@ -2,6 +2,7 @@
 
 #include "PathText.h"
 
+#include <cerrno>
 #include <filesystem>
 #include <fstream>
 #include <optional>
@@ -77,13 +78,13 @@ namespace FileUtils
         {
             std::ofstream file(temp, std::ios::binary | std::ios::trunc);
             if (!file.is_open()) {
-                logger::error("FileUtils: cannot open {} for writing", PathText::Utf8(temp));
+                logger::error("FileUtils: [open] cannot open {} for writing (errno {})", PathText::Utf8(temp), errno);
                 return false;
             }
             file.write(content.data(), static_cast<std::streamsize>(content.size()));
             file.flush();
             if (file.fail()) {
-                logger::error("FileUtils: failed while writing {}", PathText::Utf8(temp));
+                logger::error("FileUtils: [write] failed while writing {} (errno {})", PathText::Utf8(temp), errno);
                 file.close();
                 std::filesystem::remove(temp, ec);
                 return false;
@@ -111,8 +112,8 @@ namespace FileUtils
         // which leaves a moment with no file
         std::filesystem::rename(temp, path, ec);
         if (ec) {
-            logger::error("FileUtils: could not move {} into place: {} - {} is left as it was", PathText::Utf8(temp),
-                ec.message(), PathText::Utf8(path.filename()));
+            logger::error("FileUtils: [rename] could not move {} into place: {} (code {}) - {} is left as it was",
+                PathText::Utf8(temp), ec.message(), ec.value(), PathText::Utf8(path.filename()));
             std::filesystem::remove(temp, ec);
             return false;
         }

@@ -16,7 +16,8 @@
          * Select a node, open its details, and bring it to the center of the view
          * (vanilla perk-menu style). Used by click, Find Spell, and prereq links.
          * @param {Object} node
-         * @param {Object} [focusOpts] Options forwarded to TreeCamera.focusNode
+         * @param {Object} [focusOpts] Options forwarded to TreeCamera.focusNode;
+         *   forceFocus: true moves the camera even with focusOnClick off
          */
         selectNodeAndFocus: function(node, focusOpts) {
             if (!node) return;
@@ -31,14 +32,22 @@
             // camera computes its side-panel offset
             window.dispatchEvent(new CustomEvent('nodeSelected', { detail: node }));
 
-            var focusEnabled = (typeof settings === 'undefined') || settings.focusOnClick !== false;
+            // focusOnClick is about clicks on the tree; a jump the player asked for
+            // (Find Spell, a link in the spell card) passes forceFocus and always moves there
+            var focusEnabled = !!(focusOpts && focusOpts.forceFocus) ||
+                (typeof settings === 'undefined') || settings.focusOnClick !== false;
             if (focusEnabled && typeof TreeCamera !== 'undefined') {
                 TreeCamera.focusNode(node, focusOpts);
-            } else if (focusEnabled || (typeof settings !== 'undefined' && settings.focusRotate === true)) {
-                // No camera module: the wheel turning to the school is all that is
-                // left, so do it rather than leave the selection off screen. When
-                // the player turned focus off, only an explicit focusRotate asks.
-                this.rotateSchoolToTop(node.school);
+            } else {
+                if (focusEnabled || (typeof settings !== 'undefined' && settings.focusRotate === true)) {
+                    // No camera module: the wheel turning to the school is all that is
+                    // left, so do it rather than leave the selection off screen. When
+                    // the player turned focus off, only an explicit focusRotate asks.
+                    this.rotateSchoolToTop(node.school);
+                }
+                if (focusOpts && typeof focusOpts.onComplete === 'function') {
+                    focusOpts.onComplete();
+                }
             }
         },
 

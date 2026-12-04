@@ -121,6 +121,14 @@ namespace
                     // Deep merge new config into existing (preserves nested keys)
                     MergeJsonNonNull(merged, newConfig);
 
+                    // selectedRoots is a map whose keys are deleted when a school returns to auto:
+                    // recursive merge would keep cleared roots on disk across restarts.
+                    if (newConfig.contains("selectedRoots") && newConfig["selectedRoots"].is_object()) {
+                        nlohmann::json freshRoots = nlohmann::json::object();
+                        MergeJsonNonNull(freshRoots, newConfig["selectedRoots"]);
+                        merged["selectedRoots"] = std::move(freshRoots);
+                    }
+
                     // Write merged config through a temp file and a move, keeping one .bak -
                     // except after defaults replaced a broken file with no good .bak to
                     // restore: then the .bak there is older and better than this file

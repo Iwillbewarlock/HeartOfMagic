@@ -13,11 +13,9 @@
  * The size: the preview canvas's own when it has one, otherwise FALLBACK_SIZE
  * square - what TreePreview._render draws at while its box has never been laid
  * out (TreePreviewUtils.fitCanvas leaves the size at 0 then). The Sun grid's
- * outer points reach to 3x the canvas diagonal (treePreviewSun.js maxExtent),
- * so a build at another canvas size can place far spells a little differently.
- * The Sun mode keeps the points of its first render for the session (its cache
- * key leaves the size out), so ensure() drops that cache once it has the output:
- * the preview's first frame on screen works the points out at its own size.
+ * points no longer depend on that size (treePreviewSun.js GRID_REFERENCE_SIZE):
+ * a build with the panel open places its spells on the same points. ensure()
+ * still drops the Sun mode's point cache once it has the output, as before.
  *
  * Depends on: treePreview.js (TreePreview, its modes and schoolData)
  */

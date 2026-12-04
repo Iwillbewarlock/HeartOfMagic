@@ -291,6 +291,87 @@ var ClassicRenderer = {
     },
 
     /**
+     * Per-school tier zone arcs (a guide while tier zones are tuned): a 60 degree wedge
+     * round each school's direction, Novice and Master labelled. Each school has its own
+     * tree height, so the rings differ per school.
+     */
+    renderTierZones: function (ctx, cx, cy, schools, zi, tierZones) {
+        if (!zi || !tierZones) return;
+        var tierVis = [
+            { key: 'Novice',     color: 'rgba(100,180,100,' },
+            { key: 'Apprentice', color: 'rgba(80,150,200,' },
+            { key: 'Adept',      color: 'rgba(180,160,80,' },
+            { key: 'Expert',     color: 'rgba(200,120,60,' },
+            { key: 'Master',     color: 'rgba(180,60,60,' }
+        ];
+
+        ctx.save();
+        for (var zSchoolName in schools) {
+            if (!schools.hasOwnProperty(zSchoolName)) continue;
+            var zSchool = schools[zSchoolName];
+            var treeMaxR = zSchool.treeMaxRadius || 0;
+            var growRange = treeMaxR - zi.ringRadius;
+            if (growRange < 1) continue;
+
+            // Determine angular span for this school from its root nodes
+            var zNodes = zSchool.nodes || [];
+            var avgAngle = 0;
+            var rootCount = 0;
+            for (var zni = 0; zni < zNodes.length; zni++) {
+                if (zNodes[zni].isRoot) {
+                    avgAngle += Math.atan2(zNodes[zni].y, zNodes[zni].x);
+                    rootCount++;
+                }
+            }
+            if (rootCount === 0) continue;
+            avgAngle /= rootCount;
+
+            // Draw zone arcs as 60-degree wedge centered on school direction
+            var arcSpan = Math.PI / 3; // 60 degrees
+            var arcStart = avgAngle - arcSpan / 2;
+            var arcEnd = avgAngle + arcSpan / 2;
+
+            for (var tvi = 0; tvi < tierVis.length; tvi++) {
+                var tv = tierVis[tvi];
+                var zone = tierZones[tv.key];
+                if (!zone) continue;
+
+                var innerR = zi.ringRadius + (zone.min / 100) * growRange;
+                var outerR = zi.ringRadius + (zone.max / 100) * growRange;
+
+                // Outer boundary arc
+                ctx.beginPath();
+                ctx.arc(cx, cy, outerR, arcStart, arcEnd);
+                ctx.strokeStyle = tv.color + '0.3)';
+                ctx.lineWidth = 1;
+                ctx.setLineDash([3, 4]);
+                ctx.stroke();
+
+                // Inner boundary arc
+                ctx.beginPath();
+                ctx.arc(cx, cy, innerR, arcStart, arcEnd);
+                ctx.strokeStyle = tv.color + '0.2)';
+                ctx.lineWidth = 1;
+                ctx.stroke();
+
+                // Label at the midpoint of the outer arc
+                if (tvi === 0 || tvi === 4) { // Only label Novice and Master to avoid clutter
+                    ctx.setLineDash([]);
+                    var labelAngle = avgAngle;
+                    var labelR = outerR + 6;
+                    ctx.font = '8px sans-serif';
+                    ctx.fillStyle = tv.color + '0.5)';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText(tv.key, cx + Math.cos(labelAngle) * labelR, cy + Math.sin(labelAngle) * labelR);
+                }
+            }
+        }
+        ctx.setLineDash([]);
+        ctx.restore();
+    },
+
+    /**
      * Convert a "#RRGGBB" hex string to an "rgba(r,g,b,alpha)" string.
      * Falls back to gray if the hex value is invalid.
      *

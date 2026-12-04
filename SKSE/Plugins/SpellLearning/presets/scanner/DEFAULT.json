@@ -9,7 +9,7 @@
       "nodeRadius": 5,
       "radialBias": 50,
       "spellMatching": "layered",
-      "spread": 50,
+      "spread": 0,
       "tierZones": {
         "Adept": {
           "max": 75,
@@ -31,7 +31,9 @@
           "max": 40,
           "min": 0
         }
-      }
+      },
+      "forwardOnly": true,
+      "avoidCrossing": false
     },
     "flatSettings": {
       "direction": "horizontal",
@@ -75,7 +77,8 @@
       "rootClumping": 0,
       "rootRandomness": 0,
       "rootsPerSchool": 1,
-      "tierDensity": 5
+      "tierDensity": 5,
+      "gridReference": 550
     },
     "treeGrowthActiveMode": "classic"
   }

@@ -196,14 +196,16 @@ body, button, input, select, textarea, .btn { font-family: var(--arcane-body); }
     --divider: var(--arcane-rule);
     --panel-border: var(--arcane-rule);
     --panel-bg: var(--arcane-parchment);
+    --panel-bg-solid: var(--arcane-parchment);
     --input-bg: rgba(255, 250, 235, 0.6);
     --btn-bg: rgba(90, 58, 20, 0.08);
     --btn-bg-hover: rgba(90, 58, 20, 0.16);
     --accent-gold: #744e16;        /* 4.6:1 on the page's edge (#8b5e1a was 3.9:1; 2.0 audit) */
     --accent-gold-hover: #6b4410;
-    --accent-blue: #1d6f8a;
+    --accent-blue: #165970;        /* >= 5.1:1 on parchment and page edges */
     --accent-green: #365f29;       /* was #3d6b2e, 4.3:1 */
     --accent-red: #9a2a1a;
+    --status-working: #8a4b08;     /* >= 5.4:1 on parchment (#F0A640 was 1.61:1) */
     /* School colours as inks: the theme's are pale, made for a dark card */
     --destruction: #9a2a1a;
     --restoration: #7a5a0c;
@@ -359,10 +361,27 @@ body, button, input, select, textarea, .btn { font-family: var(--arcane-body); }
 .modal-content .spawn-search,
 .modal-content .json-editor,
 .modal-content input[type="text"],
-.modal-content input[type="number"] {
+.modal-content input[type="number"],
+.modal-content .hom-sim-select,
+.modal-content .hom-select {
     background: rgba(255, 250, 235, 0.6);
     color: var(--arcane-ink);
-    border-color: rgba(90, 58, 20, 0.3);
+    border-color: rgba(90, 58, 20, 0.35);
+}
+
+.modal-content .hom-sim-card {
+    background: rgba(90, 58, 20, 0.05);
+    border-color: var(--arcane-rule);
+}
+
+.modal-content .hom-sim-notice {
+    background: rgba(90, 58, 20, 0.08);
+    border-color: var(--arcane-rule);
+    color: var(--arcane-ink-soft);
+}
+
+.modal-content .esp-spell-row.excluded {
+    background: rgba(154, 42, 26, 0.1);
 }
 
 .modal-content ::placeholder {

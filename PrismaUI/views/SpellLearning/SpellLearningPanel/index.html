@@ -14,6 +14,7 @@
     <!-- 2.0 layout, one sheet per page: Settings categories, Scan stage, spell card, tree frame -->
     <link rel="stylesheet" href="panel-settings.css">
     <link rel="stylesheet" href="panel-scan.css">
+    <link rel="stylesheet" href="panel-modals.css">
     <link rel="stylesheet" href="panel-card.css">
     <link rel="stylesheet" href="panel-tree.css">
 </head>
@@ -119,6 +120,9 @@
                             <button id="whitelistBtn" class="btn btn-secondary btn-filter scan-row-link" disabled>
                                 <span class="hom-label" id="whitelistLabel" data-i18n="scan.pluginsAll">Plugins: all</span> <span class="scan-row-arrow" aria-hidden="true">&#8250;</span>
                             </button>
+                            <button id="startingSpellsBtn" class="btn btn-secondary btn-filter scan-row-link" disabled>
+                                <span class="hom-label" id="startingSpellsLabel" data-i18n="scan.startingSpellsAuto">Starting spells: auto</span> <span class="scan-row-arrow" aria-hidden="true">&#8250;</span>
+                            </button>
                         </div>
                     </div>
                 </div>
@@ -167,12 +171,18 @@
                 <!-- ============================================================ -->
                 <div class="scanner-mode-content" id="scannerComplexContent" style="display:none;">
 
-                <!-- Section 2: Tree Building -->
-                <div class="scan-section" id="treeBuildSection">
+                <!-- Side by side on wide panels (>=880px), stacked with sticky preview when narrow (1.11.0) -->
+                <div class="tree-shape-workspace" id="treeShapeWorkspace">
+                    <!-- Tree shape: the layout settings in one place (modules/treeShapePanel.js, 1.11.0) -->
+                    <div class="scan-section tree-shape-section" id="treeShapeSection"></div>
+
+                    <!-- Section 2b: Tree Growth (live preview + Classic fine-tuning) -->
+                    <div class="scan-section" id="treeGrowthSection">
+                    </div>
                 </div>
 
-                <!-- Section 2b: Tree Growth -->
-                <div class="scan-section" id="treeGrowthSection">
+                <!-- Section 2: Tree Building (Root Base) -->
+                <div class="scan-section" id="treeBuildSection">
                 </div>
 
                 <!-- Section 3: Output / Details -->
@@ -954,6 +964,18 @@
                                     </div>
                                     <select id="designPresetSelect" class="setting-select">
                                         <!-- Built-in presets plus presets/design/*.json (modules/designPresets.js) -->
+                                    </select>
+                                </div>
+                                <!-- Which UI framework draws the panel (modules/panelHostSetting.js); read at game start -->
+                                <div class="setting-row" id="panelHostRow">
+                                    <div class="setting-info">
+                                        <span class="setting-label" data-i18n="settings.ui.panelHost">Panel Framework</span>
+                                        <span class="setting-desc" data-i18n="settings.ui.panelHostDesc">Which installed UI framework draws this panel. Takes effect after restarting the game; if the chosen one is not installed, the other is used.</span>
+                                        <span class="setting-desc panel-host-active hidden" id="panelHostActive"></span>
+                                    </div>
+                                    <select id="panelHostSelect" class="setting-select">
+                                        <option value="prismaui">PrismaUI</option>
+                                        <option value="magelight">Magelight UI</option>
                                     </select>
                                 </div>
                                 <div class="setting-row">
@@ -1796,11 +1818,11 @@
                             <span class="settings-block-title" data-i18n="settings.treeGen.title">Tree Generation</span>
                         </div>
                         <div class="settings-block-content">
-                            <div class="setting-hint" style="font-size: 0.8em; color: var(--text-muted); margin-bottom: 12px; padding: 8px; background: rgba(0,0,0,0.2); border-radius: 4px;" data-i18n="settings.treeGen.importHint">These settings control how an imported tree is checked.</div>
+                            <div class="setting-hint" style="font-size: 0.8em; color: var(--text-muted); margin-bottom: 12px; padding: 8px; background: var(--btn-bg, rgba(0,0,0,0.2)); border-radius: 4px;" data-i18n="settings.treeGen.importHint">These settings control how an imported tree is checked.</div>
                         
                             <!-- Validation Settings -->
-                            <div class="settings-subsection" style="margin-left: 8px; padding-left: 8px; border-left: 2px solid var(--accent-orange);">
-                                <div class="settings-sublabel" style="font-size: 0.75em; color: var(--accent-orange); margin-bottom: 8px;" data-i18n="settings.treeGen.validationAutofix">Validation &amp; auto-fix</div>
+                            <div class="settings-subsection" style="margin-left: 8px; padding-left: 8px; border-left: 2px solid var(--status-working, #e0a860);">
+                                <div class="settings-sublabel" style="font-size: 0.75em; color: var(--status-working, #e0a860); margin-bottom: 8px;" data-i18n="settings.treeGen.validationAutofix">Validation &amp; auto-fix</div>
                                 <div class="setting-row">
                                     <div class="setting-info">
                                         <span class="setting-label" data-i18n="settings.treeGen.aggressivePath">Aggressive Path Validation</span>
@@ -1880,7 +1902,7 @@
     <!-- Preset Name Prompt Modal -->
     <div id="preset-name-modal" class="modal hidden">
         <div class="modal-backdrop"></div>
-        <div class="modal-content" style="width: 320px;">
+        <div class="modal-content preset-name-modal">
             <div class="modal-header">
                 <h3 id="preset-name-title" data-i18n="modals.presetName.title">Save Preset</h3>
                 <button class="modal-close" id="preset-name-close"><span class="hom-icon" data-icon="close" aria-hidden="true"></span></button>
@@ -1900,12 +1922,19 @@
         <div class="modal-backdrop"></div>
         <div class="modal-content blacklist-modal">
             <div class="modal-header">
-                <h3 data-i18n="modals.blacklist.title">Spell Blacklist</h3>
+                <div class="hom-modal-title-group">
+                    <h3 data-i18n="modals.blacklist.title">Spell Blacklist</h3>
+                    <div class="hom-modal-tabs" role="tablist">
+                        <button type="button" id="blacklist-tab-btn-spell" class="hom-modal-tab active" role="tab" aria-selected="true" data-i18n="modals.blacklist.tabBySpell">By spell</button>
+                        <button type="button" id="blacklist-tab-btn-plugin" class="hom-modal-tab" role="tab" aria-selected="false" data-i18n="modals.blacklist.tabByPlugin">By plugin</button>
+                        <button type="button" id="blacklist-tab-btn-similar" class="hom-modal-tab" role="tab" aria-selected="false" data-i18n="modals.blacklist.tabSimilar">Similar spells (Experimental)</button>
+                    </div>
+                </div>
                 <button class="modal-close" id="blacklist-modal-close"><span class="hom-icon" data-icon="close" aria-hidden="true"></span></button>
             </div>
-            <div class="modal-body">
+            <div class="modal-body" id="blacklist-tab-spell">
                 <div class="blacklist-search-section">
-                    <input type="text" id="blacklist-search" class="spawn-search" placeholder="Search spells to blacklist..." data-i18n-placeholder="modals.blacklist.searchPlaceholder">
+                    <input type="text" id="blacklist-search" class="spawn-search" placeholder="Search spells or plugins to blacklist..." data-i18n-placeholder="modals.blacklist.searchPlaceholder">
                     <div id="blacklist-search-results" class="spawn-spell-list blacklist-dropdown hidden"></div>
                 </div>
                 <div class="blacklist-divider"></div>
@@ -1938,9 +1967,57 @@
                 <div class="blacklist-empty" data-i18n="modals.gateReview.questDescription">Spells whose tomes only a quest hands out. Include one to let it into the tree.</div>
                 <div id="quest-only-entries" class="blacklist-entries"></div>
             </div>
-            <div class="modal-footer">
-                <button id="blacklist-clear-all" class="btn btn-secondary" data-i18n="modals.blacklist.clearAll">Clear All</button>
-                <button id="blacklist-done" class="btn btn-primary" data-i18n="modals.blacklist.done">Done</button>
+            <div class="modal-body hom-modal-split-body hidden" id="blacklist-tab-plugin">
+                <div class="hom-modal-split">
+                    <div class="hom-split-left">
+                        <div class="hom-pane-toolbar">
+                            <input type="text" id="blacklist-esp-search" class="spawn-search" placeholder="Search plugins (.esp/.esm)..." data-i18n-placeholder="modals.blacklist.searchPluginPlaceholder">
+                        </div>
+                        <div id="blacklist-esp-list" class="hom-pane-scroll"></div>
+                    </div>
+                    <div class="hom-split-right">
+                        <div id="blacklist-esp-header" class="esp-detail-header"></div>
+                        <div class="hom-pane-toolbar">
+                            <input type="text" id="blacklist-esp-spell-search" class="spawn-search" placeholder="Search spells in plugin..." data-i18n-placeholder="modals.blacklist.searchInPluginDefault">
+                        </div>
+                        <div id="blacklist-esp-spells" class="hom-pane-scroll"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-body hom-modal-similar-body hidden" id="blacklist-tab-similar">
+                <div class="hom-sim-notice" data-i18n="modals.blacklist.simNotice">Experimental feature (matching rules may change, especially with translated mods). Excludes chosen spells from the tree only (their tomes still teach them if read). Review candidates before excluding.</div>
+                <div class="hom-sim-toolbar">
+                    <div class="hom-sim-modes" id="blacklist-similar-modes">
+                        <button type="button" class="btn btn-sm hom-sim-mode-btn active" data-sim-mode="all" data-i18n="modals.blacklist.simModeAll">All</button>
+                        <button type="button" class="btn btn-sm hom-sim-mode-btn" data-sim-mode="name" data-i18n="modals.blacklist.simModeName">Similar name</button>
+                        <button type="button" class="btn btn-sm hom-sim-mode-btn" data-sim-mode="function" data-i18n="modals.blacklist.simModeFunc">Similar function</button>
+                    </div>
+                    <label class="hom-sim-cross-label">
+                        <span class="toggle-switch">
+                            <input type="checkbox" id="blacklist-similar-cross" checked>
+                            <span class="toggle-slider"></span>
+                        </span>
+                        <span data-i18n="modals.blacklist.simCrossPlugin">Different mods only</span>
+                    </label>
+                    <select id="blacklist-similar-school" class="setting-select hom-sim-select">
+                        <option value="all" data-i18n="modals.blacklist.simAllSchools">All schools</option>
+                        <option value="Destruction" data-i18n="chips.school.destruction">Destruction</option>
+                        <option value="Restoration" data-i18n="chips.school.restoration">Restoration</option>
+                        <option value="Alteration" data-i18n="chips.school.alteration">Alteration</option>
+                        <option value="Conjuration" data-i18n="chips.school.conjuration">Conjuration</option>
+                        <option value="Illusion" data-i18n="chips.school.illusion">Illusion</option>
+                    </select>
+                    <input type="text" id="blacklist-similar-search" class="spawn-search hom-sim-search" placeholder="Filter similar spells or mods..." data-i18n-placeholder="modals.blacklist.simSearchPlaceholder">
+                </div>
+                <div class="hom-sim-summary" id="blacklist-similar-summary"></div>
+                <div id="blacklist-similar-list" class="hom-pane-scroll hom-sim-list"></div>
+            </div>
+            <div class="modal-footer hom-modal-footer-split">
+                <span class="hom-footer-note" data-i18n="modals.common.appliesNextBuild">Changes apply the next time you build the tree.</span>
+                <div class="hom-footer-actions">
+                    <button id="blacklist-clear-all" class="btn btn-secondary" data-i18n="modals.blacklist.clearAll">Clear All</button>
+                    <button id="blacklist-done" class="btn btn-primary" data-i18n="modals.blacklist.done">Done</button>
+                </div>
             </div>
         </div>
     </div>
@@ -1986,6 +2063,44 @@
                 <button id="whitelist-none" class="btn btn-secondary" data-i18n="modals.whitelist.none">None</button>
                 <button id="whitelist-base-only" class="btn btn-secondary" data-i18n="modals.whitelist.baseOnly">Base Only</button>
                 <button id="whitelist-done" class="btn btn-primary" data-i18n="modals.whitelist.done">Done</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Starting Spells (Per-School Root) Modal -->
+    <div id="starting-spells-modal" class="modal hidden">
+        <div class="modal-backdrop"></div>
+        <div class="modal-content starting-spells-modal">
+            <div class="modal-header">
+                <div class="hom-modal-title-group">
+                    <h3 data-i18n="modals.startingSpells.title">Starting Spells by School</h3>
+                </div>
+                <button class="modal-close" id="starting-spells-modal-close"><span class="hom-icon" data-icon="close" aria-hidden="true"></span></button>
+            </div>
+            <div class="modal-body hom-modal-split-body">
+                <div class="hom-modal-split roots-split">
+                    <div class="hom-split-left">
+                        <div id="roots-school-list" class="hom-pane-scroll"></div>
+                    </div>
+                    <div class="hom-split-right">
+                        <div class="hom-pane-toolbar">
+                            <input type="text" id="roots-spell-search" class="spawn-search" placeholder="Search spells or plugin..." data-i18n-placeholder="modals.startingSpells.searchDefault">
+                            <button type="button" id="roots-novice-toggle" class="btn roots-novice-toggle active" aria-pressed="true">
+                                <span class="roots-toggle-dot" aria-hidden="true"></span>
+                                <span data-i18n="modals.startingSpells.noviceOnly">Novice only</span>
+                            </button>
+                        </div>
+                        <div id="roots-filter-hint" class="roots-filter-hint"></div>
+                        <div id="roots-spell-list" class="hom-pane-scroll"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer hom-modal-footer-split">
+                <span class="hom-footer-note" data-i18n="modals.common.appliesNextBuild">Changes apply the next time you build the tree.</span>
+                <div class="hom-footer-actions">
+                    <button type="button" id="roots-clear-school" class="btn btn-secondary" data-i18n="modals.startingSpells.useAuto">Use auto for this school</button>
+                    <button type="button" id="roots-done" class="btn btn-primary" data-i18n="modals.blacklist.done">Done</button>
+                </div>
             </div>
         </div>
     </div>
@@ -2130,6 +2245,7 @@
     <script src="modules/languageSetting.js"></script>
     <script src="modules/reverseUnlockSetting.js"></script>
     <script src="modules/notificationSetting.js"></script>
+    <script src="modules/panelHostSetting.js"></script>
     <script src="modules/panelOpenSetting.js"></script>
     <script src="modules/autoBuildSetting.js"></script>
     <script src="modules/spellResearchMemorySetting.js"></script>
@@ -2140,7 +2256,11 @@
     <script src="modules/renderSettings.js"></script>
     <script src="modules/hoverOverlay.js"></script>
     <script src="modules/resetConfirm.js"></script>
+    <script src="themes/manifest.js"></script>
     <script src="modules/settingsPanel.js"></script>
+    <script src="modules/blacklistByPlugin.js"></script>
+    <script src="modules/similarSpellsEngine.js"></script>
+    <script src="modules/similarSpellsFinder.js"></script>
     <script src="modules/settingsCategories.js"></script>
     <script src="modules/gateReview.js"></script>
     <script src="modules/spellCard.js"></script>
@@ -2175,6 +2295,7 @@
     <script src="modules/treePreviewSun.js"></script>
     <script src="modules/treePreviewFlat.js"></script>
     <script src="modules/treePreview.js"></script>
+    <script src="modules/startingSpellsModal.js"></script>
     <script src="modules/treePreviewHidden.js"></script>
     <script src="modules/schoolBridges.js"></script>
     <script src="modules/layoutLineClear.js"></script>
@@ -2196,7 +2317,13 @@
     <script src="modules/classic/classicBuildRequest.js"></script>
     <script src="modules/classic/classicTreeOutput.js"></script>
     <script src="modules/classic/classicZoomFit.js"></script>
+    <script src="modules/classic/classicLivePreview.js"></script>
     <script src="modules/classic/classicMain.js"></script>
+    <script src="modules/treeShapeGoals.js"></script>
+    <script src="modules/treeShapeMetrics.js"></script>
+    <script src="modules/treeShapeShare.js"></script>
+    <script src="modules/treeShapeExtras.js"></script>
+    <script src="modules/treeShapePanel.js"></script>
     <script src="modules/treeGrowth.js"></script>
     <script src="modules/treeGrowthStatus.js"></script>
 

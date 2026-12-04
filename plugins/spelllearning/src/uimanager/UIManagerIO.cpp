@@ -19,7 +19,7 @@ void UIManager::OnGetClipboard([[maybe_unused]] const char* argument)
 
     AddTaskToGameThread("GetClipboard", []() {
         auto* instance = GetSingleton();
-        if (!instance || !instance->m_prismaUI) return;
+        if (!instance || !instance->HasHost()) return;
 
         std::string content;
 
@@ -53,6 +53,101 @@ void UIManager::OnGetClipboard([[maybe_unused]] const char* argument)
 
         // Send content to UI (even if empty)
         instance->SendClipboardContent(content);
+    });
+}
+
+namespace
+{
+    // A copied spell list or preset is a few KB; more than this is refused, not cut (a cut could split a UTF-8 sequence)
+    constexpr std::size_t kMaxClipboardBytes = 64 * 1024;
+
+    // A valid window owned by this process is required by Win32 OpenClipboard+EmptyClipboard+SetClipboardData
+    // (OpenClipboard(nullptr) + EmptyClipboard() sets owner to NULL and makes SetClipboardData fail).
+    HWND ResolveClipboardOwnerWindow()
+    {
+        const DWORD selfPid = GetCurrentProcessId();
+        auto ownedBySelf = [selfPid](HWND hwnd) -> bool {
+            if (!hwnd || !IsWindow(hwnd)) return false;
+            DWORD pid = 0;
+            GetWindowThreadProcessId(hwnd, &pid);
+            return pid == selfPid;
+        };
+        if (HWND active = GetActiveWindow(); ownedBySelf(active)) return active;
+        if (HWND fg = GetForegroundWindow(); ownedBySelf(fg)) return fg;
+        struct FindCtx { DWORD pid; HWND found; } ctx{ selfPid, nullptr };
+        EnumWindows([](HWND hwnd, LPARAM lParam) -> BOOL {
+            auto* c = reinterpret_cast<FindCtx*>(lParam);
+            DWORD pid = 0;
+            GetWindowThreadProcessId(hwnd, &pid);
+            if (pid == c->pid && IsWindowVisible(hwnd)) {
+                c->found = hwnd;
+                return FALSE;
+            }
+            return TRUE;
+        }, reinterpret_cast<LPARAM>(&ctx));
+        return ctx.found;
+    }
+
+    // The text as CF_UNICODETEXT; false (logged) on any failure, the clipboard then left as the system has it
+    bool WriteClipboardText(const std::string& a_text)
+    {
+        HWND owner = ResolveClipboardOwnerWindow();
+        if (!owner) {
+            logger::error("UIManager: SetClipboard - no process window available for clipboard ownership");
+            return false;
+        }
+        const int textLen = static_cast<int>(a_text.size());
+        // -1 would stop at an embedded NUL; the length plus one terminator written below
+        const int wideLen = textLen == 0 ? 0 : MultiByteToWideChar(CP_UTF8, 0, a_text.data(), textLen, nullptr, 0);
+        if (textLen != 0 && wideLen <= 0) {
+            logger::error("UIManager: SetClipboard - the text ({} bytes) is not UTF-8 (error {})", a_text.size(), GetLastError());
+            return false;
+        }
+        HGLOBAL hMem = GlobalAlloc(GMEM_MOVEABLE, (static_cast<SIZE_T>(wideLen) + 1) * sizeof(WCHAR));
+        if (!hMem) {
+            logger::error("UIManager: SetClipboard - GlobalAlloc of {} characters failed", wideLen + 1);
+            return false;
+        }
+        auto* wide = static_cast<WCHAR*>(GlobalLock(hMem));
+        if (!wide) {
+            logger::error("UIManager: SetClipboard - GlobalLock failed");
+            GlobalFree(hMem);
+            return false;
+        }
+        if (wideLen > 0) MultiByteToWideChar(CP_UTF8, 0, a_text.data(), textLen, wide, wideLen);
+        wide[wideLen] = L'\0';
+        GlobalUnlock(hMem);
+
+        if (!OpenClipboard(owner)) {
+            logger::error("UIManager: SetClipboard - OpenClipboard failed (error {})", GetLastError());
+            GlobalFree(hMem);
+            return false;
+        }
+        bool written = false;
+        if (!EmptyClipboard()) {
+            logger::error("UIManager: SetClipboard - EmptyClipboard failed (error {})", GetLastError());
+        } else if (!SetClipboardData(CF_UNICODETEXT, hMem)) {
+            logger::error("UIManager: SetClipboard - SetClipboardData failed (error {})", GetLastError());
+        } else {
+            written = true;  // the system owns hMem now
+        }
+        CloseClipboard();
+        if (!written) GlobalFree(hMem);
+        return written;
+    }
+}
+
+void UIManager::OnSetClipboard(const char* argument)
+{
+    // Copied here: the argument lives only as long as this call
+    std::string text = argument ? argument : "";
+    if (text.size() > kMaxClipboardBytes) {
+        logger::warn("UIManager: SetClipboard - {} bytes is over the {} byte limit, clipboard not changed", text.size(),
+                     kMaxClipboardBytes);
+        return;
+    }
+    AddTaskToGameThread("SetClipboard", [text = std::move(text)]() {
+        if (WriteClipboardText(text)) logger::info("UIManager: Wrote {} bytes to clipboard", text.size());
     });
 }
 
@@ -260,7 +355,7 @@ void UIManager::OnLoadPresets(const char* argument)
 
     AddTaskToGameThread("LoadPresets", [argStr]() {
         auto* instance = GetSingleton();
-        if (!instance || !instance->m_prismaUI) return;
+        if (!instance || !instance->HasHost()) return;
 
         try {
             json args = json::parse(argStr);

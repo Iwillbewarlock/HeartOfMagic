@@ -385,6 +385,9 @@ namespace HomStyle
             a_style.showBaseConnections = notFalse("showBaseConnections");                                    // :1435
             a_style.focusDimOthers = notFalse("focusDimOthers");                                              // :1447
             a_style.showRootSpellNames = notFalse("showRootSpellNames");                                      // :1178, default true
+            a_style.reverseUnlock = notFalse("reverseUnlock");  // HoM's SafeJsonValue<bool>: only a bool counts, default true
+            const auto* toRoot = Field(a_config, "reverseUnlockToRoot");                                      // default false
+            a_style.reverseUnlockToRoot = toRoot && toRoot->is_boolean() && toRoot->get<bool>();
             if (const auto* value = Field(a_config, "revealName")) {                                          // :1116, default 0
                 if (value->is_number() && std::isfinite(value->get<double>())) {
                     a_style.revealName = value->get<double>();

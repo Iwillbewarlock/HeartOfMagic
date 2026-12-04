@@ -32,7 +32,7 @@ namespace
 void UIManager::FinishPRMScore(const nlohmann::json* result, const std::string& error)
 {
     m_prmScoreInProgress = false;
-    if (!m_prismaUI) return;
+    if (!HasHost()) return;
     if (result) {
         CallView("onPreReqMasterComplete", JsonText::Dump(*result).c_str());
         return;
@@ -51,7 +51,7 @@ void UIManager::OnPreReqMasterScore(const char* argument)
 
     AddTaskToGameThread("PreReqMasterScore", [argStr = std::move(argStr)]() mutable {
         auto* instance = GetSingleton();
-        if (!instance || !instance->m_prismaUI) return;
+        if (!instance || !instance->HasHost()) return;
 
         // Guard against concurrent PRM scoring
         bool expected = false;

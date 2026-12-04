@@ -53,11 +53,18 @@ void WritePanelLocale(const nlohmann::json& config);
 // The same from the saved config.json, before the panel's view is made (the view
 // holds the file once it has loaded it). Defined in UIManagerLocale.cpp.
 void WritePanelLocaleFromSavedConfig();
+// Marks whether the panel web view currently holds user_locale.js open.
+// Under the same mutex as WritePanelLocale so saving config while a view is live
+// skips redundant writes (the next startup refreshes user_locale.js before Create).
+void SetPanelViewActive(bool active);
 // The panel's language: config "language", else lang/locale.js, else "en".
 // Reads locale.js when the config names none. Defined in UIManagerLocale.cpp.
 std::string ResolvePanelLocale(const nlohmann::json& config);
 // lang/<localeCode>.json of the panel (the corner messages' strings, HudNotify.h)
 std::filesystem::path PanelLanguageFile(const std::string& localeCode);
+// Read themes/manifest.json + themes/<id>.json on disk so Magelight (CSP blocks fetch)
+// receives all built-in and user-added UI themes via InteropCall. Defined in UIManagerLocale.cpp.
+std::string ReadPanelThemesJson();
 
 // Unified config (config.json) helpers, defined in UIManagerConfig.cpp.
 std::filesystem::path GetUnifiedConfigPath();

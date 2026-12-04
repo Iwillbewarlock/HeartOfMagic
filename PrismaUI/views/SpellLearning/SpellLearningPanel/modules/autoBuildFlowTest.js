@@ -102,17 +102,25 @@ var AutoBuildFlowTest = {
             this.check(false, 'AutoBuild and TreeGrowthClassic loaded (autoBuildTest.js loads them)');
             return { passed: this.passed, failed: this.failed };
         }
-        this._testSaveLoadOrder(g);
-        this._testWaits(g);
-        this._testYield(g);
-        this._testSeenWithDraft(g);
-        this._testEmptyTree(g);
-        this._testScans(g);
-        this._testStartThrows(g);
-        this._testSunCache(g);
-        this._testConfigLast(g);
-        this._testNoopYield(g);
-        this._testQueuedBuild(g);
+        // Apply lays the tree out again when a setting moved (classicLayout.js is not loaded here):
+        // the stub keeps whatever layout the test set, so these cases test the flow, not the layout
+        var self = this, tgc = g.TreeGrowthClassic;
+        var layoutStub = g.ClassicLayout ? {} : { ClassicLayout: {
+            layoutAllSchools: function() { return tgc._layoutData || { schools: {} }; }
+        } };
+        this._with(g, layoutStub, function() {
+            self._testSaveLoadOrder(g);
+            self._testWaits(g);
+            self._testYield(g);
+            self._testSeenWithDraft(g);
+            self._testEmptyTree(g);
+            self._testScans(g);
+            self._testStartThrows(g);
+            self._testSunCache(g);
+            self._testConfigLast(g);
+            self._testNoopYield(g);
+            self._testQueuedBuild(g);
+        });
         return { passed: this.passed, failed: this.failed };
     },
 

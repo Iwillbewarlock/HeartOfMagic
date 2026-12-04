@@ -243,6 +243,28 @@ var HomeViewTest = {
         pendingBox.TreeCamera.animateTo({ zoom: 1, panX: 5, panY: 5 });
         this.check(hiddenR._homePending === false, 'animateTo: a view asked for after the load wins over the pending home view');
 
+        // ---- Same-tree reload preserves camera (lazyphantom13) ----
+        var reloadBox = this._camera({});
+        var reloadR = this._renderer(this._rect(0, 0, 1000, 800), nodes);
+        var centerCalls = 0;
+        reloadR.centerView = function() { centerCalls++; this.zoom = 0.75; this.panX = 0; this.panY = 0; this.rotation = 0; };
+        var sampleNodes = [{ id: 'A', x: 10, y: 20 }, { id: 'B', x: 40, y: 60 }];
+        reloadBox.TreeCamera.restoreOrCenterView(reloadR, sampleNodes, false, null);
+        this.check(centerCalls === 1, 'restoreOrCenterView: first load centers the view');
+        reloadR.zoom = 1.45; reloadR.panX = 88; reloadR.panY = -42; reloadR.rotation = 15; reloadR._homePending = false;
+        var snap = reloadBox.TreeCamera.captureView(reloadR);
+        var kept = reloadBox.TreeCamera.restoreOrCenterView(reloadR, sampleNodes, false, snap);
+        this.check(kept === true && centerCalls === 1 && near(reloadR.zoom, 1.45) && near(reloadR.panX, 88) && near(reloadR.panY, -42) && near(reloadR.rotation, 15),
+            'restoreOrCenterView: reloading the exact same tree keeps pan/zoom/rotation');
+        var shiftedNodes = [{ id: 'A', x: 10, y: 20 }, { id: 'B', x: 120, y: 60 }];
+        var keptShifted = reloadBox.TreeCamera.restoreOrCenterView(reloadR, shiftedNodes, false, snap);
+        this.check(keptShifted === false && centerCalls === 2,
+            'restoreOrCenterView: a shifted or newly built tree re-centers to home view');
+        var badSnap = { signature: snap.signature, panX: NaN, panY: 0, zoom: 1.2, rotation: 0, homePending: false };
+        var keptBad = reloadBox.TreeCamera.restoreOrCenterView(reloadR, sampleNodes, false, badSnap);
+        this.check(keptBad === false && centerCalls === 3,
+            'restoreOrCenterView: non-finite pan/rotation snapshot falls back to centerView');
+
         return { passed: this.passed, failed: this.failed };
     }
 };

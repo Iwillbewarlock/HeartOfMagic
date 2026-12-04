@@ -27,24 +27,34 @@
     // SETTINGS - Read from UI controls
     // =========================================================================
 
+    function _elVal(id, fallback) {
+        var el = document.getElementById(id);
+        return (el && el.value !== undefined && el.value !== '') ? el.value : fallback;
+    }
+
+    function _elChecked(id) {
+        var el = document.getElementById(id);
+        return el ? el.checked : undefined;
+    }
+
     function getSettings() {
         return {
-            globalLockPercent: parseInt(document.getElementById('prmGlobalLockSlider')?.value || '30'),
+            globalLockPercent: parseInt(_elVal('prmGlobalLockSlider', '30'), 10),
             tierPercents: {
-                novice:     parseInt(document.getElementById('prmTierNovice')?.value || '0'),
-                apprentice: parseInt(document.getElementById('prmTierApprentice')?.value || '10'),
-                adept:      parseInt(document.getElementById('prmTierAdept')?.value || '25'),
-                expert:     parseInt(document.getElementById('prmTierExpert')?.value || '40'),
-                master:     parseInt(document.getElementById('prmTierMaster')?.value || '50')
+                novice:     parseInt(_elVal('prmTierNovice', '0'), 10),
+                apprentice: parseInt(_elVal('prmTierApprentice', '10'), 10),
+                adept:      parseInt(_elVal('prmTierAdept', '25'), 10),
+                expert:     parseInt(_elVal('prmTierExpert', '40'), 10),
+                master:     parseInt(_elVal('prmTierMaster', '50'), 10)
             },
-            schoolDistribution: document.getElementById('prmSchoolDistribution')?.value || 'proportional',
-            poolSource:     document.getElementById('prmPoolSource')?.value || 'same_school',
-            distance:       parseInt(document.getElementById('prmDistanceSlider')?.value || '200'),
-            proximityBias:  parseInt(document.getElementById('prmProximityBiasSlider')?.value || '50') / 100,
-            sameTier:       document.getElementById('prmSameTier')?.checked !== false,
-            prevTier:       document.getElementById('prmPrevTier')?.checked !== false,
-            higherTier:     document.getElementById('prmHigherTier')?.checked === true,
-            allowLockedLock: document.getElementById('prmAllowLockedLock')?.checked === true
+            schoolDistribution: _elVal('prmSchoolDistribution', 'proportional'),
+            poolSource:     _elVal('prmPoolSource', 'same_school'),
+            distance:       parseInt(_elVal('prmDistanceSlider', '200'), 10),
+            proximityBias:  parseInt(_elVal('prmProximityBiasSlider', '50'), 10) / 100,
+            sameTier:       _elChecked('prmSameTier') !== false,
+            prevTier:       _elChecked('prmPrevTier') !== false,
+            higherTier:     _elChecked('prmHigherTier') === true,
+            allowLockedLock: _elChecked('prmAllowLockedLock') === true
         };
     }
 
@@ -57,9 +67,42 @@
      * Unlike Array.sort(()=>Math.random()-0.5), this produces a truly uniform
      * random permutation.
      */
+    // The random numbers of one lock run. Seeded from the tree's own seed (the C++ builder
+    // writes the one it used into the tree, a fixed one or a time one), so the same tree
+    // gets the same locks; Math.random when the tree has no seed.
+    var _random = Math.random;
+
+    /** mulberry32: a small seeded generator, [0, 1). */
+    function _seededRandom(seed) {
+        var a = seed >>> 0;
+        return function() {
+            a = (a + 0x6D2B79F5) >>> 0;
+            var t = a;
+            t = Math.imul(t ^ (t >>> 15), t | 1);
+            t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+            return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+    }
+
+    /** The seed the active tree was built with, or null. */
+    function _treeSeed() {
+        var raw;
+        // The same tree _getAllNodes reads: the draft, else the loaded tree (TreeParser)
+        if (typeof TreeGrowth !== 'undefined' && TreeGrowth.modes && TreeGrowth.activeMode) {
+            var mode = TreeGrowth.modes[TreeGrowth.activeMode];
+            if (mode && mode._treeData && mode._treeData.schools) raw = mode._treeData.seed;
+        }
+        if (raw === undefined && typeof state !== 'undefined' && state.treeData && state.treeData.rawData) raw = state.treeData.rawData.seed;
+        if (typeof raw !== 'number' && typeof raw !== 'string') return null;
+        var seed = Number(raw);
+        if (!isFinite(seed) || seed <= 0) return null;
+        // A seed past 32 bits keeps its high part too (mulberry32 takes 32)
+        return (Math.floor(seed / 4294967296) ^ seed) >>> 0;
+    }
+
     function _fisherYatesShuffle(arr) {
         for (var i = arr.length - 1; i > 0; i--) {
-            var j = Math.floor(Math.random() * (i + 1));
+            var j = Math.floor(_random() * (i + 1));
             var tmp = arr[i];
             arr[i] = arr[j];
             arr[j] = tmp;
@@ -130,7 +173,7 @@
         if (typeof TreeGrowth !== 'undefined' && TreeGrowth.modes && TreeGrowth.activeMode) {
             var modeModule = TreeGrowth.modes[TreeGrowth.activeMode];
             if (modeModule && typeof modeModule.getPositionMap === 'function') {
-                _cachedPosMap = modeModule.getPositionMap();
+                _cachedPosMap = modeModule.getPositionMap({ layoutNow: true });
             }
         }
         return _cachedPosMap;
@@ -760,6 +803,9 @@
     }
 
     function buildLockRequest() {
+        // A run's numbers start again from the tree's seed (an XOR keeps them apart from the builder's own)
+        var treeSeed = _treeSeed();
+        _random = treeSeed !== null ? _seededRandom(treeSeed ^ 0x5EED10C5) : Math.random;
         var allNodes = _getAllNodes();
         if (!allNodes || allNodes.size === 0) {
             _prmLog('No tree data available (allNodes=' + (allNodes ? allNodes.size : 'null') + ')');
@@ -830,7 +876,7 @@
         } else { // random
             schoolNames.forEach(function(s) { schoolLockBudgets[s] = 0; });
             for (var i = 0; i < totalLocks; i++) {
-                var randomSchool = schoolNames[Math.floor(Math.random() * schoolNames.length)];
+                var randomSchool = schoolNames[Math.floor(_random() * schoolNames.length)];
                 schoolLockBudgets[randomSchool]++;
             }
         }
@@ -990,7 +1036,7 @@
                 for (var si = 0; si < topN.length; si++) {
                     totalScore += Math.max(topN[si].score, 0.01); // floor at 0.01 so 0-scored items have a small chance
                 }
-                var roll = Math.random() * totalScore;
+                var roll = _random() * totalScore;
                 var cumulative = 0;
                 var chosen = topN[0]; // fallback
                 for (var ci = 0; ci < topN.length; ci++) {
@@ -1240,7 +1286,7 @@
                 for (var ts = 0; ts < validCandidates.length; ts++) {
                     totalScore += Math.max(validCandidates[ts].score, 0.01);
                 }
-                var roll = Math.random() * totalScore;
+                var roll = _random() * totalScore;
                 var cumul = 0;
                 var chosen = validCandidates[0];
                 for (var wc = 0; wc < validCandidates.length; wc++) {
@@ -2052,6 +2098,9 @@
             }
 
             ctx.restore();
+
+            // The growth mode's fixed-size labels (the quick preview note), outside the zoom
+            if (!animPlaying && modeModule && typeof modeModule.renderScreen === 'function') modeModule.renderScreen(ctx, w, h);
 
             // Stats overlay
             var lockCount = (_activeTab === 'locks') ? getAllLockEdges().length : 0;

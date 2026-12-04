@@ -15,6 +15,7 @@
  *   classicBuildRequest.js (ClassicBuildRequest - the build request to C++)
  *   classicTreeOutput.js   (ClassicTreeOutput - the tree JSON to save)
  *   classicZoomFit.js      (ClassicZoomFit - the Growth canvas fitted to the tree)
+ *   classicLivePreview.js  (ClassicLivePreview - mixed in: sample while a setting moves)
  *   treePreviewUtils.js (TreePreviewUtils)
  *   treePreview.js      (TreePreview.getOutput)
  *   treeGrowth.js       (TreeGrowth — registers into it)
@@ -29,7 +30,11 @@ var TreeGrowthClassic = {
     settings: {
         ghostOpacity: 35,
         nodeRadius: 5,
-        spread: 50,
+        // 0 and forward only since 1.11.0: offline, with the grid of GRID_REFERENCE_SIZE 550, crossing
+        // branches 1285 -> 265 and branches toward the centre 233 -> 0 (lab/tree-settings-survey-2026-11-23.md)
+        spread: 0,
+        forwardOnly: true,     // no branch runs toward the centre (ClassicRadialOrder)
+        avoidCrossing: false,  // slower search and untangle pass; off by default
         radialBias: 50,
         centerMask: 3,
         spellMatching: 'layered',
@@ -78,20 +83,17 @@ var TreeGrowthClassic = {
             },
             onSettingChanged: function (key, value) {
                 self.settings[key] = value;
-                // Layout-affecting settings: invalidate cached layout so it recomputes
-                if (key === 'spread' || key === 'radialBias' || key === 'centerMask' || key === 'spellMatching') {
-                    if (self._treeData) {
-                        self._layoutData = null; // triggers lazy re-layout on next render
-                    }
+                // Layout-affecting settings: the preview follows at once (_relayoutSoon)
+                if (key === 'spread' || key === 'radialBias' || key === 'centerMask' || key === 'spellMatching' ||
+                    key === 'forwardOnly' || key === 'avoidCrossing') {
+                    self._relayoutSoon();
                 }
                 TreeGrowth._markDirty();
             },
             onTierZoneChanged: function (tier, min, max) {
                 if (!self.settings.tierZones) self.settings.tierZones = {};
                 self.settings.tierZones[tier] = { min: min, max: max };
-                if (self._treeData) {
-                    self._layoutData = null; // triggers re-layout
-                }
+                self._relayoutSoon();
                 TreeGrowth._markDirty();
             }
         });
@@ -106,6 +108,7 @@ var TreeGrowthClassic = {
      * @param {Object|null} baseData - Output from TreePreview.getOutput()
      */
     render: function (ctx, w, h, baseData) {
+        this._showingSample = false;
         if (!baseData) {
             // No base data — show placeholder message
             ctx.save();
@@ -140,31 +143,26 @@ var TreeGrowthClassic = {
             ctx.restore();
         }
 
-        // 2. Lazy layout: if we have tree data but no layout yet, try now
-        if (this._treeData && (!this._layoutData || !this._layoutData.schools)) {
-            this._layoutData = ClassicLayout.layoutAllSchools(this._treeData, baseData, this.settings);
-            if (this._layoutData && this._layoutData.schools) {
-                var totalNodes = 0;
-                var s = this._layoutData.schools;
-                for (var sn in s) {
-                    if (s.hasOwnProperty(sn)) totalNodes += s[sn].nodes ? s[sn].nodes.length : 0;
-                }
-                var lazyPool = 0;
-                if (this._treeData && this._treeData.schools) {
-                    for (var lpn in this._treeData.schools) {
-                        if (this._treeData.schools.hasOwnProperty(lpn)) {
-                            lazyPool += this._treeData.schools[lpn].nodes ? this._treeData.schools[lpn].nodes.length : 0;
-                        }
-                    }
-                }
-                console.log('[ClassicGrowth] Lazy layout: ' + totalNodes + '/' + lazyPool + ' nodes positioned');
-                ClassicSettings.setTreeBuilt(true, totalNodes, lazyPool);
-                this._zoomToFit();
-            }
+        this._checkGrid();
+
+        // 2a. Still moving: a quick layout of the sample (_relayoutSoon)
+        var drawLayout = this._layoutData;
+        // A build is out to C++: the draft on screen is about to be replaced, and a lazy layout
+        // here would mark it built and start its locks (TreeGrowth._treeBuilt) - wait for the new one
+        var buildPending = typeof state !== 'undefined' && state._classicGrowthBuildPending;
+        if (this._treeData && (!this._layoutData || !this._layoutData.schools) && (this._settling() || buildPending)) {
+            drawLayout = this._sampleFor(baseData);
         }
 
+        // 2. Lazy layout: if we have tree data but no layout yet, try now
+        if (this._treeData && (!this._layoutData || !this._layoutData.schools) && !this._settling() && !buildPending) {
+            this._lazyLayout(baseData, 'Lazy layout');
+        }
+
+        if (this._layoutData && this._layoutData.schools) drawLayout = this._layoutData;
+
         // 3. If still no layout data, just show the grid
-        if (!this._layoutData || !this._layoutData.schools) return;
+        if (!drawLayout || !drawLayout.schools) return;
 
         var cx = w / 2;
         var cy = h / 2;
@@ -172,7 +170,7 @@ var TreeGrowthClassic = {
         var nodeR = this.settings.nodeRadius;
 
         // 3. For each school, render edges then nodes
-        var schools = this._layoutData.schools;
+        var schools = drawLayout.schools;
         for (var schoolName in schools) {
             if (!schools.hasOwnProperty(schoolName)) continue;
             var school = schools[schoolName];
@@ -197,83 +195,10 @@ var TreeGrowthClassic = {
             }
         }
 
-        // 4. Draw per-school tier zone arcs (visual debug overlay)
-        // Each school has its own tree height, so zone rings differ per school.
-        var zi = this._layoutData.zoneInfo;
-        if (zi && this.settings.tierZones) {
-            var tierVis = [
-                { key: 'Novice',     color: 'rgba(100,180,100,' },
-                { key: 'Apprentice', color: 'rgba(80,150,200,' },
-                { key: 'Adept',      color: 'rgba(180,160,80,' },
-                { key: 'Expert',     color: 'rgba(200,120,60,' },
-                { key: 'Master',     color: 'rgba(180,60,60,' }
-            ];
+        this._showingSample = drawLayout === this._sampleLayout;
 
-            ctx.save();
-            for (var zSchoolName in schools) {
-                if (!schools.hasOwnProperty(zSchoolName)) continue;
-                var zSchool = schools[zSchoolName];
-                var treeMaxR = zSchool.treeMaxRadius || 0;
-                var growRange = treeMaxR - zi.ringRadius;
-                if (growRange < 1) continue;
-
-                // Determine angular span for this school from its root nodes
-                var zNodes = zSchool.nodes || [];
-                var avgAngle = 0;
-                var rootCount = 0;
-                for (var zni = 0; zni < zNodes.length; zni++) {
-                    if (zNodes[zni].isRoot) {
-                        avgAngle += Math.atan2(zNodes[zni].y, zNodes[zni].x);
-                        rootCount++;
-                    }
-                }
-                if (rootCount === 0) continue;
-                avgAngle /= rootCount;
-
-                // Draw zone arcs as 60-degree wedge centered on school direction
-                var arcSpan = Math.PI / 3; // 60 degrees
-                var arcStart = avgAngle - arcSpan / 2;
-                var arcEnd = avgAngle + arcSpan / 2;
-
-                for (var tvi = 0; tvi < tierVis.length; tvi++) {
-                    var tv = tierVis[tvi];
-                    var zone = this.settings.tierZones[tv.key];
-                    if (!zone) continue;
-
-                    var innerR = zi.ringRadius + (zone.min / 100) * growRange;
-                    var outerR = zi.ringRadius + (zone.max / 100) * growRange;
-
-                    // Outer boundary arc
-                    ctx.beginPath();
-                    ctx.arc(cx, cy, outerR, arcStart, arcEnd);
-                    ctx.strokeStyle = tv.color + '0.3)';
-                    ctx.lineWidth = 1;
-                    ctx.setLineDash([3, 4]);
-                    ctx.stroke();
-
-                    // Inner boundary arc
-                    ctx.beginPath();
-                    ctx.arc(cx, cy, innerR, arcStart, arcEnd);
-                    ctx.strokeStyle = tv.color + '0.2)';
-                    ctx.lineWidth = 1;
-                    ctx.stroke();
-
-                    // Label at the midpoint of the outer arc
-                    if (tvi === 0 || tvi === 4) { // Only label Novice and Master to avoid clutter
-                        ctx.setLineDash([]);
-                        var labelAngle = avgAngle;
-                        var labelR = outerR + 6;
-                        ctx.font = '8px sans-serif';
-                        ctx.fillStyle = tv.color + '0.5)';
-                        ctx.textAlign = 'center';
-                        ctx.textBaseline = 'middle';
-                        ctx.fillText(tv.key, cx + Math.cos(labelAngle) * labelR, cy + Math.sin(labelAngle) * labelR);
-                    }
-                }
-            }
-            ctx.setLineDash([]);
-            ctx.restore();
-        }
+        // 4. Per-school tier zone arcs (ClassicRenderer)
+        ClassicRenderer.renderTierZones(ctx, cx, cy, schools, drawLayout.zoneInfo, this.settings.tierZones);
     },
 
     // =========================================================================
@@ -344,6 +269,7 @@ var TreeGrowthClassic = {
      */
     loadTreeData: function (data) {
         this._treeData = data;
+        this._resetLive();
         // The scan the draft was built from (Apply after a rescan): its spells are the ones this tree saw
         this._treeDataSeen = typeof SpellTreeSave !== 'undefined' && typeof ClassicBuildRequest !== 'undefined'
             ? SpellTreeSave.seenSpells(ClassicBuildRequest.lastScan) : undefined;
@@ -361,7 +287,7 @@ var TreeGrowthClassic = {
             ' rootNodes=' + (baseData.rootNodes ? baseData.rootNodes.length : 0)) : '');
 
         if (baseData) {
-            this._layoutData = ClassicLayout.layoutAllSchools(data, baseData, this.settings);
+            this._layoutWhole(baseData);
             console.log('[ClassicGrowth] layoutData:', this._layoutData ? Object.keys(this._layoutData.schools || {}) : 'null');
         } else {
             console.warn('[ClassicGrowth] No baseData from TreePreview — layout skipped');
@@ -415,15 +341,22 @@ var TreeGrowthClassic = {
         if (!auto && this._refuseWhileBuilding()) return false;
         if (!auto && typeof AutoBuild !== 'undefined') AutoBuild.yieldTo('apply');
 
-        // Get base data for mode and root directions
-        var baseData = null;
-        if (typeof TreePreview !== 'undefined' && TreePreview.getOutput) {
-            baseData = TreePreview.getOutput();
-        }
+        // Get base data for mode and root directions; worked out off screen when the preview has
+        // not drawn (Easy mode, a hidden panel: TreePreviewHidden)
+        // From the settings as they are now: the last frame's grid can be older than a setting
+        // changed while the preview was not drawing
+        var baseData = this._freshBaseData();
+        if (!baseData && typeof TreePreviewHidden !== 'undefined') baseData = TreePreviewHidden.ensure();
 
+        // A setting moved and the preview has not laid the whole tree out again yet (or is not
+        // drawing: Easy mode, panel hidden): lay it out now, the tree Apply saves is never the sample
+        if (baseData && (!this._layoutData || !this._layoutData.schools || this._layoutInputsUsed !== this._layoutInputs())) {
+            this._layoutWhole(baseData);
+        }
         var built = ClassicTreeOutput.build(this._treeData, this._layoutData, baseData);
         var output = built.output;
         var posCount = built.posCount;
+        var layoutStats = this._layoutData ? this._layoutData.stats : null;
         var spellCount = SpellTreeSave.countSpellNodes(output);
         if (spellCount === 0) {
             console.error('[ClassicGrowth] Apply: no spell was placed (layout ' + (this._layoutData ? 'empty' : 'missing') +
@@ -444,7 +377,21 @@ var TreeGrowthClassic = {
                 console.log('[ClassicGrowth] Apply: the build at game start had ended - not saved');
                 return;
             }
+            // "Forward only": the declutter moves spells without regard to their lines'
+            // direction, so the rule is put back on the final coordinates
+            // (both steps leave flat and unturned layouts as they are)
+            // Per school: ClassicLayout set output.schools[name].forwardOnly (off for inward growth)
+            if (typeof ClassicRadialOrder !== 'undefined') {
+                var fwdOptions = { heartClearance: LayoutDeclutter.HEART_CLEARANCE, lineClear: LayoutDeclutter.LINE_CLEAR };
+                var pushed = ClassicRadialOrder.pushOutward(output, fwdOptions);
+                var touching = pushed.moved ? ClassicRadialOrder.separateOnArcs(output, 2 * LayoutDeclutter.TOUCH_RADIUS, fwdOptions) : 0;
+                console.log('[ClassicGrowth] Forward only: ' + pushed.moved + ' spells moved outward, ' +
+                    pushed.left + ' branches still inward, ' + touching + ' pairs touching');
+            }
             if (!SpellTreeSave.send(output, auto ? 'auto build' : 'apply', undefined, seen)) return;
+            if (!auto && typeof TreeShapeExtras !== 'undefined' && TreeShapeExtras.scheduleMetrics) {
+                TreeShapeExtras.scheduleMetrics(output, { source: 'saved', stats: layoutStats });
+            }
 
             // Load into the spell tree viewer so it displays immediately. The build at
             // game start with the panel closed leaves progress and known spells to the
@@ -477,11 +424,36 @@ var TreeGrowthClassic = {
         return true;
     },
 
+    /** Lay the whole tree out, show the placed count and fit the view (render's lazy layout, locks). */
+    _lazyLayout: function (baseData, why) {
+        this._layoutWhole(baseData);
+        if (!this._layoutData || !this._layoutData.schools) return;
+        var count = function (schools) {
+            var n = 0;
+            for (var k in schools) if (schools.hasOwnProperty(k)) n += schools[k].nodes ? schools[k].nodes.length : 0;
+            return n;
+        };
+        var placed = count(this._layoutData.schools);
+        var pool = this._treeData && this._treeData.schools ? count(this._treeData.schools) : 0;
+        console.log('[ClassicGrowth] ' + why + ': ' + placed + '/' + pool + ' nodes positioned');
+        ClassicSettings.setTreeBuilt(true, placed, pool);
+        this._zoomToFit();
+    },
+
     /**
      * Return the current layout position map (formId → {x, y}) for preview rendering.
      * Returns null if no tree has been built yet.
      */
-    getPositionMap: function () {
+    getPositionMap: function (opts) {
+        // Locks measure distances on the whole tree: while a setting settles (only the sample is
+        // laid out) or after the grid changed, lay the whole tree out now (as applyTree does) rather
+        // than measure old positions; not while a build is out to C++ (its draft is about to go)
+        var buildPending = typeof state !== 'undefined' && state._classicGrowthBuildPending;
+        if (opts && opts.layoutNow && this._treeData && !buildPending &&
+            (!this._layoutData || !this._layoutData.schools || this._layoutInputsUsed !== this._layoutInputs())) {
+            var baseData = this._freshBaseData();
+            if (baseData) this._lazyLayout(baseData, 'Layout for locks');
+        }
         if (!this._layoutData || !this._layoutData.schools) return null;
         var posMap = {};
         var schools = this._layoutData.schools;
@@ -513,11 +485,13 @@ var TreeGrowthClassic = {
      * Discard the current tree data and clear the preview.
      */
     clearTree: function () {
+        this._resetLive();
         if (this._refuseWhileBuilding()) return false;
         // Clearing a built tree ends the build at game start (nothing to clear: it goes on)
         if (this._treeData && typeof AutoBuild !== 'undefined') AutoBuild.yieldTo('clear');
         this._treeData = null;
         this._layoutData = null;
+        if (typeof TreeShapeExtras !== 'undefined' && TreeShapeExtras.clearMetrics) TreeShapeExtras.clearMetrics();
 
         ClassicSettings.setTreeBuilt(false);
         if (typeof updateScanStatus === 'function') updateScanStatus(t('status.treeCleared'), '', 'status.treeCleared');
@@ -556,6 +530,15 @@ var TreeGrowthClassic = {
 // =============================================================================
 // SELF-REGISTRATION
 // =============================================================================
+
+// The live preview (classicLivePreview.js, loaded before this file)
+if (typeof ClassicLivePreview !== 'undefined') {
+    for (var livePreviewKey in ClassicLivePreview) {
+        if (ClassicLivePreview.hasOwnProperty(livePreviewKey)) TreeGrowthClassic[livePreviewKey] = ClassicLivePreview[livePreviewKey];
+    }
+} else {
+    console.error('[ClassicGrowth] classicLivePreview.js is not loaded (index.html script tag): the Tree Growth preview cannot draw');
+}
 
 if (typeof TreeGrowth !== 'undefined') {
     TreeGrowth.registerMode('classic', TreeGrowthClassic);

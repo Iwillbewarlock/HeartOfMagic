@@ -70,7 +70,8 @@ var ScanStage = {
         if (s.scanning) return 'scanning';
         if (!s.hasSpells) return 'scan';
         if (s.building) return 'building';
-        if (!s.built) return 'build';
+        // rebuild: another Easy preset was picked over the built draft (easyMode.js)
+        if (!s.built || s.rebuild) return 'build';
         return s.applied ? 'applied' : 'apply';
     },
 
@@ -150,6 +151,12 @@ var ScanStage = {
         return { total: total, off: offCount };
     },
 
+    /** [key, params, English] for the starting spells line */
+    startingSpellsLine: function(count) {
+        if (!count || count <= 0) return ['scan.startingSpellsAuto', null, 'Starting spells: auto'];
+        return ['scan.startingSpellsFixed', { count: count }, 'Starting spells: {{count}} fixed'];
+    },
+
     /** [key, params, English] for the plugin line */
     pluginLine: function(p) {
         if (p.off === 0) return ['scan.pluginsAll', null, 'Plugins: all'];
@@ -200,7 +207,9 @@ var ScanStage = {
             hasSpells: !!(data && data.spells && data.spells.length > 0),
             building: !!(growth && growth._building),
             built: !!(growth && growth._treeBuilt),
-            applied: this._applied
+            applied: this._applied,
+            // Easy only: its Build clears the draft and builds with the picked preset
+            rebuild: !this._isComplex() && typeof _easyRebuildReady === 'function' && _easyRebuildReady()
         };
     },
 
@@ -223,6 +232,7 @@ var ScanStage = {
     /** A new draft, a cleared one, its locks changed, or an Import replaced the tree: what is shown is not applied */
     onDraftChanged: function() {
         this._applied = false;
+        if (typeof easyOnDraftChanged === 'function') easyOnDraftChanged();
         this.refresh();
     },
 
@@ -293,7 +303,8 @@ var ScanStage = {
         setI18n(mainLabel || mainBtn, main[0], null, main[1]);
         // Its state from the Complex buttons, which Easy's mirror (_syncEasyButtonStates, a MutationObserver
         // that runs after this): Easy's copy may not have caught up yet
-        var target = main[2] === 'scan' ? 'scanBtn' : main[2] === 'build' ? 'tgBuildBtn' : main[2] === 'apply' ? 'tgApplyBtn' : null;
+        var buildTarget = inputs.rebuild ? 'easyBuildBtn' : 'tgBuildBtn';   // a rebuild goes through Easy's Build
+        var target = main[2] === 'scan' ? 'scanBtn' : main[2] === 'build' ? buildTarget : main[2] === 'apply' ? 'tgApplyBtn' : null;
         var targetBtn = target ? this._el(target) : null;
         mainBtn.disabled = !targetBtn || !!targetBtn.disabled || stage === 'building';
         mainBtn.setAttribute('data-stage', stage);
@@ -313,6 +324,11 @@ var ScanStage = {
         var playerSpells = (typeof isTaughtByTome === 'function') ? spells.filter(isTaughtByTome) : spells;
         var plugins = this.pluginLine(this.pluginState(playerSpells, (typeof settings !== 'undefined' && settings) ? settings.pluginWhitelist : null));
         setI18n(this._el('whitelistLabel'), plugins[0], plugins[1], plugins[2]);
+        var fixedCount = (typeof StartingSpellsModal !== 'undefined' && StartingSpellsModal.countFixedRoots)
+            ? StartingSpellsModal.countFixedRoots((typeof settings !== 'undefined' && settings) ? settings.selectedRoots : null, inputs.hasSpells)
+            : 0;
+        var rootsLine = this.startingSpellsLine(fixedCount);
+        setI18n(this._el('startingSpellsLabel'), rootsLine[0], rootsLine[1], rootsLine[2]);
         this._renderDetails();
     },
 

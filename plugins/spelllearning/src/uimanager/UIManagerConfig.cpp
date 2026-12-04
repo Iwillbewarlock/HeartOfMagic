@@ -306,6 +306,7 @@ json GenerateDefaultConfig() {
     return json{
         {"hotkey", "F8"},
         {"hotkeyCode", 66},
+        {"panelHost", "prismaui"},
         {"pauseGameOnFocus", true},  // If false, game continues running when UI is open
         {"cheatMode", false},
         {"verboseLogging", false},
@@ -435,7 +436,7 @@ void UIManager::OnLoadUnifiedConfig([[maybe_unused]] const char* argument)
 
     AddTaskToGameThread("LoadUnifiedConfig", []() {
         auto* instance = GetSingleton();
-        if (!instance || !instance->m_prismaUI) return;
+        if (!instance || !instance->HasHost()) return;
 
         auto path = GetUnifiedConfigPath();
 
@@ -554,6 +555,12 @@ void UIManager::OnLoadUnifiedConfig([[maybe_unused]] const char* argument)
         unifiedConfig["configNotRead"] = true;
         logger::warn("UIManager: config sent to the panel marked configNotRead - no automatic tree build this session "
                      "(the player's \"Build Spell Tree at Start\" choice is in the file that could not be read)");
+    }
+
+    // Report which UI framework is actually drawing this session (read-only transient field,
+    // never persisted to config.json; lets Settings > UI Display show active vs pending host).
+    if (const char* activeHost = instance->ActivePanelHostId(); activeHost && *activeHost) {
+        unifiedConfig["activePanelHost"] = activeHost;
     }
 
     // Send to UI

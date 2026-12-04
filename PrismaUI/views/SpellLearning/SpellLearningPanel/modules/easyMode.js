@@ -18,6 +18,28 @@
 
 var _easySelectedPreset = '';
 
+// Another preset chip was picked while a draft is built: Easy's Build (and the Scan page's
+// main button) builds again - the old draft is cleared first, then the picked preset applied.
+// Dropped when the draft goes (ScanStage.onDraftChanged calls easyOnDraftChanged).
+var _easyPresetPending = false;
+
+/** Easy's Build may rebuild over the built draft (another preset was picked) */
+function _easyRebuildReady() {
+    var g = (typeof TreeGrowth !== 'undefined') ? TreeGrowth : null;
+    return _easyPresetPending && !!g && !!g._treeBuilt && !g._building && !!g._hasSpells;
+}
+
+/** Easy's copy of a Complex button's disabled state (its Build also when a rebuild is ready) */
+function _easyMirrorDisabled(complexBtn, easyId) {
+    if (easyId === 'easyBuildBtn' && _easyRebuildReady()) return false;
+    return !!complexBtn.disabled;
+}
+
+/** The draft changed (scanStage.js): a cleared draft takes the pending rebuild with it */
+function easyOnDraftChanged() {
+    if (typeof TreeGrowth === 'undefined' || !TreeGrowth._treeBuilt) _easyPresetPending = false;
+}
+
 // =============================================================================
 // INITIALIZATION
 // =============================================================================
@@ -36,6 +58,14 @@ function initializeEasyMode() {
     var buildBtn = document.getElementById('easyBuildBtn');
     if (buildBtn) {
         buildBtn.addEventListener('click', function() {
+            // Another preset over a built draft: the old draft goes first, which turns Build on again
+            if (_easyRebuildReady()) {
+                var tgClear = document.getElementById('tgClearBtn');
+                if (tgClear && !tgClear.disabled) tgClear.click();
+                // If clearTree() refused (e.g. build/PRM still in flight), keep pending & existing settings intact
+                if (typeof TreeGrowth !== 'undefined' && TreeGrowth._treeBuilt) return;
+            }
+            _easyPresetPending = false;
             // Apply selected preset first
             if (_easySelectedPreset && scannerPresets[_easySelectedPreset]) {
                 if (typeof applyScannerPreset === 'function') {
@@ -125,11 +155,13 @@ function switchScannerMode(mode) {
     // Move PRM preview canvas between Easy and Complex containers
     _movePrmPreview(mode);
 
-    // Refresh easy chips + mirror state when switching to easy
+    // Refresh easy chips + mirror state when switching to easy; update workspace split in complex
     if (mode === 'easy') {
         updateEasyPresetChips();
         _syncEasyButtonStates();
         _syncEasyStatus();
+    } else if (mode === 'complex' && typeof TreeShapePanel !== 'undefined' && TreeShapePanel.layout) {
+        TreeShapePanel.layout(true);
     }
 }
 
@@ -188,7 +220,14 @@ function updateEasyPresetChips() {
 }
 
 function _selectEasyPreset(name) {
+    var changed = name !== _easySelectedPreset;
     _easySelectedPreset = name;
+    // A draft is built: Build turns on to rebuild it with this preset
+    if (changed && typeof TreeGrowth !== 'undefined' && TreeGrowth._treeBuilt) {
+        _easyPresetPending = true;
+        _syncEasyButtonStates();
+        if (typeof ScanStage !== 'undefined') ScanStage.refresh();
+    }
 
     // Update chip visuals
     var chips = document.querySelectorAll('.easy-preset-chip');
@@ -226,10 +265,10 @@ function _startEasyMirror() {
             if (!complexBtn || !easyBtn) return;
 
             // Initial sync
-            easyBtn.disabled = complexBtn.disabled;
+            easyBtn.disabled = _easyMirrorDisabled(complexBtn, easyId);
 
             var observer = new MutationObserver(function() {
-                easyBtn.disabled = complexBtn.disabled;
+                easyBtn.disabled = _easyMirrorDisabled(complexBtn, easyId);
             });
             observer.observe(complexBtn, { attributes: true, attributeFilter: ['disabled'] });
         })(buttonPairs[i][0], buttonPairs[i][1]);
@@ -252,7 +291,7 @@ function _syncEasyButtonStates() {
     for (var i = 0; i < pairs.length; i++) {
         var src = document.getElementById(pairs[i][0]);
         var dst = document.getElementById(pairs[i][1]);
-        if (src && dst) dst.disabled = src.disabled;
+        if (src && dst) dst.disabled = _easyMirrorDisabled(src, pairs[i][1]);
     }
 }
 

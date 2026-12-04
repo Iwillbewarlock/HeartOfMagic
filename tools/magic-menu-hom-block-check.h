@@ -33,4 +33,6 @@ namespace HomBlockCheck
 
     // magic-menu-hom-block-check-choices.cpp
     void Choices();
+    // magic-menu-hom-block-check-unlock.cpp (UnlockRules.h, reverse unlock)
+    void Unlock();
 }

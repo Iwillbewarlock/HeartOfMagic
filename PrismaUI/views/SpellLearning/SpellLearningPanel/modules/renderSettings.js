@@ -118,8 +118,24 @@ var RenderSettings = {
         var focusZoom = (typeof settings.focusZoom === 'number' && settings.focusZoom > 0) ? settings.focusZoom : 1.0;
         if (zoom) zoom.value = focusZoom;
         if (zoomVal) zoomVal.textContent = Math.round(focusZoom * 100) + '%';
+        this.syncCameraDependencies();
         if (typeof DesignEffectsSetting !== 'undefined') DesignEffectsSetting.sync();
         this.sync();
+    },
+
+    /** Grey out camera sub-controls that do nothing while their parent toggle is off (keeps saved values). */
+    syncCameraDependencies: function() {
+        var centerOn = settings.focusOnClick !== false;
+        var zoomOn = centerOn && settings.focusZoomOnClick !== false;
+        var setDisabled = function(id, off) {
+            var el = document.getElementById(id);
+            if (!el) return;
+            el.disabled = !!off;
+            var row = typeof el.closest === 'function' ? el.closest('.setting-row') : null;
+            if (row && row.classList) row.classList.toggle('disabled-controls', !!off);
+        };
+        setDisabled('focus-zoom-on-click', !centerOn);
+        setDisabled('tree-focus-zoom', !zoomOn);
     },
 
     /** From the config, early in the load (before the renderer keys). */

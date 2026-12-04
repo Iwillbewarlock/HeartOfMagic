@@ -123,6 +123,7 @@ function initializeSettings() {
         verboseToggle.checked = settings.verboseLogging;
         verboseToggle.addEventListener('change', function() {
             settings.verboseLogging = this.checked;
+            autoSaveSettings();
         });
     }
     
@@ -150,6 +151,7 @@ function initializeSettings() {
                 CanvasRenderer.showDebugGrid = this.checked;
                 CanvasRenderer._needsRender = true;
             }
+            autoSaveSettings();
         });
     }
     
@@ -164,6 +166,7 @@ function initializeSettings() {
             settings.developerMode = this.checked;
             console.log('[SpellLearning] Developer mode:', settings.developerMode);
             updateDeveloperModeVisibility(settings.developerMode);
+            autoSaveSettings();
         });
     }
     
@@ -205,6 +208,7 @@ function initializeSettings() {
         discoveryModeToggle.addEventListener('change', function() {
             settings.discoveryMode = this.checked;
             console.log('[SpellLearning] Discovery mode:', settings.discoveryMode);
+            autoSaveSettings();
             // Re-render tree to show/hide locked nodes
             if (state.treeData) {
                 WheelRenderer.render();
@@ -226,9 +230,12 @@ function initializeSettings() {
         showRootNamesToggle.addEventListener('change', function() {
             settings.showRootSpellNames = this.checked;
             console.log('[SpellLearning] Show root spell names:', settings.showRootSpellNames);
-            // Re-render tree
+            autoSaveSettings();
+            // Re-render the tree with the renderer in use (the canvas one in game)
             if (state.treeData) {
-                WheelRenderer.render();
+                if (typeof SmartRenderer !== 'undefined' && SmartRenderer.refresh) SmartRenderer.refresh();
+                else if (typeof CanvasRenderer !== 'undefined' && CanvasRenderer.refresh) CanvasRenderer.refresh();
+                else if (typeof WheelRenderer !== 'undefined') WheelRenderer.render();
             }
         });
     }
@@ -351,6 +358,7 @@ function initializeSettings() {
     // NOTIFICATION SETTINGS (XP Alerts, weakened spell alerts)
     // =========================================================================
     if (typeof NotificationSetting !== 'undefined') NotificationSetting.init();
+    if (typeof PanelHostSetting !== 'undefined') PanelHostSetting.init();
     // Spell Research practice and memory (shown with the Spell Research line)
     if (typeof SpellResearchMemorySetting !== 'undefined') SpellResearchMemorySetting.init();
     // Mastery ranks' switch (masterySetting.js)
@@ -468,6 +476,9 @@ function initializeSettings() {
 
     // Scanner Presets
     try { if (typeof initializeScannerPresets === 'function') initializeScannerPresets(); } catch(e) { console.error('[SpellLearning] Scanner presets init error:', e); }
+
+    // Tree shape section at the top of the Scan page's Complex mode (modules/treeShapePanel.js)
+    try { if (typeof TreeShapePanel !== 'undefined') TreeShapePanel.render(); } catch(e) { console.error('[SpellLearning] Tree shape section init error:', e); }
 
     // Hotkey (Change / Reset / None) and the magic menu switches (modules/panelOpenSetting.js)
     if (typeof PanelOpenSetting !== 'undefined') PanelOpenSetting.init();
@@ -851,6 +862,7 @@ function saveUnifiedConfig() {
     // Known higher spells (reverse unlock): what they open, XP share, own gain rates
     if (typeof ReverseUnlockSetting !== 'undefined') ReverseUnlockSetting.saveTo(unifiedConfig);
     if (typeof NotificationSetting !== 'undefined') NotificationSetting.saveTo(unifiedConfig);
+    if (typeof PanelHostSetting !== 'undefined') PanelHostSetting.saveTo(unifiedConfig);
     if (typeof SpellResearchMemorySetting !== 'undefined') SpellResearchMemorySetting.saveTo(unifiedConfig);
     if (typeof MasterySetting !== 'undefined') MasterySetting.saveTo(unifiedConfig);
     if (typeof PanelOpenSetting !== 'undefined') PanelOpenSetting.saveTo(unifiedConfig);
@@ -858,6 +870,27 @@ function saveUnifiedConfig() {
     if (typeof DesignEffectsSetting !== 'undefined') DesignEffectsSetting.saveTo(unifiedConfig);
     if (typeof RenderSettings !== 'undefined') RenderSettings.saveTo(unifiedConfig);
     if (typeof TreeBuilderSetting !== 'undefined') TreeBuilderSetting.saveTo(unifiedConfig);
+    // The tree settings as the player left them (a restart re-applies the active preset first, then these)
+    // treeShapeChanged false: the player left the preset as it is, so a restart follows the preset
+    // (a later update to it reaches them). A flag, not a missing key: the C++ save merges into the
+    // file (MergeJsonNonNull), so an old snapshot left out of the text would stay on disk
+    if (typeof captureScannerSettings === 'function') {
+        // treeShapeFollows: the preset the unchanged settings follow; a restart that finds another
+        // preset (this one deleted or renamed outside the panel) puts the snapshot back instead
+        if (window._treeShapeRestored === false) {
+            unifiedConfig.treeShapeCurrent = window._treeShapeSaved;
+            unifiedConfig.treeShapeChanged = window._treeShapeFollows === null || window._treeShapeFollows === undefined;
+            unifiedConfig.treeShapeFollows = unifiedConfig.treeShapeChanged ? '' : window._treeShapeFollows;
+        } else if (window._scannerPresetsApplied) {
+            // (before the presets are applied the panel holds no preset's values yet: the file's are kept)
+            var shapeNow = captureScannerSettings();
+            unifiedConfig.treeShapeCurrent = shapeNow;
+            unifiedConfig.treeShapeChanged = !window._treeShapePresetCapture ||
+                JSON.stringify(shapeNow) !== window._treeShapePresetCapture;
+            unifiedConfig.treeShapeFollows = unifiedConfig.treeShapeChanged ? '' :
+                (typeof _activeScannerPreset !== 'undefined' ? _activeScannerPreset : '');
+        }
+    }
     if (typeof AutoBuildSetting !== 'undefined') AutoBuildSetting.saveTo(unifiedConfig);
 
     // Closing the panel saves, and so do many handlers that change nothing.
@@ -1076,6 +1109,23 @@ window.onUnifiedConfigLoaded = function(dataStr) {
         if (typeof DesignEffectsSetting !== 'undefined') DesignEffectsSetting.loadFrom(data);
         if (typeof RenderSettings !== 'undefined') RenderSettings.loadFrom(data);
         if (typeof TreeBuilderSetting !== 'undefined') TreeBuilderSetting.loadFrom(data);
+    // Kept until the presets are loaded and the active one applied (uiHelpers.js), then put back on top
+    // Unchanged settings (treeShapeChanged false) follow their preset: put back only when that preset is not the one applied
+    var shapeFollows = data.treeShapeChanged === false ? String(data.treeShapeFollows || '') : null;
+    if (data.treeShapeCurrent && typeof data.treeShapeCurrent === 'object') {
+        if (window._scannerPresetsApplied && window._treeShapeRestored !== false) {
+            // The presets came first (or this is a second config reply): nothing will restore it later
+            if (window._treeShapeRestored !== true && typeof applyScannerSettings === 'function' &&
+                !(typeof treeShapeFollowsPreset === 'function' &&
+                  treeShapeFollowsPreset(shapeFollows, typeof _activeScannerPreset !== 'undefined' ? _activeScannerPreset : ''))) {
+                applyScannerSettings(data.treeShapeCurrent);
+            }
+        } else {
+            window._treeShapeSaved = data.treeShapeCurrent;
+            window._treeShapeFollows = shapeFollows;
+            window._treeShapeRestored = false;
+        }
+    }
         // One design sets the UI theme too (DesignPresets); older configs are carried over
         settings.designPreset = DesignPresets.savedChoice(data);
         DesignPresets.apply(settings.designPreset);
@@ -1276,6 +1326,7 @@ window.onUnifiedConfigLoaded = function(dataStr) {
         
         // Notification settings (XP Alerts, weakened spell alerts)
         if (typeof NotificationSetting !== 'undefined') NotificationSetting.loadFrom(data);
+        if (typeof PanelHostSetting !== 'undefined') PanelHostSetting.loadFrom(data);
         if (typeof SpellResearchMemorySetting !== 'undefined') SpellResearchMemorySetting.loadFrom(data);
         if (typeof MasterySetting !== 'undefined') MasterySetting.loadFrom(data);
         if (typeof TreeToolsScale !== 'undefined') TreeToolsScale.loadFrom(data);
@@ -1693,90 +1744,120 @@ window.onModdedXPSourceRegistered = function(dataStr) {
  * @returns {string} path relative to the panel
  */
 function themeCssPath(theme) {
-    var css = theme.cssFile || (theme.id + '.css');
-    if (css.indexOf('../') === 0) return css.substring(3);
+    var css = (theme && typeof theme.cssFile === 'string' && theme.cssFile) ? theme.cssFile : ((theme && theme.id ? theme.id : 'skyrim') + '.css');
+    if (css.length > 128 || !/\.css$/i.test(css)) return 'styles-skyrim.css';
+    var isSafeSeg = function(seg) { return /^[A-Za-z0-9._-]+$/.test(seg) && seg !== '.' && seg !== '..'; };
+    if (css.indexOf('../') === 0) {
+        var top = css.substring(3);
+        return (top.indexOf('/') < 0 && isSafeSeg(top)) ? top : 'styles-skyrim.css';
+    }
+    var parts = css.split('/');
+    for (var i = 0; i < parts.length; i++) {
+        if (!isSafeSeg(parts[i])) return 'styles-skyrim.css';
+    }
     return 'themes/' + css;
 }
 
+var _cppThemesReceived = false;
+
 /**
- * Load all available themes from the themes/ folder
- * Reads manifest.json to get theme list, then loads each theme definition
+ * Populate UI_THEMES from a parsed theme array (from C++ disk scan, preload, or fetch).
+ * Preserves the built-in skyrim fallback if missing so the panel always has a base theme.
+ */
+function applyLoadedThemes(themes, fromCpp) {
+    if (fromCpp) _cppThemesReceived = true;
+    else if (_cppThemesReceived) return UI_THEMES; // live C++ list takes priority over preload
+
+    var next = {};
+    if (Array.isArray(themes)) {
+        themes.forEach(function(theme) {
+            if (theme && typeof theme.id === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(theme.id)) {
+                next[theme.id] = {
+                    name: theme.name || theme.id,
+                    file: themeCssPath(theme),
+                    description: theme.description || '',
+                    author: theme.author || '',
+                    version: theme.version || '1.0'
+                };
+            }
+        });
+    }
+    if (!next['skyrim']) {
+        next['skyrim'] = {
+            name: 'Skyrim Edge',
+            file: 'styles-skyrim.css',
+            description: 'Native Skyrim-style flat UI with muted tones'
+        };
+    }
+    UI_THEMES = next;
+    themesLoaded = true;
+    console.log('[SpellLearning] Loaded', Object.keys(UI_THEMES).length, 'themes:', Object.keys(UI_THEMES).join(', '));
+    return UI_THEMES;
+}
+
+/**
+ * C++ callback (UIManager::OnHostDomReady / OnLoadThemes): delivers themes/manifest.json
+ * and themes/<id>.json read on disk without fetch(), avoiding Magelight CSP blocks.
+ */
+window.onThemesFromCpp = function(payload) {
+    try {
+        var list = (typeof payload === 'string') ? JSON.parse(payload) : payload;
+        if (!Array.isArray(list)) return;
+        applyLoadedThemes(list, true);
+        if (typeof DesignPresets !== 'undefined' && typeof DesignPresets.onThemesLoaded === 'function') {
+            DesignPresets.onThemesLoaded();
+        }
+    } catch (e) {
+        console.warn('[SpellLearning] Failed to parse themes from C++:', e);
+    }
+};
+
+/**
+ * Load all available themes from the themes/ folder.
+ * Under game hosts (Magelight / PrismaUI), uses preloaded themes/manifest.js immediately
+ * (zero fetch -> zero CSP errors) and upgrades when C++ sends onThemesFromCpp.
+ * Under dev-harness (window._DEV_HARNESS), fetches manifest.json with preload fallback.
  */
 function loadThemesFromFolder() {
-    return new Promise(function(resolve, reject) {
+    return new Promise(function(resolve) {
+        if (_cppThemesReceived) {
+            resolve(UI_THEMES);
+            return;
+        }
+        var preloaded = (typeof window !== 'undefined' && Array.isArray(window._preloadedThemes))
+            ? window._preloadedThemes : null;
+        var isHarness = (typeof window !== 'undefined' && !!window._DEV_HARNESS);
+
+        if (preloaded && !isHarness) {
+            resolve(applyLoadedThemes(preloaded, false));
+            return;
+        }
+
         console.log('[SpellLearning] Loading themes from themes/ folder...');
-        
-        // Fetch the manifest
         fetch('themes/manifest.json')
             .then(function(response) {
-                if (!response.ok) {
-                    throw new Error('Failed to load themes manifest: ' + response.status);
-                }
+                if (!response.ok) throw new Error('Failed to load themes manifest: ' + response.status);
                 return response.json();
             })
             .then(function(manifest) {
                 if (!manifest.themes || !Array.isArray(manifest.themes)) {
                     throw new Error('Invalid manifest: missing themes array');
                 }
-                
                 console.log('[SpellLearning] Found', manifest.themes.length, 'themes in manifest');
-                
-                // Load each theme definition
                 var themePromises = manifest.themes.map(function(themeId) {
                     return fetch('themes/' + themeId + '.json')
-                        .then(function(response) {
-                            if (!response.ok) {
-                                console.warn('[SpellLearning] Failed to load theme:', themeId);
-                                return null;
-                            }
-                            return response.json();
-                        })
-                        .then(function(themeData) {
-                            if (themeData && themeData.id) {
-                                return themeData;
-                            }
-                            return null;
-                        })
-                        .catch(function(err) {
-                            console.warn('[SpellLearning] Error loading theme', themeId + ':', err);
-                            return null;
-                        });
+                        .then(function(response) { return response.ok ? response.json() : null; })
+                        .then(function(themeData) { return (themeData && themeData.id) ? themeData : null; })
+                        .catch(function() { return null; });
                 });
-                
                 return Promise.all(themePromises);
             })
             .then(function(themes) {
-                // Filter out failed loads and populate UI_THEMES
-                UI_THEMES = {};
-                themes.forEach(function(theme) {
-                    if (theme && theme.id) {
-                        UI_THEMES[theme.id] = {
-                            name: theme.name || theme.id,
-                            file: themeCssPath(theme),
-                            description: theme.description || '',
-                            author: theme.author || '',
-                            version: theme.version || '1.0'
-                        };
-                    }
-                });
-                
-                themesLoaded = true;
-                console.log('[SpellLearning] Loaded', Object.keys(UI_THEMES).length, 'themes:', Object.keys(UI_THEMES).join(', '));
-                resolve(UI_THEMES);
+                resolve(applyLoadedThemes(themes, false));
             })
             .catch(function(err) {
-                console.error('[SpellLearning] Failed to load themes:', err);
-                // Fall back to built-in themes
-                UI_THEMES = {
-                    'skyrim': {
-                        name: 'Skyrim Edge',
-                        file: 'styles-skyrim.css',
-                        description: 'Native Skyrim-style flat UI with muted tones'
-                    }
-                };
-                themesLoaded = true;
-                console.log('[SpellLearning] Using fallback themes');
-                resolve(UI_THEMES);
+                if (!preloaded) console.warn('[SpellLearning] Failed to load themes:', err);
+                resolve(applyLoadedThemes(preloaded || [], false));
             });
     });
 }
@@ -2092,6 +2173,10 @@ function initializeHeartSettings() {
         focusOnClickToggle.checked = settings.focusOnClick !== false;
         focusOnClickToggle.addEventListener('change', function() {
             settings.focusOnClick = this.checked;
+            if (!this.checked && typeof TreeCamera !== 'undefined' && TreeCamera.cancel) TreeCamera.cancel();
+            if (typeof RenderSettings !== 'undefined' && RenderSettings.syncCameraDependencies) {
+                RenderSettings.syncCameraDependencies();
+            }
             autoSaveSettings();
         });
     }
@@ -2102,8 +2187,15 @@ function initializeHeartSettings() {
         focusZoomToggle.checked = settings.focusZoomOnClick !== false;
         focusZoomToggle.addEventListener('change', function() {
             settings.focusZoomOnClick = this.checked;
+            if (!this.checked && typeof TreeCamera !== 'undefined' && TreeCamera.cancel) TreeCamera.cancel();
+            if (typeof RenderSettings !== 'undefined' && RenderSettings.syncCameraDependencies) {
+                RenderSettings.syncCameraDependencies();
+            }
             autoSaveSettings();
         });
+    }
+    if (typeof RenderSettings !== 'undefined' && RenderSettings.syncCameraDependencies) {
+        RenderSettings.syncCameraDependencies();
     }
 
     // Rotate the wheel on focus toggle
@@ -2180,18 +2272,25 @@ function initializeHeartSettings() {
         });
     }
 
-    // Node font size slider
+    // Node font size slider (debounce redraw while dragging, persist on release)
     var nodeFontSize = document.getElementById('tree-node-font-size');
     var nodeFontSizeVal = document.getElementById('tree-node-font-size-val');
     if (nodeFontSize) {
+        var _nodeFontRenderTimer = null;
         nodeFontSize.value = settings.nodeFontSize || DEFAULT_NODE_FONT_SIZE;
         if (nodeFontSizeVal) nodeFontSizeVal.textContent = settings.nodeFontSize || DEFAULT_NODE_FONT_SIZE;
         nodeFontSize.addEventListener('input', function() {
-            settings.nodeFontSize = parseInt(this.value);
+            settings.nodeFontSize = parseInt(this.value, 10);
             if (nodeFontSizeVal) nodeFontSizeVal.textContent = this.value;
-            if (typeof CanvasRenderer !== 'undefined') {
-                CanvasRenderer._needsRender = true;
-            }
+            if (_nodeFontRenderTimer) clearTimeout(_nodeFontRenderTimer);
+            _nodeFontRenderTimer = setTimeout(function() {
+                _nodeFontRenderTimer = null;
+                if (typeof CanvasRenderer !== 'undefined') CanvasRenderer._needsRender = true;
+            }, 80);
+        });
+        nodeFontSize.addEventListener('change', function() {
+            if (_nodeFontRenderTimer) { clearTimeout(_nodeFontRenderTimer); _nodeFontRenderTimer = null; }
+            if (typeof CanvasRenderer !== 'undefined') CanvasRenderer._needsRender = true;
             autoSaveSettings();
         });
     }
@@ -2332,7 +2431,7 @@ function applyHeartSettingsToRenderer() {
 // SPELL BLACKLIST PANEL
 // =============================================================================
 
-function showBlacklistModal() {
+function showBlacklistModal(initialTab, preselectPlugin) {
     var modal = document.getElementById('blacklist-modal');
     if (!modal) return;
 
@@ -2341,7 +2440,6 @@ function showBlacklistModal() {
     var searchInput = document.getElementById('blacklist-search');
     if (searchInput) {
         searchInput.value = '';
-        searchInput.focus();
     }
 
     var dropdown = document.getElementById('blacklist-search-results');
@@ -2349,11 +2447,27 @@ function showBlacklistModal() {
 
     renderBlacklistEntries();
     setupBlacklistListeners();
+
+    var targetTab = (initialTab === 'plugin' || initialTab === 'similar') ? initialTab : 'spell';
+    if (typeof BlacklistByPlugin !== 'undefined') {
+        BlacklistByPlugin.openTab(targetTab, preselectPlugin);
+    }
+    if (targetTab === 'spell') {
+        // Re-query after setupBlacklistListeners() which clones and replaces #blacklist-search
+        var freshInput = document.getElementById('blacklist-search');
+        if (freshInput) freshInput.focus();
+    }
 }
 
 function hideBlacklistModal() {
     var modal = document.getElementById('blacklist-modal');
     if (modal) modal.classList.add('hidden');
+    if (typeof BlacklistByPlugin !== 'undefined' && BlacklistByPlugin.clearTimers) {
+        BlacklistByPlugin.clearTimers();
+    }
+    if (typeof SimilarSpellsFinder !== 'undefined' && SimilarSpellsFinder.clearTimers) {
+        SimilarSpellsFinder.clearTimers();
+    }
     autoSaveSettings();
     if (typeof updatePrimedCount === 'function') updatePrimedCount();
 }
@@ -2366,24 +2480,34 @@ function loadBlacklistSpellSources() {
     var allSpells = [];
     var seenIds = {};
 
-    function addSpell(formId, name, school) {
+    function addSpell(formId, name, school, plugin, skillLevel, persistentId) {
         if (!formId || seenIds[formId]) return;
         seenIds[formId] = true;
-        allSpells.push({ formId: formId, name: name || formId, school: school || 'Unknown' });
+        allSpells.push({
+            formId: formId,
+            name: name || formId,
+            school: school || 'Unknown',
+            plugin: plugin || '',
+            skillLevel: skillLevel || '',
+            persistentId: persistentId || ''
+        });
     }
 
     // Source 1: Scanned spell data. Copies (duplicateOf) stay in the list: the tree
     // already leaves them out, and blacklisting one does no harm (modules/README.md)
     if (state.lastSpellData && state.lastSpellData.spells) {
         state.lastSpellData.spells.forEach(function(spell) {
-            addSpell(spell.formId || spell.id, spell.name || spell.spellName, spell.school);
+            var plug = typeof spellPluginName === 'function' ? spellPluginName(spell) : (spell.plugin || spell.source || '');
+            addSpell(spell.formId || spell.id, spell.name || spell.spellName, spell.school,
+                plug, spell.skillLevel || spell.level || '', spell.persistentId || '');
         });
     }
 
     // Source 2: CanvasRenderer nodes
     if (typeof CanvasRenderer !== 'undefined' && CanvasRenderer.nodes) {
         CanvasRenderer.nodes.forEach(function(node) {
-            addSpell(node.formId || node.id, node.name, node.school);
+            var plug = typeof spellPluginName === 'function' ? spellPluginName(node) : (node.plugin || '');
+            addSpell(node.formId || node.id, node.name, node.school, plug, node.skillLevel || node.level || '', node.persistentId || '');
         });
     }
 
@@ -2394,7 +2518,9 @@ function loadBlacklistSpellSources() {
             var school = rawSchools[schoolName];
             if (school.nodes) {
                 school.nodes.forEach(function(node) {
-                    addSpell(node.formId || node.id || node.spellId, node.name || node.spellName, schoolName);
+                    var plug = typeof spellPluginName === 'function' ? spellPluginName(node) : (node.plugin || '');
+                    addSpell(node.formId || node.id || node.spellId, node.name || node.spellName, schoolName,
+                        plug, node.skillLevel || node.level || '', node.persistentId || '');
                 });
             }
         }
@@ -2416,23 +2542,32 @@ function renderBlacklistSearchResults(searchTerm) {
     var term = searchTerm.toLowerCase();
 
     var blacklistedIds = {};
+    var blacklistedKeys = {};
     (settings.spellBlacklist || []).forEach(function(entry) {
-        blacklistedIds[entry.formId] = true;
+        if (entry.plugin && entry.localFormId) {
+            blacklistedKeys[foldPluginName(entry.plugin) + ':' + String(entry.localFormId).toLowerCase()] = true;
+        } else if (entry.formId) {
+            blacklistedIds[entry.formId] = true;
+        }
     });
 
     var filtered = allSpells.filter(function(spell) {
         if (blacklistedIds[spell.formId]) return false;
+        if (spell.plugin && spell.formId && typeof getLocalFormId === 'function' &&
+                blacklistedKeys[foldPluginName(spell.plugin) + ':' + getLocalFormId(spell.formId)]) return false;
         var nameMatch = (spell.name || '').toLowerCase().indexOf(term) !== -1;
         var schoolMatch = (spell.school || '').toLowerCase().indexOf(term) !== -1;
+        var schoolLocMatch = (typeof schoolText === 'function' ? schoolText(spell.school) : '').toLowerCase().indexOf(term) !== -1;
         var idMatch = (spell.formId || '').toLowerCase().indexOf(term) !== -1;
-        return nameMatch || schoolMatch || idMatch;
+        var pluginMatch = (spell.plugin || '').toLowerCase().indexOf(term) !== -1;
+        return nameMatch || schoolMatch || schoolLocMatch || idMatch || pluginMatch;
     });
 
     filtered.sort(function(a, b) {
         return (a.name || '').localeCompare(b.name || '');
     });
 
-    filtered = filtered.slice(0, 10);
+    filtered = filtered.slice(0, 25);
 
     if (filtered.length === 0) {
         dropdown.innerHTML = '<div class="spawn-no-results"></div>';
@@ -2445,9 +2580,11 @@ function renderBlacklistSearchResults(searchTerm) {
     filtered.forEach(function(spell) {
         var item = document.createElement('div');
         item.className = 'spawn-spell-item';
+        var subtitle = schoolText(spell.school);
+        if (spell.plugin) subtitle += (subtitle ? ' · ' : '') + spell.plugin;
         item.innerHTML =
             '<div class="spawn-spell-name">' + escapeHtml(spell.name || spell.formId) + '</div>' +
-            '<div class="spawn-spell-info"><span>' + escapeHtml(schoolText(spell.school)) + '</span></div>';
+            '<div class="spawn-spell-info"><span>' + escapeHtml(subtitle) + '</span></div>';
 
         item.addEventListener('click', function() {
             addToBlacklist(spell);
@@ -2459,55 +2596,121 @@ function renderBlacklistSearchResults(searchTerm) {
     dropdown.classList.remove('hidden');
 }
 
-function addToBlacklist(spell) {
+/** Shared duplicate check + append for single and batch blacklist adds (handles legacy formId-only entries). */
+function _appendBlacklistEntry(spell, stableSet, legacyFormIds) {
+    if (!spell || !spell.formId) return false;
     if (!settings.spellBlacklist) settings.spellBlacklist = [];
 
-    // Use stable plugin:localFormId key for matching (survives load order changes)
     var localId = typeof getLocalFormId === 'function' ? getLocalFormId(spell.formId) : '';
-    var plugin = spell.plugin || '';
+    var plugin = (typeof spellPluginName === 'function' ? spellPluginName(spell) : '') || spell.plugin || '';
+    var stableKey = (plugin && localId) ? (foldPluginName(plugin) + ':' + String(localId).toLowerCase()) : '';
 
-    var exists = settings.spellBlacklist.some(function(entry) {
-        // Match by stable key if available, fall back to raw formId
-        if (entry.plugin && entry.localFormId && plugin && localId) {
-            return foldPluginName(entry.plugin) === foldPluginName(plugin) && entry.localFormId === localId;
-        }
-        return entry.formId === spell.formId;
-    });
-
-    if (!exists) {
-        settings.spellBlacklist.push({
-            formId: spell.formId,
-            name: spell.name || spell.formId,
-            school: spell.school || 'Unknown',
-            plugin: plugin,
-            localFormId: localId
+    if (stableSet && legacyFormIds) {
+        if ((stableKey && stableSet[stableKey]) || legacyFormIds[spell.formId]) return false;
+    } else {
+        var exists = settings.spellBlacklist.some(function(entry) {
+            if (entry.plugin && entry.localFormId && plugin && localId) {
+                return foldPluginName(entry.plugin) === foldPluginName(plugin) &&
+                    String(entry.localFormId).toLowerCase() === String(localId).toLowerCase();
+            }
+            return !entry.plugin && entry.formId === spell.formId;
         });
+        if (exists) return false;
+    }
+
+    settings.spellBlacklist.push({
+        formId: spell.formId,
+        name: spell.name || spell.formId,
+        school: spell.school || 'Unknown',
+        plugin: plugin,
+        localFormId: localId
+    });
+    if (stableSet && stableKey) stableSet[stableKey] = true;
+    if (legacyFormIds && !plugin) legacyFormIds[spell.formId] = true;
+    return true;
+}
+
+function addToBlacklist(spell, keepOpen) {
+    if (!spell || !spell.formId) return;
+    if (_appendBlacklistEntry(spell, null, null)) {
+        var localId = typeof getLocalFormId === 'function' ? getLocalFormId(spell.formId) : '';
+        var plugin = (typeof spellPluginName === 'function' ? spellPluginName(spell) : '') || spell.plugin || '';
         console.log('[SpellLearning] Blacklisted spell:', spell.name, '(' + plugin + ':' + localId + ')');
     }
 
-    var searchInput = document.getElementById('blacklist-search');
-    if (searchInput) searchInput.value = '';
-    var dropdown = document.getElementById('blacklist-search-results');
-    if (dropdown) dropdown.classList.add('hidden');
+    if (!keepOpen) {
+        var searchInput = document.getElementById('blacklist-search');
+        if (searchInput) searchInput.value = '';
+        var dropdown = document.getElementById('blacklist-search-results');
+        if (dropdown) dropdown.classList.add('hidden');
+    }
 
     renderBlacklistEntries();
+    if (typeof BlacklistByPlugin !== 'undefined') BlacklistByPlugin.refreshIfVisible();
+    if (typeof SimilarSpellsFinder !== 'undefined') SimilarSpellsFinder.refreshIfVisible();
+    if (typeof updatePrimedCount === 'function') updatePrimedCount();
     autoSaveSettings();
+}
+
+/** Add several spells to settings.spellBlacklist with a single refresh and save. */
+function addSpellsToBlacklistBatch(spells) {
+    if (!Array.isArray(spells) || spells.length === 0) return 0;
+    if (!settings.spellBlacklist) settings.spellBlacklist = [];
+
+    var byStable = {};
+    var legacyFormIds = {};
+    for (var i = 0; i < settings.spellBlacklist.length; i++) {
+        var existing = settings.spellBlacklist[i];
+        if (!existing) continue;
+        if (existing.plugin && existing.localFormId) {
+            byStable[foldPluginName(existing.plugin) + ':' + String(existing.localFormId).toLowerCase()] = true;
+        } else if (!existing.plugin && existing.formId) {
+            legacyFormIds[existing.formId] = true;
+        }
+    }
+
+    var added = 0;
+    for (var j = 0; j < spells.length; j++) {
+        if (_appendBlacklistEntry(spells[j], byStable, legacyFormIds)) added++;
+    }
+
+    if (added > 0) {
+        console.log('[SpellLearning] Blacklisted spell batch:', added, 'spells');
+        renderBlacklistEntries();
+        if (typeof BlacklistByPlugin !== 'undefined') BlacklistByPlugin.refreshIfVisible();
+        if (typeof SimilarSpellsFinder !== 'undefined') SimilarSpellsFinder.refreshIfVisible();
+        if (typeof updatePrimedCount === 'function') updatePrimedCount();
+        autoSaveSettings();
+    }
+    return added;
 }
 
 function removeFromBlacklist(plugin, localFormId, formId) {
     if (!settings.spellBlacklist) return;
 
+    var wantStable = !!(plugin && localFormId);
+    var wantPlugFold = wantStable ? foldPluginName(plugin) : '';
+    var wantLocalLow = wantStable ? String(localFormId).toLowerCase() : '';
+
     settings.spellBlacklist = settings.spellBlacklist.filter(function(entry) {
-        // Match by stable key if available
-        if (plugin && localFormId && entry.plugin && entry.localFormId) {
-            return !(foldPluginName(entry.plugin) === foldPluginName(plugin) && entry.localFormId === localFormId);
+        var entryStable = !!(entry.plugin && entry.localFormId);
+        // Match by stable key when both sides have it (case-insensitive localFormId)
+        if (wantStable && entryStable) {
+            return !(foldPluginName(entry.plugin) === wantPlugFold &&
+                String(entry.localFormId).toLowerCase() === wantLocalLow);
         }
-        // Fall back to raw formId
-        return entry.formId !== formId;
+        // Only fall back to raw formId when removing or matching a legacy entry without a stable key
+        if (!wantStable || !entryStable) {
+            return entry.formId !== formId;
+        }
+        return true;
     });
 
     console.log('[SpellLearning] Removed from blacklist:', plugin + ':' + localFormId);
     renderBlacklistEntries();
+    if (typeof BlacklistByPlugin !== 'undefined') BlacklistByPlugin.refreshIfVisible();
+    if (typeof SimilarSpellsFinder !== 'undefined') SimilarSpellsFinder.refreshIfVisible();
+    if (typeof updatePrimedCount === 'function') updatePrimedCount();
     autoSaveSettings();
 }
 
@@ -2515,6 +2718,9 @@ function clearBlacklist() {
     settings.spellBlacklist = [];
     console.log('[SpellLearning] Blacklist cleared');
     renderBlacklistEntries();
+    if (typeof BlacklistByPlugin !== 'undefined') BlacklistByPlugin.refreshIfVisible();
+    if (typeof SimilarSpellsFinder !== 'undefined') SimilarSpellsFinder.refreshIfVisible();
+    if (typeof updatePrimedCount === 'function') updatePrimedCount();
     autoSaveSettings();
 }
 
@@ -2579,7 +2785,25 @@ function setupBlacklistListeners() {
 
     if (closeBtn) closeBtn.onclick = function() { hideBlacklistModal(); };
     if (doneBtn) doneBtn.onclick = function() { hideBlacklistModal(); };
-    if (clearBtn) clearBtn.onclick = function() { clearBlacklist(); };
+    // A second click confirms (resetConfirm.js): one stray click does not wipe the list.
+    // ResetConfirm writes "Click again" into the button's .hom-label: the button's own
+    // text (and its data-i18n key) moves into one the first time
+    if (clearBtn && !clearBtn.querySelector('.hom-label')) {
+        var clearLabel = document.createElement('span');
+        clearLabel.className = 'hom-label';
+        var clearKey = clearBtn.getAttribute('data-i18n');
+        if (clearKey) {
+            clearLabel.setAttribute('data-i18n', clearKey);
+            clearBtn.removeAttribute('data-i18n');
+        }
+        clearLabel.textContent = clearBtn.textContent;
+        clearBtn.textContent = '';
+        clearBtn.appendChild(clearLabel);
+    }
+    if (clearBtn) clearBtn.onclick = function() {
+        if (typeof ResetConfirm !== 'undefined') ResetConfirm.click(clearBtn, clearBlacklist);
+        else clearBlacklist();
+    };
     if (backdrop) backdrop.onclick = function() { hideBlacklistModal(); };
 }
 
@@ -2839,11 +3063,27 @@ function createWhitelistEntry(plugin, count, isEnabled) {
             '<input type="checkbox" class="whitelist-checkbox" ' + (isEnabled ? 'checked' : '') + '>' +
             '<span class="whitelist-entry-name">' + escapeHtml(plugin) + '</span>' +
         '</div>' +
-        '<span class="whitelist-entry-count">(' +
-            escapeHtml(tOr('modals.whitelist.spellCount', { count: count }, '{{count}} spells')) + ')</span>';
+        '<div class="whitelist-entry-right">' +
+            '<span class="whitelist-entry-count">(' +
+                escapeHtml(tOr('modals.whitelist.spellCount', { count: count }, '{{count}} spells')) + ')</span>' +
+            (count > 0
+                ? '<button type="button" class="whitelist-inspect-btn">' +
+                    escapeHtml(tOr('modals.whitelist.inspectSpells', null, 'Spells')) + ' &#8250;</button>'
+                : '') +
+        '</div>';
+
+    var inspectBtn = div.querySelector('.whitelist-inspect-btn');
+    if (inspectBtn) {
+        inspectBtn.addEventListener('click', function(e) {
+            e.stopPropagation();
+            hideWhitelistModal();
+            showBlacklistModal('plugin', plugin);
+        });
+    }
 
     // Click anywhere on the row to toggle
     div.addEventListener('click', function(e) {
+        if (e.target && e.target.classList && e.target.classList.contains('whitelist-inspect-btn')) return;
         var checkbox = div.querySelector('.whitelist-checkbox');
         if (e.target !== checkbox) {
             checkbox.checked = !checkbox.checked;
@@ -2861,8 +3101,13 @@ function updateWhitelistEntry(plugin, enabled) {
     if (!settings.pluginWhitelist) settings.pluginWhitelist = [];
 
     var found = false;
+    var targetFold = foldPluginName(plugin);
+    var targetLower = String(plugin || '').toLowerCase();
     settings.pluginWhitelist.forEach(function(entry) {
-        if (foldPluginName(entry.plugin) === foldPluginName(plugin)) {
+        if (!entry || !entry.plugin) return;
+        var entryFold = foldPluginName(entry.plugin);
+        if (entryFold === targetFold || String(entry.plugin).toLowerCase() === targetLower) {
+            entry.plugin = plugin; // normalize legacy non-ASCII lowered entries on update
             entry.enabled = enabled;
             found = true;
         }

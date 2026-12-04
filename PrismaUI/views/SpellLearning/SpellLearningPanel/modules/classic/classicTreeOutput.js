@@ -195,6 +195,10 @@ var ClassicTreeOutput = {
 
             // Copy color if present
             if (src.color) output.schools[schoolName].color = src.color;
+            // Forward only for this school (ClassicLayout): applyTree's last steps read it
+            if (layoutData && layoutData.schools && layoutData.schools[schoolName]) {
+                output.schools[schoolName].forwardOnly = layoutData.schools[schoolName].forwardOnly === true;
+            }
 
             // Bake spoke angle from root direction so CanvasRendererV2 rotates correctly
             var dirRad = rootDirBySchool[schoolName];

@@ -8,6 +8,7 @@
 #include "SpellTomeHookGate.h"
 #include "SpellTomeHookSites.h"
 #include "SpellScanner.h"
+#include "librarian/SpellResearchMemory.h"
 
 // Xbyak for assembly code generation
 #include <xbyak/xbyak.h>
@@ -131,6 +132,15 @@ void SpellTomeHook::OnSpellTomeReadImpl(RE::TESObjectBOOK* a_book, RE::SpellItem
             return;  // Blocked — notification already shown, tome kept
         }
 
+        // Held weakened already: ISL's script would offer to forget it (RemoveSpell on a tracked
+        // spell) or call it known, and holding it for ISL means nothing for an owned spell. The
+        // read only makes it the learning target again; casting it masters it
+        if (IsWeakenedOwned(a_spell, spellFormId)) {
+            ShowReview(a_spell, RetargetFromTome(formIdStr, a_spell));
+            ProgressionNotify::ProgressRefresh(formIdStr);
+            return;
+        }
+
         // --- Register for weakness tracking (NO XP grant, NO AddSpell) ---
         // When ISL finishes study and calls AddSpell, our effectiveness hook
         // will recognize this spell and apply weakened power scaling. Before the
@@ -228,31 +238,31 @@ void SpellTomeHook::OnSpellTomeReadImpl(RE::TESObjectBOOK* a_book, RE::SpellItem
     
     // Auto-set as learning target FIRST (initializes progress entry)
     // This is allowed even if XP was already granted (player might have changed target)
-    if (hook->m_settings.autoSetLearningTarget) {
-        pm->SetLearningTargetFromTome(formIdStr, a_spell);
-    }
-    
-    // Grant XP ONLY if not already granted for this spell
-    if (hook->m_settings.grantXPOnRead && !alreadyGrantedXP) {
-        pm->AddXP(formIdStr, xpToGrant);
-        ProgressionManager::LogXPGrant("tome", spellFormId, xpToGrant, "read once");
+    const bool targetSwitched = RetargetFromTome(formIdStr, a_spell);
+
+    // Grant XP ONLY if not already granted for this spell, and mark it granted only when
+    // XP really went in (a spell already full, or with no required XP, takes none: its
+    // tome still gives its XP after a relock or a required XP change)
+    const bool tryGrant = hook->m_settings.grantXPOnRead && !alreadyGrantedXP;
+    const float progressBefore = tryGrant ? pm->GetProgressPercent(spellFormId) : 0.0f;
+    const float added = tryGrant ? pm->AddXPMeasured(spellFormId, xpToGrant) : 0.0f;
+    if (added > 0.0f) {
+        Librarian::SpellResearchMemory::OnPracticeProgress(spellFormId, progressBefore, pm->GetProgressPercent(spellFormId));
+        ProgressionManager::LogXPGrant("tome", spellFormId, added, "read once");
         hook->MarkTomeXPGranted(spellFormId);
-        
-        logger::info("SpellTomeHook: Granted {:.1f} XP ({:.0f}% of {:.1f} required) for '{}'",
-                     xpToGrant, hook->m_settings.xpPercentToGrant, requiredXP, a_spell->GetName());
-        
+
+        logger::info("SpellTomeHook: Granted {:.1f} XP (asked {:.1f}: {:.0f}% of {:.1f} required) for '{}'",
+                     added, xpToGrant, hook->m_settings.xpPercentToGrant, requiredXP, a_spell->GetName());
+
         // Show notification
         if (hook->m_settings.showNotifications) {
             HudNotify::Show("hud.beginStudy", "You begin to study {{spell}}...", { { "spell", a_spell->GetName() } });
         }
-    } else if (alreadyGrantedXP) {
-        logger::info("SpellTomeHook: XP already granted for '{}' - no additional XP", a_spell->GetName());
-        
-        // Show different notification
-        if (hook->m_settings.showNotifications) {
-            HudNotify::Show("hud.review", "You review {{spell}}... (no additional insight)",
-                { { "spell", a_spell->GetName() } });
-        }
+    } else if (alreadyGrantedXP || tryGrant) {
+        logger::info("SpellTomeHook: no XP for '{}' - {}{}", a_spell->GetName(),
+                     alreadyGrantedXP ? "its tome gave XP before" : "it takes none (full, or no required XP), not marked",
+                     targetSwitched ? "; learning target switched to it" : "");
+        ShowReview(a_spell, targetSwitched);
     }
     
     // Notify UI
@@ -275,6 +285,13 @@ bool SpellTomeHook::CheckLearningRequirements(RE::SpellItem* a_spell, RE::FormID
 
     // Already knows this spell, or a copy of it (learned before the copies were merged)
     if (player->HasSpell(a_spell) || pm->PlayerKnowsCopyOf(spellFormId)) {
+        // Held weakened: the tome is read (its XP once, the learning target); the prerequisite and
+        // skill gates are not asked again of a spell already in hand
+        if (IsWeakenedOwned(a_spell, spellFormId)) {
+            logger::info("SpellTomeHook: '{}' is held weakened (early-learned, not mastered) - the tome is read",
+                a_spell->GetName());
+            return true;
+        }
         if (hook->m_settings.showNotifications) {
             HudNotify::Show("hud.alreadyKnown", "You already know this spell.");
         }
@@ -394,6 +411,38 @@ bool SpellTomeHook::CheckLearningRequirements(RE::SpellItem* a_spell, RE::FormID
     }
 
     return true;  // All checks passed
+}
+
+bool SpellTomeHook::IsWeakenedOwned(RE::SpellItem* a_spell, RE::FormID spellFormId)
+{
+    auto* player = RE::PlayerCharacter::GetSingleton();
+    auto* pm = ProgressionManager::GetSingleton();
+    auto* effectHook = SpellEffectivenessHook::GetSingleton();
+    return player && pm && effectHook && player->HasSpell(a_spell) && effectHook->IsEarlyLearnedSpell(spellFormId) &&
+           !pm->IsSpellMastered(spellFormId);
+}
+
+bool SpellTomeHook::RetargetFromTome(const std::string& a_formIdStr, RE::SpellItem* a_spell)
+{
+    auto* pm = ProgressionManager::GetSingleton();
+    if (!pm || !GetSingleton()->m_settings.autoSetLearningTarget) return false;
+    // The key SetLearningTargetFromTome sets the target under
+    const std::string school = ProgressionManager::TargetSchoolOf(a_spell);
+    const RE::FormID spellFormId = a_spell->GetFormID();
+    const RE::FormID before = school.empty() ? 0 : pm->GetLearningTarget(school);
+    pm->SetLearningTargetFromTome(a_formIdStr, a_spell);
+    return !school.empty() && before != spellFormId && pm->GetLearningTarget(school) == spellFormId;
+}
+
+void SpellTomeHook::ShowReview(RE::SpellItem* a_spell, bool a_targetSwitched)
+{
+    if (!GetSingleton()->m_settings.showNotifications) return;
+    if (a_targetSwitched) {
+        HudNotify::Show("hud.reviewTargetSwitched", "You review {{spell}}... now set as your learning target.",
+            { { "spell", a_spell->GetName() } });
+    } else {
+        HudNotify::Show("hud.review", "You review {{spell}}... (no additional insight)", { { "spell", a_spell->GetName() } });
+    }
 }
 
 // =============================================================================

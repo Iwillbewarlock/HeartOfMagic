@@ -218,22 +218,35 @@ window.updateSpellData = function(jsonStr) {
 
         // Enable scan-dependent buttons after successful scan
         if (data.spells && data.spells.length > 0) {
-            var postScanBtns = ['blacklistBtn', 'whitelistBtn', 'saveBtn'];
+            var postScanBtns = ['blacklistBtn', 'whitelistBtn', 'startingSpellsBtn', 'saveBtn'];
             postScanBtns.forEach(function(id) {
                 var btn = document.getElementById(id);
                 if (btn) btn.disabled = false;
             });
-            // Migrate legacy blacklist entries: add plugin + localFormId from scan data
+            // Migrate legacy blacklist entries: fill missing plugin or localFormId only when
+            // school (and name when stored) also match, so a load order shift cannot bind another mod's spell
             if (settings.spellBlacklist && data.spells && typeof getLocalFormId === 'function') {
                 var spellLookup = {};
                 data.spells.forEach(function(s) { if (s.formId) spellLookup[s.formId] = s; });
                 var migrated = 0;
                 settings.spellBlacklist.forEach(function(entry) {
-                    if (!entry.localFormId && entry.formId && spellLookup[entry.formId]) {
+                    if ((!entry.localFormId || !entry.plugin) && entry.formId && spellLookup[entry.formId]) {
                         var spell = spellLookup[entry.formId];
-                        entry.plugin = spell.plugin || '';
-                        entry.localFormId = getLocalFormId(entry.formId);
-                        migrated++;
+                        var schoolOk = !entry.school || entry.school === 'Unknown' || !spell.school || entry.school === spell.school;
+                        var hasName = entry.name && entry.name !== entry.formId;
+                        var nameOk = !hasName || !spell.name || entry.name === spell.name;
+                        if (!schoolOk || !nameOk) return;
+                        var plug = typeof spellPluginName === 'function' ? spellPluginName(spell) : (spell.plugin || '');
+                        var changed = false;
+                        if (plug && !entry.plugin) {
+                            entry.plugin = plug;
+                            changed = true;
+                        }
+                        if (!entry.localFormId) {
+                            entry.localFormId = getLocalFormId(entry.formId);
+                            changed = true;
+                        }
+                        if (changed) migrated++;
                     }
                 });
                 if (migrated > 0) {
@@ -377,6 +390,9 @@ window.onClipboardContent = function(content) {
 
     if (targetEl) {
         targetEl.value = content.trim();
+        if (typeof targetEl.dispatchEvent === 'function' && typeof Event === 'function') {
+            targetEl.dispatchEvent(new Event('input', { bubbles: true }));
+        }
 
         if (targetId === 'import-textarea') {
             // Clear any previous error
@@ -1273,12 +1289,21 @@ window.onPanelHiding = function() {
     window._panelVisible = false;
     if (typeof dismissFindSpell === 'function') dismissFindSpell();   // closed by the hotkey too
     if (typeof ResetConfirm !== 'undefined') ResetConfirm.disarm();   // an armed Reset is not armed on reopening
+    if (typeof PanelOpenSetting !== 'undefined' && PanelOpenSetting.cancelListening) PanelOpenSetting.cancelListening();   // no hotkey capture left waiting
     if (document.body) document.body.classList.add('panel-hidden');   // CSS animations pause (patch-ui.css)
     // What the tree shows now: opening again repaints it only if that changed
     if (typeof OpenRefreshGate !== 'undefined') OpenRefreshGate.onHide();
     if (typeof NewSpells !== 'undefined') NewSpells.onHide();   // what is unlocked now: news next time
 
-    // Stop ALL render loops to free CPU
+    // Stop ALL render loops, animations and background timers to free CPU
+    if (typeof SelectSkin !== 'undefined' && SelectSkin.close) SelectSkin.close();
+    if (typeof TreeCamera !== 'undefined' && TreeCamera.cancel) TreeCamera.cancel();
+    if (typeof TreeAnimation !== 'undefined' && TreeAnimation.stop) TreeAnimation.stop();
+    if (typeof TreeShapeExtras !== 'undefined' && TreeShapeExtras.markStale) TreeShapeExtras.markStale();
+    if (typeof BlacklistByPlugin !== 'undefined' && BlacklistByPlugin.clearTimers) BlacklistByPlugin.clearTimers();
+    if (typeof SimilarSpellsFinder !== 'undefined' && SimilarSpellsFinder.clearTimers) SimilarSpellsFinder.clearTimers();
+    if (typeof StartingSpellsModal !== 'undefined' && StartingSpellsModal._clearSearchTimer) StartingSpellsModal._clearSearchTimer();
+    if (typeof TreeShapePanel !== 'undefined' && TreeShapePanel._flushDeferredSave) TreeShapePanel._flushDeferredSave();
     // CanvasRenderer (main tree view - canvasRendererV2)
     if (typeof CanvasRenderer !== 'undefined' && CanvasRenderer.stopRenderLoop) {
         CanvasRenderer.stopRenderLoop();

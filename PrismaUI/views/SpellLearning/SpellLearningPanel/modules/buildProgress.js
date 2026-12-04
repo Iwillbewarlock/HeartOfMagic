@@ -35,6 +35,8 @@ var BuildProgress = (function() {
     var _silent = false;            // start(..., {silent}): no modal shown
     var _onComplete = null;         // start(..., {onComplete}), called once by complete()
     var _onFail = null;             // start(..., {onFail}), called once by fail()
+    var _hideOnlyActive = false;    // a slow stage swapped the done button to a hide-only Close
+    var _savedDoneOnclick = null;   // the done button's own onclick while swapped
 
     /** The callback for how this build ended, once; both are dropped. */
     function _takeCallback(which) {
@@ -74,6 +76,7 @@ var BuildProgress = (function() {
             clearTimeout(_autoCloseTimer);
             _autoCloseTimer = null;
         }
+        _restoreDoneButton();
         // A silent build still going hears that it was replaced, before its callbacks are dropped
         var superseded = _takeCallback('fail');
         if (superseded) superseded('superseded by another build');
@@ -207,7 +210,8 @@ var BuildProgress = (function() {
         var totalElapsed = ((Date.now() - _totalStartTime) / 1000).toFixed(1);
         _setStatus(summary || t('buildProgress.completeIn', {time: totalElapsed}));
 
-        // Show done button
+        // Show done button (its own close again, if a slow stage swapped it)
+        _restoreDoneButton();
         var doneBtn = _getEl('build-progress-done-btn');
         if (doneBtn) doneBtn.classList.remove('hidden');
 
@@ -242,6 +246,7 @@ var BuildProgress = (function() {
 
         _setProgressBar(-1); // Error state
         _setStatus(errorMsg || t('buildProgress.buildFailed'));
+        _restoreDoneButton();
 
         // Nobody sees a silent build's modal: its owner hears of it instead. One
         // shown part way (reveal) keeps the modal and tells its owner too.
@@ -282,6 +287,7 @@ var BuildProgress = (function() {
      * Close the modal.
      */
     function close() {
+        _restoreDoneButton();
         if (_active && _currentStage) _log('closed while in stage ' + _currentStage);
         _active = false;
         _currentStage = null;
@@ -363,6 +369,41 @@ var BuildProgress = (function() {
         if (el) el.textContent = text;
     }
 
+    var STILL_WORKING_EN = 'Still building for a large load order... you can wait or close this window.';
+
+    /**
+     * A stage past STALL_LOG_MS: a calm line and the Close button, so the player is
+     * never held behind the modal. That Close only hides the modal: the build goes on
+     * and still ends through complete() / fail() with its callbacks (close(), which
+     * code such as autoBuild.js calls, is unchanged).
+     */
+    function _offerCloseWhileBuilding() {
+        _setStatus(typeof tOr === 'function' ? tOr('buildProgress.stillWorking', null, STILL_WORKING_EN) : STILL_WORKING_EN);
+        var doneBtn = _getEl('build-progress-done-btn');
+        if (!doneBtn) return;
+        if (!_hideOnlyActive) {
+            _savedDoneOnclick = doneBtn.onclick;   // index.html's BuildProgress.close()
+            _hideOnlyActive = true;
+        }
+        doneBtn.onclick = function() {
+            _restoreDoneButton();
+            var modal = _getEl('build-progress-modal');
+            if (modal) modal.classList.add('hidden');
+            _log('hidden by the player while in stage ' + (_currentStage || '-') + ' (the build goes on)');
+        };
+        doneBtn.textContent = t('buildProgress.close');
+        doneBtn.classList.remove('hidden');
+    }
+
+    /** The done button's own click (close) back, after the slow stage's hide-only Close */
+    function _restoreDoneButton() {
+        if (!_hideOnlyActive) return;
+        _hideOnlyActive = false;
+        var doneBtn = _getEl('build-progress-done-btn');
+        if (doneBtn) doneBtn.onclick = _savedDoneOnclick;
+        _savedDoneOnclick = null;
+    }
+
     var _animTimer = null;
     function _animateStageProgress(stageName, startPercent) {
         if (_animTimer) clearInterval(_animTimer);
@@ -382,6 +423,7 @@ var BuildProgress = (function() {
             if (!stallLogged && Date.now() - _stageStartTime > STALL_LOG_MS) {
                 stallLogged = true;
                 _log('stage ' + stageName + ' still waiting after ' + Math.round((Date.now() - _stageStartTime) / 1000) + 's');
+                if (!_silent) _offerCloseWhileBuilding();
             }
             // Slow asymptotic approach to target
             current += (target - current) * 0.03;

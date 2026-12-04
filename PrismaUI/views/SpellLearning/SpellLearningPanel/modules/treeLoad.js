@@ -250,12 +250,18 @@ function _loadTrustedTree(data, switchToTreeTab, options) {
             if (!CanvasRenderer.container || CanvasRenderer.container !== container) {
                 CanvasRenderer.init(container);
             }
+            var prevCam = typeof TreeCamera !== 'undefined' && TreeCamera.captureView
+                ? TreeCamera.captureView(CanvasRenderer) : null;
             CanvasRenderer.clear();
             var isFlat = !!data.noRotate || (data.config && data.config.layoutMode === 'flat') || data.layoutMode === 'flat';
             CanvasRenderer.noRotate = isFlat;
             CanvasRenderer.setData(nodes, edges, schools);
             CanvasRenderer.show();
-            CanvasRenderer.centerView();
+            if (typeof TreeCamera !== 'undefined' && TreeCamera.restoreOrCenterView) {
+                TreeCamera.restoreOrCenterView(CanvasRenderer, nodes, isFlat, prevCam);
+            } else {
+                CanvasRenderer.centerView();
+            }
             // Panel closed: drawn when it opens (onPanelShowing), not now behind the game
             if (window._panelVisible !== false) CanvasRenderer.forceRender();
         }

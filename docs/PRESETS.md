@@ -87,6 +87,15 @@ Balanced progression. 100 XP for Novice spells up to 1500 XP for Master. Standar
   `treeGrowthTreeSettings` - the removed Tree mode's settings - are ignored and no longer saved)
 - PreReq Master settings (lock percentages, tier constraints, distribution mode)
 
+### The settings a player left (1.11.0)
+
+The unified config keeps the scanner settings as the player left them, so a restart does not hand them back
+to the preset: `treeShapeCurrent` (what a scanner preset would save, without the tree number),
+`treeShapeChanged` and `treeShapeFollows`. At start the active preset is applied, then `treeShapeCurrent`
+on top - unless `treeShapeChanged` is false and the preset applied is the one `treeShapeFollows` names (the
+player changed nothing, so an updated preset reaches them). Picking a preset replaces them. The tree number
+(`treeSeed`) is never taken from a preset or from `treeShapeCurrent`, only from the config itself.
+
 ## File Locations
 
 Presets are stored as individual JSON files:

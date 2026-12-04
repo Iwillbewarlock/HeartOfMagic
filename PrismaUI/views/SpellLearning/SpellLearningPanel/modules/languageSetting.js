@@ -44,6 +44,7 @@ function showLanguageHint(key, fallback) {
  */
 var LANGUAGE_REFRESH_STEPS = [
     ['design description', function() { if (typeof DesignPresets !== 'undefined') DesignPresets._syncSelector(); }],
+    ['panel framework active note', function() { if (typeof PanelHostSetting !== 'undefined' && PanelHostSetting.syncActiveNote) PanelHostSetting.syncActiveNote(); }],
     ['easy preset box', function() { if (typeof updateEasyPresetChips === 'function') updateEasyPresetChips(); }],
     ['builder status line', function() { if (typeof TreeGrowth !== 'undefined' && TreeGrowth.relabelStatus) TreeGrowth.relabelStatus(); }],
     ['scan status bar', function() { if (typeof relabelScanStatus === 'function') relabelScanStatus(); }],
@@ -55,6 +56,11 @@ var LANGUAGE_REFRESH_STEPS = [
     ['tree school tabs', function() { if (typeof TreeNav !== 'undefined') TreeNav.relabelSchoolTabs(); }],
     ['scan school list', function() {
         if (typeof updatePrimedCount === 'function' && typeof state !== 'undefined' && state.lastSpellData) updatePrimedCount();
+    }],
+    ['tree shape section', function() { if (typeof TreeShapePanel !== 'undefined') TreeShapePanel.render(); }],
+    ['blacklist modal tabs', function() {
+        if (typeof BlacklistByPlugin !== 'undefined') BlacklistByPlugin.refreshIfVisible();
+        if (typeof SimilarSpellsFinder !== 'undefined') SimilarSpellsFinder.refreshIfVisible();
     }],
     ['tree previews', function() {
         // Their school names are drawn on the canvas (TreePreviewSun, TreePreviewFlat)

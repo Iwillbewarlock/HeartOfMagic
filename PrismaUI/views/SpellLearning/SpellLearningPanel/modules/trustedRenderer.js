@@ -87,7 +87,7 @@ var TrustedRenderer = {
         setTimeout(function() {
             self._resize();
             if (self.nodes.length > 0) self._autoFit();
-            self._needsRender = true;
+            self._requestRender();
             self._log('init: delayed resize w=' + self._width + ' h=' + self._height);
         }, 500);
     },
@@ -100,7 +100,7 @@ var TrustedRenderer = {
         this._height = rect.height;
         this.canvas.width = rect.width * dpr;
         this.canvas.height = rect.height * dpr;
-        this._needsRender = true;
+        this._requestRender();
     },
 
     // =========================================================================
@@ -159,7 +159,7 @@ var TrustedRenderer = {
 
         // Auto-fit zoom
         this._autoFit();
-        this._needsRender = true;
+        this._requestRender();
     },
 
     _autoFit: function() {
@@ -212,10 +212,20 @@ var TrustedRenderer = {
             if (self._needsRender) {
                 self._render();
                 self._needsRender = false;
+                self._rafId = requestAnimationFrame(loop);
+            } else {
+                // Stop spinning at 60Hz once the fallback frame is drawn; _requestRender wakes it
+                self._rafId = null;
             }
-            self._rafId = requestAnimationFrame(loop);
         }
         loop();
+    },
+
+    _requestRender: function() {
+        this._needsRender = true;
+        if (!this._rafId && window._panelVisible !== false) {
+            this._startLoop();
+        }
     },
 
     _stopLoop: function() {
@@ -242,19 +252,19 @@ var TrustedRenderer = {
         ctx.translate(cx + this.panX, cy + this.panY);
         ctx.scale(this.zoom, this.zoom);
 
-        // Draw edges
+        // Draw all edges in one batched path
         ctx.strokeStyle = 'rgba(184, 168, 120, 0.25)';
         ctx.lineWidth = 1 / this.zoom;
+        ctx.beginPath();
         for (var e = 0; e < this.edges.length; e++) {
             var edge = this.edges[e];
             var fromNode = this._nodeMap[edge.from];
             var toNode = this._nodeMap[edge.to];
             if (!fromNode || !toNode) continue;
-            ctx.beginPath();
             ctx.moveTo(fromNode.x, fromNode.y);
             ctx.lineTo(toNode.x, toNode.y);
-            ctx.stroke();
         }
+        ctx.stroke();
 
         // Draw nodes
         var nodeRadius = 4;
@@ -326,7 +336,7 @@ var TrustedRenderer = {
             if (self.isPanning) {
                 self.panX = self._panStartPanX + (e.clientX - self._panStartX);
                 self.panY = self._panStartPanY + (e.clientY - self._panStartY);
-                self._needsRender = true;
+                self._requestRender();
             }
         });
 
@@ -338,7 +348,7 @@ var TrustedRenderer = {
             var factor = e.deltaY < 0 ? 1.15 : 0.87;
             self.zoom *= factor;
             self.zoom = Math.max(0.05, Math.min(20, self.zoom));
-            self._needsRender = true;
+            self._requestRender();
         });
 
         window.addEventListener('resize', function() { self._resize(); });
@@ -350,11 +360,12 @@ var TrustedRenderer = {
 
     show: function() {
         if (this.canvas) this.canvas.style.display = 'block';
-        this._needsRender = true;
+        this._requestRender();
     },
 
     hide: function() {
         if (this.canvas) this.canvas.style.display = 'none';
+        this._stopLoop();
     },
 
     clear: function() {
@@ -362,7 +373,7 @@ var TrustedRenderer = {
         this.edges = [];
         this.schools = {};
         this._nodeMap = {};
-        this._needsRender = true;
+        this._requestRender();
     },
 
     // =========================================================================

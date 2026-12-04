@@ -250,7 +250,7 @@ button.easy-preset-chip {
 }
 
 .spell-chip {
-    font-size: 0.68em;
+    font-size: 0.75em;
     letter-spacing: 0.5px;
     padding: 1px 7px;
     border: 1px solid var(--divider, var(--panel-border, rgba(255, 255, 255, 0.12)));
@@ -301,7 +301,7 @@ button.easy-preset-chip {
 }
 
 .details-panel.peeking .details-peek-hint { display: inline; }
-.details-panel.peeking .details-footer .btn,
+.details-panel.peeking .details-footer .btn:disabled,
 .details-panel.peeking .xp-input {
     pointer-events: none;
     opacity: 0.45;

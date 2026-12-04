@@ -244,6 +244,72 @@ var TreeCamera = {
     },
 
     /**
+     * Compact structural signature of a tree's layout (mode + node ids and rounded positions).
+     * Used on reload so refreshing the exact same tree keeps the player's camera instead of
+     * snapping back to the home zoom, while a newly built or shifted tree fits to home.
+     */
+    treeSignature: function(nodes, noRotate) {
+        if (!Array.isArray(nodes) || nodes.length === 0) return '';
+        var h1 = noRotate ? 2166136261 : 2166136263;
+        var h2 = nodes.length;
+        var mul = typeof Math.imul === 'function' ? Math.imul : function(a, b) { return (a * b) | 0; };
+        for (var i = 0; i < nodes.length; i++) {
+            var n = nodes[i];
+            if (!n) continue;
+            var id = String(n.id || n.formId || '');
+            for (var c = 0; c < id.length; c++) {
+                h1 = mul(h1 ^ id.charCodeAt(c), 16777619) >>> 0;
+            }
+            var rx = typeof n.x === 'number' && isFinite(n.x) ? Math.round(n.x * 10) : 0;
+            var ry = typeof n.y === 'number' && isFinite(n.y) ? Math.round(n.y * 10) : 0;
+            h1 = mul(h1 ^ (rx + 0x9e3779b9), 16777619) >>> 0;
+            h2 = mul(h2 ^ (ry + 0x85ebca6b), 16777619) >>> 0;
+        }
+        return (noRotate ? 'F' : 'R') + ':' + nodes.length + ':' + h1.toString(16) + ':' + h2.toString(16);
+    },
+
+    /** Capture the current camera before CanvasRenderer.clear() resets state. */
+    captureView: function(renderer) {
+        if (!renderer || !renderer._lastTreeSignature) return null;
+        return {
+            signature: renderer._lastTreeSignature,
+            panX: renderer.panX,
+            panY: renderer.panY,
+            zoom: renderer.zoom,
+            rotation: renderer.rotation,
+            homePending: !!renderer._homePending
+        };
+    },
+
+    /**
+     * Keep the previous camera when reloading the exact same tree layout; otherwise
+     * run renderer.centerView() so a newly built/imported tree opens in the home view.
+     * @returns {boolean} true when the previous camera was preserved
+     */
+    restoreOrCenterView: function(renderer, nodes, noRotate, prevView) {
+        if (!renderer) return false;
+        var sig = this.treeSignature(nodes, !!noRotate);
+        renderer._lastTreeSignature = sig;
+        if (prevView && sig && prevView.signature === sig && !prevView.homePending &&
+            typeof prevView.zoom === 'number' && isFinite(prevView.zoom) && prevView.zoom > 0 &&
+            typeof prevView.panX === 'number' && isFinite(prevView.panX) &&
+            typeof prevView.panY === 'number' && isFinite(prevView.panY) &&
+            typeof prevView.rotation === 'number' && isFinite(prevView.rotation)) {
+            this.cancel();
+            renderer.panX = prevView.panX;
+            renderer.panY = prevView.panY;
+            renderer.zoom = prevView.zoom;
+            renderer.rotation = prevView.rotation;
+            renderer._homePending = false;
+            renderer._needsRender = true;
+            if (typeof renderer.showZoom === 'function') renderer.showZoom(renderer.zoom);
+            return true;
+        }
+        if (typeof renderer.centerView === 'function') renderer.centerView();
+        return false;
+    },
+
+    /**
      * Put the home view a new tree asked for (CanvasRenderer.centerView) in
      * place; called at the start of a frame, before anything reads the view.
      * @returns {boolean} false while the tree's visible part cannot be measured

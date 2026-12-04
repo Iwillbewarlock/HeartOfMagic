@@ -25,7 +25,7 @@ void UIManager::OnSetLearningTarget(const char* argument)
 
     AddTaskToGameThread("SetLearningTarget", [argStr]() {
         auto* instance = GetSingleton();
-        if (!instance || !instance->m_prismaUI) return;
+        if (!instance || !instance->HasHost()) return;
 
         try {
             json request = json::parse(argStr);
@@ -99,7 +99,7 @@ void UIManager::OnClearLearningTarget(const char* argument)
 
     AddTaskToGameThread("ClearLearningTarget", [argStr]() {
         auto* instance = GetSingleton();
-        if (!instance || !instance->m_prismaUI) return;
+        if (!instance || !instance->HasHost()) return;
 
         try {
             json request = json::parse(argStr);
@@ -146,7 +146,7 @@ void UIManager::OnUnlockSpell(const char* argument)
 
     AddTaskToGameThread("UnlockSpell", [argStr]() {
         auto* instance = GetSingleton();
-        if (!instance || !instance->m_prismaUI) return;
+        if (!instance || !instance->HasHost()) return;
 
         try {
             json request = json::parse(argStr);
@@ -181,7 +181,7 @@ void UIManager::OnGetProgress([[maybe_unused]] const char* argument)
 
     AddTaskToGameThread("GetProgress", []() {
         auto* instance = GetSingleton();
-        if (!instance || !instance->m_prismaUI) return;
+        if (!instance || !instance->HasHost()) return;
 
         std::string progressJson = ProgressionManager::GetSingleton()->GetProgressJSON();
         instance->SendProgressData(progressJson);
@@ -194,7 +194,7 @@ void UIManager::OnGetPlayerKnownSpells([[maybe_unused]] const char* argument)
 
     AddTaskToGameThread("GetPlayerKnownSpells", []() {
         auto* instance = GetSingleton();
-        if (!instance || !instance->m_prismaUI) return;
+        if (!instance || !instance->HasHost()) return;
 
         auto* player = RE::PlayerCharacter::GetSingleton();
 
@@ -306,7 +306,7 @@ void UIManager::OnCheatUnlockSpell(const char* argument)
 
     AddTaskToGameThread("CheatUnlockSpell", [argStr]() {
         auto* instance = GetSingleton();
-        if (!instance || !instance->m_prismaUI) return;
+        if (!instance || !instance->HasHost()) return;
 
         try {
             json request = json::parse(argStr);
@@ -357,7 +357,7 @@ void UIManager::OnRelockSpell(const char* argument)
 
     AddTaskToGameThread("RelockSpell", [argStr]() {
         auto* instance = GetSingleton();
-        if (!instance || !instance->m_prismaUI) return;
+        if (!instance || !instance->HasHost()) return;
 
         try {
             json request = json::parse(argStr);
