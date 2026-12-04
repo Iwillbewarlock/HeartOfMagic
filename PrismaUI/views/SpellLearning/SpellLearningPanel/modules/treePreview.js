@@ -584,18 +584,17 @@ var TreePreview = {
         // Show modal
         modal.classList.remove('hidden');
 
-        // Focus search
         var searchInput = document.getElementById('spawn-search');
-        if (searchInput) {
-            searchInput.value = '';
-            searchInput.focus();
-        }
+        if (searchInput) searchInput.value = '';
 
         // Render initial list
         this._renderRootSelectionList('');
 
-        // Set up listeners
+        // Set up listeners, then focus: the listeners replace #spawn-search with a clone, so a
+        // focus before them stayed on the detached field and typing went nowhere
         this._setupRootSelectionListeners();
+        var liveSearch = document.getElementById('spawn-search');
+        if (liveSearch) liveSearch.focus();
     },
 
     hideRootSelectionModal: function() {

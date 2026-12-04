@@ -323,21 +323,76 @@ var SimilarSpellsEngine = {
         return out;
     },
 
+    _blCheck: function (sp, blacklist) {
+        if (typeof BlacklistByPlugin !== 'undefined' && BlacklistByPlugin.isSpellBlacklisted) {
+            return BlacklistByPlugin.isSpellBlacklisted(sp, blacklist);
+        }
+        return false;
+    },
+
+    /**
+     * The part of the blacklist that changes which spells computeGroups looks at: spells no tome
+     * teaches enter the comparison only while excluded. Excluding or restoring a tome spell leaves
+     * this key unchanged, so a cached grouping stays valid (only applyBatchState needs to re-run).
+     */
+    inclusionKey: function (spells, blacklist) {
+        var all = Array.isArray(spells) ? spells : [];
+        var bl = blacklist || [];
+        var parts = [];
+        if (typeof isTaughtByTome !== 'function' || bl.length === 0) return '';
+        for (var i = 0; i < all.length; i++) {
+            var sp = all[i];
+            if (!sp || sp.duplicateOf || isTaughtByTome(sp)) continue;
+            if (this._blCheck(sp, bl)) parts.push(sp.formId);
+        }
+        return parts.join(',');
+    },
+
     /** Find similar spell groups. Pure function (Node test safe). */
     findGroups: function (spells, opts) {
+        return this.applyBatchState(this.computeGroups(spells, opts), opts);
+    },
+
+    /**
+     * Blacklist-dependent fields of each group (canBatch, batchBlockReason). Cheap: run on every
+     * render over a cached computeGroups result. Mutates and returns the result.
+     */
+    applyBatchState: function (result, opts) {
+        opts = opts || {};
+        var crossPluginOnly = opts.crossPluginOnly !== false;
+        var blacklist = opts.blacklist || [];
+        var whitelist = opts.whitelist || [];
+        var groups = (result && result.groups) || [];
+        for (var gi = 0; gi < groups.length; gi++) {
+            var g = groups[gi];
+            var keeper = g.members[0];
+            var keeperExcluded = this._blCheck(keeper.spell, blacklist);
+            var keeperPluginOff = (typeof BlacklistByPlugin !== 'undefined' && BlacklistByPlugin.isPluginDisabled)
+                ? BlacklistByPlugin.isPluginDisabled(keeper.plugin, whitelist) : false;
+            var samePluginBlock = crossPluginOnly && g.hasSamePluginMulti;
+            g.canBatch = g.hasKeeperFuncMatch && !samePluginBlock && !keeperExcluded && !keeperPluginOff;
+            g.batchBlockReason = '';
+            if (!g.hasKeeperFuncMatch) g.batchBlockReason = 'nameOnly';
+            else if (samePluginBlock) g.batchBlockReason = 'samePlugin';
+            else if (keeperExcluded || keeperPluginOff) g.batchBlockReason = 'keeperExcluded';
+        }
+        return result;
+    },
+
+    /**
+     * Pairwise grouping (the expensive part). Depends on the blacklist only through inclusionKey.
+     * Each non-keeper member carries funcMatchWithKeeper: true only when its own effects match the
+     * keeper's (a name-only neighbour is never batch-excluded).
+     */
+    computeGroups: function (spells, opts) {
         opts = opts || {};
         var mode = opts.mode || 'all';
         var crossPluginOnly = opts.crossPluginOnly !== false;
         var blacklist = opts.blacklist || [];
-        var whitelist = opts.whitelist || [];
 
         var all = Array.isArray(spells) ? spells : [];
-        var blCheck = function (sp) {
-            if (typeof BlacklistByPlugin !== 'undefined' && BlacklistByPlugin.isSpellBlacklisted) {
-                return BlacklistByPlugin.isSpellBlacklisted(sp, blacklist);
-            }
-            return false;
-        };
+        var self0 = this;
+        var blCheck = function (sp) { return self0._blCheck(sp, blacklist); };
 
         var entries = [];
         var duplicateMergedCount = 0;
@@ -434,7 +489,8 @@ var SimilarSpellsEngine = {
             if (used[i] || !adj[i] || adj[i].length === 0) continue;
             var neighbors = adj[i].slice().sort(function (x, y) { return x - y; });
             var members = [entries[i]];
-            var hasName = false, hasFunc = false, hasExact = false;
+            entries[i].funcMatchWithKeeper = false;
+            var hasName = false, hasFunc = false, hasExact = false, hasKeeperFuncMatch = false;
             for (var ni = 0; ni < neighbors.length; ni++) {
                 var nb = neighbors[ni];
                 if (used[nb]) continue;
@@ -442,8 +498,9 @@ var SimilarSpellsEngine = {
                 var info = pairInfo[pk2];
                 if (!info) continue;
                 if (info.nameMatch) hasName = true;
-                if (info.funcMatch) hasFunc = true;
+                if (info.funcMatch) { hasFunc = true; hasKeeperFuncMatch = true; }
                 if (info.exactName) hasExact = true;
+                entries[nb].funcMatchWithKeeper = !!info.funcMatch;
                 members.push(entries[nb]);
                 used[nb] = true;
             }
@@ -459,24 +516,16 @@ var SimilarSpellsEngine = {
             }
 
             var keeper = members[0];
-            var keeperExcluded = blCheck(keeper.spell);
-            var keeperPluginOff = (typeof BlacklistByPlugin !== 'undefined' && BlacklistByPlugin.isPluginDisabled)
-                ? BlacklistByPlugin.isPluginDisabled(keeper.plugin, whitelist) : false;
-
             var reason = (hasName && hasFunc) ? 'both' : (hasFunc ? 'function' : (hasExact ? 'exactName' : 'name'));
-            var hasFuncEvidence = (reason === 'both' || reason === 'function');
-            var canBatch = hasFuncEvidence && !(crossPluginOnly && hasSamePluginMulti) && !keeperExcluded && !keeperPluginOff;
-            var batchBlockReason = '';
-            if (!hasFuncEvidence) batchBlockReason = 'nameOnly';
-            else if (crossPluginOnly && hasSamePluginMulti) batchBlockReason = 'samePlugin';
-            else if (keeperExcluded || keeperPluginOff) batchBlockReason = 'keeperExcluded';
 
             groups.push({
                 id: keeper.school + ':' + keeper.formId,
                 school: keeper.school,
                 reason: reason,
-                canBatch: canBatch,
-                batchBlockReason: batchBlockReason,
+                hasKeeperFuncMatch: hasKeeperFuncMatch,
+                hasSamePluginMulti: hasSamePluginMulti,
+                canBatch: false,
+                batchBlockReason: '',
                 members: members
             });
         }

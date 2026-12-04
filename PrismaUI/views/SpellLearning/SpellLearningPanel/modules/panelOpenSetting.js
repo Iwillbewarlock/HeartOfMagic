@@ -54,15 +54,27 @@ var PanelOpenSetting = {
 
         if (input && change) {
             change.addEventListener('click', function() {
+                // A second click on Change while listening stops listening
+                if (self._activeKeyHandler) {
+                    self.cancelListening();
+                    return;
+                }
                 input.classList.add('listening');
                 input.value = typeof t === 'function' ? t('settingsPanel.pressAKey') : 'Press a key...';
 
+                // Capture phase: the key is taken before the panel's own shortcuts
+                // (Escape / Tab close the panel in script.js), so Escape only stops listening
                 function onKeyDown(e) {
                     e.preventDefault();
+                    if (e.stopImmediatePropagation) e.stopImmediatePropagation();
+                    self.cancelListening();
+                    if (e.key === 'Escape') {
+                        // The plugin's copy of this press (script.js onNativeEscape) does nothing
+                        if (typeof _lastEscapeAt !== 'undefined') _lastEscapeAt = Date.now();
+                        return;
+                    }
                     var keyName = e.key.toUpperCase();
                     var code = KEY_CODES[keyName] || KEY_CODES[e.key];
-                    input.classList.remove('listening');
-                    document.removeEventListener('keydown', onKeyDown);
                     if (code) {
                         self.setHotkey(keyName, code);
                         console.log('[SpellLearning] Hotkey changed to:', keyName, '(code:', code, ')');
@@ -71,22 +83,39 @@ var PanelOpenSetting = {
                         self.sync();
                     }
                 }
-                document.addEventListener('keydown', onKeyDown);
+                self._activeKeyHandler = onKeyDown;
+                document.addEventListener('keydown', onKeyDown, true);
             });
         }
         if (reset) {
             reset.addEventListener('click', function() {
-                if (input) input.classList.remove('listening');
+                self.cancelListening();
                 self.setHotkey(self.DEFAULT_HOTKEY, self.DEFAULT_HOTKEY_CODE);
             });
         }
         if (none) {
             none.addEventListener('click', function() {
-                if (input) input.classList.remove('listening');
+                self.cancelListening();
                 self.setHotkey('', self.NONE_CODE);
             });
         }
         this.sync();
+    },
+
+    /** The key listener Change installed, while it waits for a key */
+    _activeKeyHandler: null,
+
+    /** Stop waiting for a key (tab switch, panel hiding, Reset, None, Change again). */
+    cancelListening: function() {
+        var wasListening = !!this._activeKeyHandler;
+        if (wasListening) {
+            document.removeEventListener('keydown', this._activeKeyHandler, true);
+            this._activeKeyHandler = null;
+        }
+        var input = document.getElementById('hotkeyInput');
+        if (input && input.classList) input.classList.remove('listening');
+        // "Press a key..." gives way to the saved key again
+        if (wasListening) this.sync();
     },
 
     /** Put the saved values on the controls: the key and the letter key warning. */
@@ -123,8 +152,7 @@ var PanelOpenSetting = {
     reset: function() {
         settings.hotkey = this.DEFAULT_HOTKEY;
         settings.hotkeyCode = this.DEFAULT_HOTKEY_CODE;
-        var input = document.getElementById('hotkeyInput');
-        if (input && input.classList) input.classList.remove('listening');
+        this.cancelListening();
         this.sync();
     },
 

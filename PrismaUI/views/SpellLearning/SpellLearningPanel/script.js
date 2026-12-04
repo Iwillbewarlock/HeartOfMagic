@@ -122,6 +122,11 @@ function handleEscapePress() {
     var now = Date.now();
     if (now - _lastEscapeAt < ESCAPE_REPEAT_MS) return false;
     _lastEscapeAt = now;
+    // Settings > Hotkey waiting for a key: Escape only stops waiting
+    if (typeof PanelOpenSetting !== 'undefined' && PanelOpenSetting._activeKeyHandler) {
+        PanelOpenSetting.cancelListening();   // puts the saved key back on the field
+        return true;
+    }
     // An open drop-down list (selectSkin.js) takes the press: the list closes, the panel stays
     if (typeof SelectSkin !== 'undefined' && SelectSkin._open) {
         SelectSkin.close();
@@ -146,7 +151,22 @@ function handleEscapePress() {
         hideWhitelistModal();
         return true;
     }
+    var importModal = document.getElementById('import-modal');
+    if (importModal && !importModal.classList.contains('hidden') && typeof hideImportModal === 'function') {
+        hideImportModal();
+        return true;
+    }
     if (document.querySelectorAll('.modal:not(.hidden)').length > 0) return true;
+    // The node states key and the How to Learn panel close before the panel does
+    if (typeof TreeLegend !== 'undefined' && TreeLegend.isOpen && TreeLegend.isOpen()) {
+        TreeLegend.close();
+        return true;
+    }
+    var howtoPanel = document.getElementById('howto-panel');
+    if (state.currentTab === 'spellTree' && howtoPanel && howtoPanel.classList.contains('open')) {
+        howtoPanel.classList.remove('open');
+        return true;
+    }
     if (state.currentTab === 'spellTree' && state.selectedNode && typeof clearSpellSelection === 'function') {
         clearSpellSelection();
         return true;
@@ -170,8 +190,9 @@ function initializeKeyboardShortcuts() {
         // Don't close if user is typing in an input/textarea
         var activeElement = document.activeElement;
         var isTyping = activeElement && (
-            activeElement.tagName === 'INPUT' || 
+            activeElement.tagName === 'INPUT' ||
             activeElement.tagName === 'TEXTAREA' ||
+            activeElement.tagName === 'SELECT' ||
             activeElement.isContentEditable
         );
         
@@ -190,8 +211,12 @@ function initializeKeyboardShortcuts() {
             return;
         }
         
-        // Tab closes only when not typing in a field
-        if (e.key === 'Tab' && !isTyping) {
+        // Tab closes only when not typing in a field and nothing is open over the
+        // panel (a dialog, a drop-down list, Find Spell): then Tab moves focus as usual
+        if (e.key === 'Tab' && !isTyping &&
+            document.querySelectorAll('.modal:not(.hidden)').length === 0 &&
+            !(typeof SelectSkin !== 'undefined' && SelectSkin._open) &&
+            !(typeof isFindSpellOpen === 'function' && isFindSpellOpen())) {
             e.preventDefault();
             e.stopPropagation();
             onCloseClick();
@@ -260,6 +285,7 @@ function switchTab(tabId) {
     if (typeof dismissFindSpell === 'function') dismissFindSpell();   // not left open behind another tab
     if (typeof ResetConfirm !== 'undefined') ResetConfirm.disarm();   // an armed Reset does not wait behind it
     if (typeof TreeLegend !== 'undefined') TreeLegend.close();         // the node states key does not stay open behind it
+    if (typeof PanelOpenSetting !== 'undefined' && PanelOpenSetting.cancelListening) PanelOpenSetting.cancelListening();   // no hotkey capture left waiting
 
     // The tree is only drawn while its tab is in front (CanvasRenderer.startRenderLoop
     // refuses otherwise); it used to go on animating behind the settings page
@@ -434,13 +460,19 @@ function initializeDragging() {
     var header = document.getElementById('panelHeader');
     
     var startX, startY, initialX, initialY;
-    
+    var buttonsReported = false;
+
     header.addEventListener('mousedown', function(e) {
         if (e.target.closest('.header-btn')) return;
-        
+        // Fullscreen fills the screen (nothing to move); only the left button drags
+        if (state.isFullscreen || (typeof e.button === 'number' && e.button !== 0)) return;
+
         state.isDragging = true;
         startX = e.clientX;
         startY = e.clientY;
+        // Ultralight may send buttons 0 on every event: a move with buttons 0 means a
+        // lost release only when the press reported its button (as treeToolsScale.js)
+        buttonsReported = typeof e.buttons === 'number' && e.buttons > 0;
         
         // Whole pixels (PanelSnap): the margin that centred it goes too
         var rect = panel.getBoundingClientRect();
@@ -455,10 +487,17 @@ function initializeDragging() {
         
         document.addEventListener('mousemove', onDrag);
         document.addEventListener('mouseup', onDragEnd);
+        // Focus lost mid-drag (the release never reaches the page): the drag ends
+        window.addEventListener('blur', onDragEnd);
     });
-    
+
     function onDrag(e) {
         if (!state.isDragging) return;
+        // A move with no button held: the release was lost
+        if (buttonsReported && e.buttons === 0) {
+            onDragEnd();
+            return;
+        }
         var dx = e.clientX - startX;
         var dy = e.clientY - startY;
         var winW = window.innerWidth || 0;
@@ -478,10 +517,12 @@ function initializeDragging() {
     }
     
     function onDragEnd() {
+        if (!state.isDragging) return;
         state.isDragging = false;
         document.removeEventListener('mousemove', onDrag);
         document.removeEventListener('mouseup', onDragEnd);
-        
+        window.removeEventListener('blur', onDragEnd);
+
         // Save window position
         var rect = panel.getBoundingClientRect();
         settings.windowX = Math.round(rect.left);
@@ -496,21 +537,30 @@ function initializeResizing() {
     var handle = document.getElementById('resizeHandle');
     
     var startX, startY, startWidth, startHeight;
-    
+    var buttonsReported = false;
+
     handle.addEventListener('mousedown', function(e) {
+        if (state.isFullscreen || (typeof e.button === 'number' && e.button !== 0)) return;
         state.isResizing = true;
         startX = e.clientX;
         startY = e.clientY;
         startWidth = panel.offsetWidth;
         startHeight = panel.offsetHeight;
-        
+        // See initializeDragging: buttons 0 counts only when the press reported its button
+        buttonsReported = typeof e.buttons === 'number' && e.buttons > 0;
+
         document.addEventListener('mousemove', onResize);
         document.addEventListener('mouseup', onResizeEnd);
+        window.addEventListener('blur', onResizeEnd);
         e.preventDefault();
     });
-    
+
     function onResize(e) {
         if (!state.isResizing) return;
+        if (buttonsReported && e.buttons === 0) {
+            onResizeEnd();
+            return;
+        }
         var maxW = (window.innerWidth > 0) ? Math.max(PANEL_MIN_WIDTH, window.innerWidth) : 9999;
         var maxH = (window.innerHeight > 0) ? Math.max(PANEL_MIN_HEIGHT, window.innerHeight) : 9999;
         var newWidth = Math.max(PANEL_MIN_WIDTH, Math.min(maxW, startWidth + (e.clientX - startX)));
@@ -525,9 +575,11 @@ function initializeResizing() {
     });
     
     function onResizeEnd() {
+        if (!state.isResizing) return;
         state.isResizing = false;
         document.removeEventListener('mousemove', onResize);
         document.removeEventListener('mouseup', onResizeEnd);
+        window.removeEventListener('blur', onResizeEnd);
         
         // Save window size
         settings.windowWidth = panel.offsetWidth;
@@ -665,7 +717,7 @@ function initializeEarlyLearningSettings() {
             settings.earlySpellLearning.enabled = this.checked;
             updateEarlyLearningSettingsVisibility();
             console.log('[SpellLearning] Early learning enabled:', settings.earlySpellLearning.enabled);
-
+            autoSaveSettings();
         });
     }
     
@@ -694,7 +746,7 @@ function initializeEarlyLearningSettings() {
         gameDisplayToggle.addEventListener('change', function() {
             settings.earlySpellLearning.modifyGameDisplay = this.checked;
             console.log('[SpellLearning] Modify game display:', this.checked);
-
+            autoSaveSettings();
         });
     }
     
@@ -854,14 +906,14 @@ function onPowerStepInputChange(e) {
     renderPowerSteps();
     
     console.log('[SpellLearning] Power step updated:', settings.earlySpellLearning.powerSteps);
-
+    autoSaveSettings();
 }
 
 function resetPowerStepsToDefaults() {
     settings.earlySpellLearning.powerSteps = JSON.parse(JSON.stringify(DEFAULT_POWER_STEPS));
     renderPowerSteps();
     console.log('[SpellLearning] Power steps reset to defaults');
-
+    autoSaveSettings();
 }
 
 function setupEarlyLearningSlider(elementBaseName, settingName, suffix) {
@@ -880,7 +932,8 @@ function setupEarlyLearningSlider(elementBaseName, settingName, suffix) {
             if (valueEl) valueEl.textContent = value + suffix;
             // Update slider fill visual
             updateSliderFillGlobal(this);
-
+            // autoSaveSettings waits for a pause (settingsPanel.js), so a drag writes once
+            autoSaveSettings();
         });
     }
 }

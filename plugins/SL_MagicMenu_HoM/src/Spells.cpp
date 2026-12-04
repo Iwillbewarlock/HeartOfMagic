@@ -8,6 +8,8 @@
 
 #include "GameThread.h"
 #include "Hom.h"
+#include "TreeMarks.h"
+#include "UnlockRules.h"
 
 #include <algorithm>
 #include <atomic>
@@ -29,6 +31,14 @@ namespace Spells
         constexpr const char* kTreePath = "Data/SKSE/Plugins/SpellLearning/spell_tree.json";
 
         std::optional<Data> g_data;
+
+        // The spells listing a_id as a prerequisite (Data::requiredBy), none when it has none
+        const std::vector<RE::FormID>& ChildrenOf(RE::FormID a_id)
+        {
+            static const std::vector<RE::FormID> kNone;
+            const auto it = g_data->requiredBy.find(a_id);
+            return it != g_data->requiredBy.end() ? it->second : kNone;
+        }
 
         // ---------------------------------------------------------------------
         // FormID resolution
@@ -198,7 +208,7 @@ namespace Spells
                 h = Mix(h, spell.known);
                 sum += h;
             }
-            return sum;
+            return Mix(sum, (a_snapshot.reverseUnlock ? 1u : 0u) | (a_snapshot.reverseUnlockToRoot ? 2u : 0u));
         }
 
         void AddSpell(Snapshot& a_snapshot, RE::FormID a_id)
@@ -225,6 +235,14 @@ namespace Spells
                 for (const auto saved : node.hard) AddSpell(a_snapshot, FindSaved(saved, node.school).second);
                 for (const auto saved : node.soft) AddSpell(a_snapshot, FindSaved(saved, node.school).second);
             }
+            // reverse unlock asks about the spells above the school's nodes: one in another school is read too
+            if (!a_snapshot.reverseUnlock) return;
+            std::vector<RE::FormID> ids;
+            ids.reserve(school->nodes.size());
+            for (const int index : school->nodes) {
+                if (const auto id = g_data->gameIds[index]) ids.push_back(id);
+            }
+            for (const auto child : UnlockRules::ChildrenToRead(ids, a_snapshot.reverseUnlockToRoot, ChildrenOf)) AddSpell(a_snapshot, child);
         }
 
         void Refresh()
@@ -248,6 +266,9 @@ namespace Spells
                 return;
             }
             auto next = std::make_shared<Snapshot>();
+            const auto style = HomAddon::CurrentStyle();  // config.json as read at the last menu open (HoM's defaults before)
+            next->reverseUnlock = style->reverseUnlock;
+            next->reverseUnlockToRoot = style->reverseUnlockToRoot;
             for (const auto& school : schools) AddSchool(*next, school);
             if (next->schools.empty()) return;  // nothing read: the previous snapshot stays
             next->contentHash = ContentHash(*next);
@@ -257,21 +278,28 @@ namespace Spells
             g_current = std::move(next);
         }
 
-        bool PrereqsMet(const Snapshot& a_snapshot, const TreeData::Node& a_node)
+        bool PrereqsMet(const Snapshot& a_snapshot, const TreeData::Node& a_node, RE::FormID a_id)
         {
             // HoM's API IsSpellAvailableToLearn is false for any spell without a progress record
             // (ProgressionManagerXP.cpp) and the records are cleared on load, so availability is worked out here
-            // from the tree's lists (normalised as HoM evaluates them, TreeData). Known gap against HoM's
-            // AreTreePrerequisitesMet: reverse unlock (a later spell already known opening its prerequisites).
+            // from the tree's lists (normalised as HoM evaluates them, TreeData), as HoM's AreTreePrerequisitesMet:
+            // its own lists, or reverse unlock (a mastered spell above it opening it, UnlockRules.h)
             if (a_node.hard.empty() && a_node.soft.empty()) return true;
+            const auto opened = [&] {
+                return UnlockRules::OpenedByMasteredChild(a_id, a_snapshot.reverseUnlock, a_snapshot.reverseUnlockToRoot, ChildrenOf,
+                    [&](RE::FormID a_child) {
+                        const auto* spell = a_snapshot.Spell(a_child);
+                        return spell && spell->mastered;  // not read yet: not mastered
+                    });
+            };
             for (const auto saved : a_node.hard) {
-                if (!PrereqMastered(a_snapshot, saved, a_node.school)) return false;
+                if (!PrereqMastered(a_snapshot, saved, a_node.school)) return opened();
             }
             if (a_node.soft.empty()) return true;
             const auto mastered = std::ranges::count_if(a_node.soft, [&](std::uint32_t a_saved) {
                 return PrereqMastered(a_snapshot, a_saved, a_node.school);
             });
-            return mastered >= a_node.softNeeded;
+            return mastered >= a_node.softNeeded || opened();
         }
     }
 
@@ -286,7 +314,7 @@ namespace Spells
             logger::warn("Spells: no spell tree at {} ({}) - the tree window stays empty", kTreePath, error);
             return false;
         }
-        Data data{ std::move(*tree), {}, {} };
+        Data data{ std::move(*tree), {}, {}, {} };
         data.gameIds.reserve(data.tree.nodes.size());
         int unresolved = 0, byPersistent = 0, bySaved = 0;
         PluginFinder plugins;
@@ -304,6 +332,25 @@ namespace Spells
             kTreePath, t.schools.size(), t.nodes.size(), t.nodesWithoutXY, t.structuralEdges, t.lockEdges, t.unparsedIds, byPersistent,
             bySaved, unresolved, t.nodesWithTraits, parseMs);
         g_data = std::move(data);
+        // HoM's m_requiredBy (SetPrereqRequirements): each node's hard and soft lists by runtime FormID. An edit mode copy
+        // ("_dup_") of a spell the tree has is left out, as the panel leaves it out of what it sends HoM
+        int links = 0;
+        for (int i = 0; i < static_cast<int>(g_data->tree.nodes.size()); ++i) {
+            const auto child = g_data->gameIds[i];
+            const auto& node = g_data->tree.nodes[i];
+            if (!child || (IsDup(node) && PrimaryNode(child) != i)) continue;
+            const auto link = [&](std::uint32_t a_saved) {
+                const auto prereq = FindSaved(a_saved, node.school).second;
+                if (!prereq || prereq == child) return;
+                auto& children = g_data->requiredBy[prereq];
+                if (std::ranges::find(children, child) != children.end()) return;
+                children.push_back(child);
+                ++links;
+            };
+            for (const auto saved : node.hard) link(saved);
+            for (const auto saved : node.soft) link(saved);
+        }
+        logger::info("Spells: reverse unlock - {} prerequisite links over {} spells", links, g_data->requiredBy.size());
         return true;
     }
 
@@ -431,7 +478,7 @@ namespace Spells
         // known while HoM does not count it mastered: HoM's early-learned tracking (IsSpellMastered is true for a
         // known spell outside it), so HoM's prerequisite checks do not count it yet either; not drawn gold
         if (spell->known) return { State::kLearning, spell->percent };
-        if (PrereqsMet(a_snapshot, node)) return { State::kAvailable, spell->percent };
+        if (PrereqsMet(a_snapshot, node, id)) return { State::kAvailable, spell->percent };
         return { State::kLocked, spell->percent };
     }
 
@@ -455,7 +502,9 @@ namespace Spells
         const auto* school = SchoolNamed(a_school);
         if (!school) return nodes;
         for (const int index : school->nodes) {
-            if (!IsDup(g_data->tree.nodes[index]) && LookOf(a_snapshot, index).state == State::kAvailable) nodes.push_back(index);
+            if (IsDup(g_data->tree.nodes[index])) continue;
+            const auto state = LookOf(a_snapshot, index).state;
+            if (state == State::kAvailable || state == State::kLearning) nodes.push_back(index);
         }
         const auto key = [](int a_index) {
             const auto& node = g_data->tree.nodes[a_index];

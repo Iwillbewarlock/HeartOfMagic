@@ -554,17 +554,13 @@ function renderSpellCard(node, opts) {
     // Update progression UI
     updateDetailsProgression(node, opts);
 
-    // The buttons act on state.selectedNode, not on the spell a preview shows.
-    // CSS stops the mouse; disabled also stops Enter/Space on a focused button.
+    // The buttons act on state.selectedNode. On a preview they stay pressable for a spell
+    // that could take them: a press first selects the previewed spell (DetailsPeek.adopt,
+    // in a capture listener on the panel) and then runs. A locked spell's Learn stays off
+    // (spellProgressView.js shows it, with the reason); Unlock keeps the state
+    // updateDetailsProgression gave it.
     var learnBtnEl = document.getElementById('learn-btn');
-    var unlockBtnEl = document.getElementById('unlock-btn');
-    if (preview) {
-        if (learnBtnEl) learnBtnEl.disabled = true;
-        if (unlockBtnEl) unlockBtnEl.disabled = true;
-    } else if (learnBtnEl) {
-        // A locked spell's Learn stays off (spellProgressView.js shows it, with the reason)
-        learnBtnEl.disabled = node.state === 'locked';
-    }
+    if (learnBtnEl) learnBtnEl.disabled = node.state === 'locked';
 
     // Last: the state line, "Still needed" / "Met", why Learn is off, the folded Unlocks (spellCardNeeds.js)
     if (typeof SpellCardNeeds !== 'undefined') {

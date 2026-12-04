@@ -263,6 +263,8 @@ private:
 
     // Clipboard callbacks
     static void OnGetClipboard(const char* argument);
+    // The argument is the text itself (UTF-8, at most 64 KB, UIManagerIO.cpp), put on the clipboard as CF_UNICODETEXT
+    static void OnSetClipboard(const char* argument);
 
     // Panel log lines into the plugin log
     static void OnLogMessage(const char* argument);

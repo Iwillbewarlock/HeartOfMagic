@@ -341,7 +341,259 @@ var NexusHandoffTest = {
             themeBox.DesignPresets._calls === 1,
             'onThemesFromCpp populates user themes, notifies DesignPresets, and outranks late preload');
 
+        // ---- 6. Part 1 UI fixes (U1 similar spells, U2 edit undo key, U3 edges, U7 forced focus) ----
+        this._runUiFixes(path, fs, vm, modDir, fireEff, blMod);
+
         return { passed: this.passed, failed: this.failed };
+    },
+
+    /** A minimal DOM element: children, listeners, classes, the properties the panel code sets. */
+    _fakeEl: function (tag) {
+        var cls = {};
+        return {
+            tagName: tag, children: [], listeners: {}, innerHTML: '', textContent: '', scrollTop: 0,
+            disabled: false, title: '', className: '',
+            classList: {
+                add: function (c) { cls[c] = true; }, remove: function (c) { delete cls[c]; },
+                toggle: function (c, on) { if (on === undefined ? !cls[c] : on) cls[c] = true; else delete cls[c]; },
+                contains: function (c) { return !!cls[c]; }
+            },
+            appendChild: function (c) {
+                if (c && c._isFrag) { for (var i = 0; i < c.children.length; i++) this.children.push(c.children[i]); }
+                else this.children.push(c);
+                return c;
+            },
+            addEventListener: function (t, f) { (this.listeners[t] = this.listeners[t] || []).push(f); },
+            setAttribute: function () {}, getAttribute: function () { return null; }
+        };
+    },
+
+    _runUiFixes: function (path, fs, vm, modDir, fireEff, blMod) {
+        var self = this;
+
+        // ---- U1: a mixed group (name+function and name-only members) batch-excludes only the function matches ----
+        var healEff = [{ archetype: 'ValueModifier', primaryAV: 'Health', secondaryAV: 'None', resistance: 'None', delivery: 'Self', castingType: 'Concentration', hostile: false, detrimental: false, magnitude: 20, duration: 0, area: 0 }];
+        var mixedSpells = [
+            { formId: '0x0001C789', name: 'Fireball', school: 'Destruction', plugin: 'Skyrim.esm', skillLevel: 'Adept', magickaCost: 130, effects: fireEff },
+            { formId: '0x05000A01', name: 'Fireball', school: 'Destruction', plugin: 'ModA.esp', skillLevel: 'Adept', magickaCost: 125, effects: fireEff },
+            { formId: '0x06000B02', name: 'Fireball', school: 'Destruction', plugin: 'ModB.esp', skillLevel: 'Adept', magickaCost: 130, effects: healEff }
+        ];
+        var uBox = {
+            BlacklistByPlugin: {
+                isPluginDisabled: blMod.isPluginDisabled,
+                isSpellBlacklisted: function (sp, bl) {
+                    if (!sp || !bl) return false;
+                    for (var bi = 0; bi < bl.length; bi++) {
+                        if (bl[bi] && bl[bi].formId === sp.formId) return true;
+                    }
+                    return false;
+                }
+            },
+            foldPluginName: function (s) { return String(s || '').toLowerCase(); },
+            isTaughtByTome: function () { return true; },
+            module: { exports: {} }
+        };
+        vm.runInNewContext(fs.readFileSync(path.join(modDir, 'similarSpellsEngine.js'), 'utf8'), uBox, { filename: 'similarSpellsEngine.js' });
+        vm.runInNewContext(fs.readFileSync(path.join(modDir, 'similarSpellsFinder.js'), 'utf8'), uBox, { filename: 'similarSpellsFinder.js' });
+        var Engine = uBox.SimilarSpellsEngine, Finder = uBox.SimilarSpellsFinder;
+
+        var mixed = Engine.findGroups(mixedSpells, { mode: 'all', crossPluginOnly: true });
+        var mg = mixed.groups[0];
+        var byPlugin = {};
+        if (mg) for (var mi = 0; mi < mg.members.length; mi++) byPlugin[mg.members[mi].plugin] = mg.members[mi];
+        this.check(mixed.groups.length === 1 && mg.members.length === 3 && mg.members[0].plugin === 'Skyrim.esm' &&
+            byPlugin['ModA.esp'].funcMatchWithKeeper === true && byPlugin['ModB.esp'].funcMatchWithKeeper === false &&
+            mg.canBatch === true,
+            'U1 SimilarSpellsEngine: mixed group marks funcMatchWithKeeper per member (function match true, name-only false)');
+
+        // Keep first & exclude rest on that card: only ModA's spell goes to the blacklist
+        var batched = null;
+        uBox.document = {
+            createElement: function (t) { return self._fakeEl(t); },
+            createDocumentFragment: function () { var f = self._fakeEl('#frag'); f._isFrag = true; return f; },
+            getElementById: function () { return null; },
+            querySelectorAll: function () { return []; }
+        };
+        uBox.addSpellsToBlacklistBatch = function (list) { batched = list; };
+        var card = Finder._buildCard(mg, []);
+        var keepBtn = card.children[0].children[1];
+        if (keepBtn && keepBtn.listeners.click) keepBtn.listeners.click[0]();
+        this.check(!!batched && batched.length === 1 && batched[0].plugin === 'ModA.esp',
+            'U1 SimilarSpellsFinder: "Keep first, exclude rest" never batch-excludes a name-only member');
+
+        // A name-only neighbour alone (no function match with the keeper) keeps the batch button off
+        var nameOnlyMix = Engine.findGroups([mixedSpells[0], mixedSpells[2]], { mode: 'all', crossPluginOnly: true });
+        this.check(nameOnlyMix.groups.length === 1 && nameOnlyMix.groups[0].canBatch === false &&
+            nameOnlyMix.groups[0].batchBlockReason === 'nameOnly',
+            'U1 SimilarSpellsEngine: no member matching the keeper by function -> batch blocked (nameOnly)');
+
+        // Exclude / Restore re-render from the cached grouping (no second findGroups pass)
+        var listEl = this._fakeEl('div');
+        listEl.scrollTop = 120;
+        var summaryEl = this._fakeEl('div');
+        uBox.document.getElementById = function (id) {
+            if (id === 'blacklist-similar-list') return listEl;
+            if (id === 'blacklist-similar-summary') return summaryEl;
+            return null;
+        };
+        uBox.state = { lastSpellData: { spells: mixedSpells } };
+        uBox.settings = { spellBlacklist: [], pluginWhitelist: [] };
+        var computeCalls = 0;
+        var realCompute = Engine.computeGroups;
+        Engine.computeGroups = function (s, o) { computeCalls++; return realCompute.call(Engine, s, o); };
+        Finder._cacheKey = '';
+        Finder._cachedResult = null;
+        Finder._resetScroll = false;
+        Finder.render();
+        uBox.settings.spellBlacklist.push({ formId: '0x05000A01' });   // Exclude ModA's spell
+        Finder.render();
+        var afterExclude = Finder._cachedResult;
+        uBox.settings.spellBlacklist = [];                              // Restore
+        Finder.render();
+        this.check(computeCalls === 1 && afterExclude === Finder._cachedResult,
+            'U1 SimilarSpellsFinder: Exclude/Restore re-render without recomputing the pairwise groups (' + computeCalls + ' pass)');
+        this.check(listEl.scrollTop === 120,
+            'U1 SimilarSpellsFinder: the list keeps its scroll position across a re-render');
+        uBox.settings.spellBlacklist = [{ formId: '0x0001C789' }];     // keeper excluded -> batch off, still cached
+        Finder.render();
+        this.check(computeCalls === 1 && Finder._cachedResult.groups[0].canBatch === false &&
+            Finder._cachedResult.groups[0].batchBlockReason === 'keeperExcluded',
+            'U1 SimilarSpellsFinder: the keeper excluded turns the batch off from the cached grouping');
+        Engine.computeGroups = realCompute;
+
+        // ---- U2: Ctrl+Z in a text field (or with a dialog open) is not a tree undo ----
+        var keyHandlers = [];
+        var openModal = null;
+        var emBox = {
+            document: {
+                readyState: 'complete',
+                activeElement: { tagName: 'BODY' },
+                addEventListener: function (t, f) { if (t === 'keydown') keyHandlers.push(f); },
+                removeEventListener: function () {},
+                querySelector: function (sel) { return sel === '.modal:not(.hidden)' ? openModal : null; },
+                getElementById: function () { return null; }
+            },
+            window: { addEventListener: function () {} },
+            state: { currentTab: 'spellTree' },
+            settings: {},
+            console: { log: function () {}, warn: function () {}, error: function () {} },
+            setTimeout: function () { return 0; }
+        };
+        vm.runInNewContext(fs.readFileSync(path.join(modDir, 'editMode.js'), 'utf8'), emBox, { filename: 'editMode.js' });
+        var EM = emBox.EditMode;
+        var undos = 0;
+        EM.undo = function () { undos++; };
+        EM.isActive = true;
+        EM.installKeyboardHandler();
+        var press = function () { var ev = { ctrlKey: true, key: 'z', preventDefault: function () {} }; keyHandlers[keyHandlers.length - 1](ev); };
+        emBox.document.activeElement = { tagName: 'INPUT' };
+        press();
+        var inInput = undos;
+        emBox.document.activeElement = { tagName: 'DIV', isContentEditable: true };
+        press();
+        var inEditable = undos;
+        emBox.document.activeElement = { tagName: 'BODY' };
+        openModal = {};
+        press();
+        var withModal = undos;
+        openModal = null;
+        emBox.state.currentTab = 'settings';
+        press();
+        var otherTab = undos;
+        emBox.state.currentTab = 'spellTree';
+        press();
+        this.check(inInput === 0 && inEditable === 0 && withModal === 0 && otherTab === 0 && undos === 1,
+            'U2 EditMode: Ctrl+Z ignored in INPUT / contentEditable / open modal / other tab, undoes on the tree');
+
+        // ---- U3: showSelectionPath off keeps the selected path's lines; clear() drops the path sets ----
+        var lineTos = 0, drawImages = 0;
+        var fakeCtx = {
+            beginPath: function () {}, moveTo: function () {}, lineTo: function () { lineTos++; },
+            quadraticCurveTo: function () { lineTos++; }, stroke: function () {}, fill: function () {},
+            setLineDash: function () {}, save: function () {}, restore: function () {},
+            translate: function () {}, rotate: function () {}, drawImage: function () { drawImages++; },
+            arcTo: function () {}, closePath: function () {}, lineTo2: null
+        };
+        var nA = { id: 'A', x: 0, y: 0, state: 'locked', school: 'Destruction' };
+        var nB = { id: 'B', x: 50, y: 0, state: 'locked', school: 'Destruction' };
+        var ix = { roots: [], from: [nA], to: [nB], keys: ['A->B'], vis: [], edgePick: [], maxSpan: 50, edgeCells: null };
+        var edgeBox = {
+            CanvasRenderer: {
+                nodes: [], edges: [{ from: 'A', to: 'B' }], CURVE_BULGE: 0.2, _lodTier: 'full', zoom: 1,
+                EDGE_GLOW_MIN_ZOOM: 1, _learningPathNodes: null, hoveredNode: null, _hoverPathEdges: null,
+                selectedNode: null, _selectedPathEdges: new Set(['A->B']), _selectedPathNodes: new Set(['A', 'B']),
+                _learningColor: function () { return '#0f0'; }, _cullIndex: function () { return ix; },
+                _edgesInBox: function () { return -1; }, _getSchoolColor: function () { return '#abc'; },
+                _backdrop: function () { return '#000'; }
+            },
+            TreeStyle: {
+                tokens: { frontierEdgeAlpha: 0, lockedEdgeColor: '#555', lockedEdgeAlpha: 0.5, dimEdgeColor: '#333',
+                    edgeBreaks: 0, selectedPathColor: '#fff', selectedPathWidth: 2, selectedPathAlpha: 1, hoverPathAlpha: 0.5,
+                    edgeGlow: 0, unlockedEdgeWidth: 2, unlockedEdgeAlpha: 1 },
+                bowBulge: function () { return 0; }, handAmount: function () { return 0; },
+                inkStipple: function () { return null; }, inkDash: function () { return null; },
+                edgeCutWidth: function () { return 0; }, edgeBow: function () { return 0; }, edgeBowFrom: function () { return 0; }
+            },
+            settings: { showSelectionPath: false, showBaseConnections: true },
+            state: { treeData: {} },
+            document: {
+                createElement: function () {
+                    return { width: 0, height: 0, getContext: function () { return fakeCtx; } };
+                }
+            },
+            console: { log: function () {} }
+        };
+        vm.runInNewContext(fs.readFileSync(path.join(modDir, 'canvasRendererEdges.js'), 'utf8'), edgeBox, { filename: 'canvasRendererEdges.js' });
+        var CR = edgeBox.CanvasRenderer;
+        CR.renderEdges(fakeCtx, -100, 100, -100, 100);
+        var offLines = lineTos;
+        lineTos = 0;
+        edgeBox.settings.showSelectionPath = true;
+        CR.renderEdges(fakeCtx, -100, 100, -100, 100);
+        this.check(offLines === 1 && lineTos === 1,
+            'U3 renderEdges: a selected path\'s line is still drawn with showSelectionPath off (off ' + offLines + ', on ' + lineTos + ')');
+
+        // A chain to a hard prerequisite far off screen: only the links inside the view are drawn
+        var far = { id: 'F', x: -5000, y: 0, state: 'locked', school: 'Destruction' };
+        var sel = { id: 'S', x: 5000, y: 0, state: 'locked', school: 'Destruction', hardPrereqs: ['F'] };
+        CR._nodeMap = new Map([['F', far]]);
+        CR.selectedNode = sel;
+        CR._selectedPathEdges = null;
+        drawImages = 0;
+        CR.renderEdges(fakeCtx, -100, 100, -100, 100);
+        var tr = CR._clipSegmentT(-1000, 0, 2000, 0, -10, 10, -10, 10);
+        this.check(drawImages > 0 && drawImages < 60 && tr && Math.abs(tr[0] - 0.495) < 1e-9 && Math.abs(tr[1] - 0.505) < 1e-9 &&
+            CR._clipSegmentT(0, 50, 10, 0, -10, 10, -10, 10) === null,
+            'U3 renderEdges: chain links clipped to the view (' + drawImages + ' of ~1739 drawn), _clipSegmentT exact');
+
+        var v2Box = { window: {}, console: { log: function () {} } };
+        vm.runInNewContext(fs.readFileSync(path.join(modDir, 'canvasRendererV2.js'), 'utf8'), v2Box, { filename: 'canvasRendererV2.js' });
+        var CR2 = v2Box.CanvasRenderer;
+        CR2._selectedPathEdges = new Set(['A->B']);
+        CR2._selectedPathNodes = new Set(['A']);
+        CR2._hoverPathEdges = new Set(['A->B']);
+        CR2._hoverPathNodes = new Set(['A']);
+        CR2.clear();
+        this.check(CR2._selectedPathEdges === null && CR2._selectedPathNodes === null &&
+            CR2._hoverPathEdges === null && CR2._hoverPathNodes === null,
+            'U3 CanvasRenderer.clear: drops the selected and hover path sets of the old tree');
+
+        // ---- U7: a requested jump (forceFocus) moves the camera even with focusOnClick off ----
+        var focused = 0;
+        var fBox = {
+            CanvasRenderer: { _buildSelectedPathToRoot: function () {}, rotateSchoolToTop: function () {} },
+            TreeCamera: { focusNode: function () { focused++; } },
+            settings: { focusOnClick: false, focusRotate: false },
+            console: { log: function () {} },
+            CustomEvent: function (t, o) { this.type = t; this.detail = o && o.detail; },
+            window: { dispatchEvent: function () {} }
+        };
+        vm.runInNewContext(fs.readFileSync(path.join(modDir, 'canvasRendererSelect.js'), 'utf8'), fBox, { filename: 'canvasRendererSelect.js' });
+        fBox.CanvasRenderer.selectNodeAndFocus({ id: 'N1', school: 'Destruction' });
+        var plainClick = focused;
+        fBox.CanvasRenderer.selectNodeAndFocus({ id: 'N1', school: 'Destruction' }, { forceFocus: true });
+        this.check(plainClick === 0 && focused === 1,
+            'U7 selectNodeAndFocus: forceFocus moves the camera with focusOnClick off; a plain click does not');
     }
 };
 

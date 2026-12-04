@@ -96,6 +96,9 @@
             var self = this;
 
             this.canvas.addEventListener('mousedown', function(e) {
+                // A press on the tree closes an open Find Spell list (findSpell.js); here
+                // rather than in onMouseDown, which edit mode replaces
+                if (typeof dismissFindSpell === 'function') dismissFindSpell();
                 self.onMouseDown(e);
             });
 
@@ -111,11 +114,20 @@
             });
 
             this.canvas.addEventListener('mouseleave', function(e) {
-                self.onMouseUp(e);
-                // No more mousemove will come: the cursor is on the details bar
-                // or outside the panel, so the spell under it is no longer hovered
+                // The cursor is on the tool bar, the details bar or outside the panel:
+                // the spell under it is no longer hovered. A pan goes on (window
+                // mousemove below); the window mouseup, blur, Escape and the buttons-0
+                // check let go of it. An edit mode drag (spell, globe, pen, eraser)
+                // still ends here: nothing else would end it on focus loss.
+                if (self._editGestureActive()) self.onMouseUp(e);
                 self._setHoveredNode(null, e);
             });
+
+            // While the tree is held, the cursor crossing an element laid over the
+            // canvas keeps panning it; on the canvas itself its own listener does.
+            window.addEventListener('mousemove', function(e) {
+                if (self.isPanning && e.target !== self.canvas) self.onMouseMove(e);
+            }, true);
 
             // A release that lands anywhere else (the details bar that just opened,
             // a button, outside the panel) must still let go of the tree. Heard in
@@ -320,8 +332,12 @@
 
                 if (!this._panRafPending) {
                     this._panRafPending = true;
-                    requestAnimationFrame(function() {
+                    this._panRafId = requestAnimationFrame(function() {
                         self._panRafPending = false;
+                        self._panRafId = 0;
+                        // Released (or the wheel took over) before this frame: the
+                        // pending pan was applied or dropped there, not here
+                        if (!self.isPanning) return;
                         self.panX = self._pendingPanX;
                         self.panY = self._pendingPanY;
                         // A frame, but not "the tree changed": _drawTree sees the
@@ -377,10 +393,33 @@
             if (typeof DetailsPeek !== 'undefined') DetailsPeek.hover(node);
         },
 
+        /** An edit mode gesture (spell or globe drag, pen line, eraser stroke) is under way. */
+        _editGestureActive: function() {
+            return typeof EditMode !== 'undefined' && !!EditMode.isActive &&
+                !!(EditMode.isDragging || EditMode.isPenDrawing || EditMode.isErasing);
+        },
+
+        /**
+         * The pan frame still queued (onMouseMove): put its position in now, or drop it,
+         * and cancel it, so it cannot move the tree after a release or over a wheel zoom.
+         * @param {boolean} apply
+         */
+        _settlePendingPan: function(apply) {
+            if (!this._panRafPending) return;
+            if (apply) {
+                this.panX = this._pendingPanX;
+                this.panY = this._pendingPanY;
+            }
+            if (this._panRafId && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(this._panRafId);
+            this._panRafId = 0;
+            this._panRafPending = false;
+        },
+
         /** Let go of the tree whatever the mouse did (panel hidden, focus lost, Escape). */
         releasePointer: function(reason) {
             if (!this.isPanning) return;
             console.log('[CanvasRenderer] Let go of the tree: ' + reason);
+            this._settlePendingPan(true);
             this.isPanning = false;
             this._dragMoved = false;
             if (this.canvas) this.canvas.style.cursor = 'grab';
@@ -403,6 +442,7 @@
                     }, this.CLICK_WAIT_MS);
                 }
             }
+            if (this.isPanning) this._settlePendingPan(true);
             this.isPanning = false;
             this.canvas.style.cursor = this.hoveredNode ? 'pointer' : 'grab';
             this.__needsRender = true;
@@ -410,8 +450,12 @@
         },
 
         onWheel: function(e) {
+            // A sideways scroll (tilt wheel, touchpad) has no deltaY: not a zoom out
+            if (!e.deltaY) return;
             // User takes control: stop any camera focus animation in flight
             if (typeof TreeCamera !== 'undefined') TreeCamera.cancel();
+            // A queued pan frame is put in first, so the zoom below starts from it
+            this._settlePendingPan(true);
 
             var zoomFactor = e.deltaY < 0 ? 1 + this.WHEEL_ZOOM_STEP : 1 / (1 + this.WHEEL_ZOOM_STEP);
             var newZoom = this.zoom * zoomFactor;
@@ -424,6 +468,16 @@
             this.panX = mouseX - (mouseX - this.panX) * (newZoom / this.zoom);
             this.panY = mouseY - (mouseY - this.panY) * (newZoom / this.zoom);
             this.zoom = newZoom;
+
+            if (this.isPanning) {
+                // A pan in progress goes on from the zoomed view, not the one it started on
+                this.panStartX = e.clientX - this.panX;
+                this.panStartY = e.clientY - this.panY;
+            } else {
+                // The spell under the cursor changed with the zoom: hover and tooltip follow
+                var hw = this.screenToWorld(e.clientX - rect.left, e.clientY - rect.top);
+                this._setHoveredNode(this.findNodeAt(hw.x, hw.y), e);
+            }
 
             // A frame with the layer stretched (_drawTree); once the wheel has been
             // still for WHEEL_SETTLE_MS a last frame repaints it at the new zoom

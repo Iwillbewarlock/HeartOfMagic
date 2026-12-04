@@ -119,6 +119,10 @@ public:
                            bool a_debugLevel = false);
     void AddXP(RE::FormID targetSpellId, float amount);
     void AddXP(const std::string& formIdStr, float amount);  // String overload for DEST integration
+    // AddXP, then the XP it really added (ProgressionMath::ActualRise): less than asked at the
+    // top, 0 on a spell already at 100% or with no required XP. What a cast, AddSourcedXP and
+    // a tome's read count and report.
+    float AddXPMeasured(RE::FormID targetSpellId, float amount);
     // ISL study XP: recorded without the early grant (ISL teaches the spell itself),
     // all study XP of a spell capped at its unlock-threshold share (tracked under
     // kStudySource in shareModded, so the co-save keeps it), and never taking the
@@ -393,10 +397,6 @@ private:
     // same school or any (OnSpellCast's source, single mode's order)
     ProgressionMath::CastSource ClassifyCast(const std::string& targetSchool, RE::FormID targetId,
                                              const std::string& castSchool, RE::FormID castSpellId) const;
-
-    // AddXP, then the XP it really added (ProgressionMath::ActualRise): less than asked at the
-    // top, 0 on a spell already at 100%. What a cast and AddSourcedXP count and report.
-    float AddXPMeasured(RE::FormID targetSpellId, float amount);
 
     // AddSourcedXP / AddInternalSourcedXP: internalCaller lets the internal names through
     float AddSourcedXPImpl(RE::FormID targetId, float amount, const std::string& sourceName, bool internalCaller);

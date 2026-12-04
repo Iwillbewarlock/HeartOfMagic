@@ -9,7 +9,8 @@
  *  - the card appears after the cursor has rested DWELL_MS on a spell, and
  *    goes back to the selected spell GRACE_MS after it left (moving onto the
  *    panel itself keeps the preview, so its links can be pressed)
- *  - while previewing, Learn/Unlock cannot be pressed and the card says so
+ *  - while previewing, Learn/Unlock stay pressable for a spell that can take
+ *    them: the press selects the previewed spell first (adopt), then runs
  *  - with the preview on the panel never closes: with nothing selected it
  *    shows a hint instead, so the bar under the tree cannot suddenly cover
  *    the spell the cursor is on (the canvas gets no mousemove once it does)
@@ -42,6 +43,14 @@ var DetailsPeek = {
             panel.addEventListener('mouseleave', function() {
                 if (self.peekNode) self._startGrace();
             });
+            // Learn/Unlock pressed on a preview: capture runs before the button's own
+            // handler (onLearnClick / onUnlockClick act on state.selectedNode), so the
+            // previewed spell is selected first and the press then acts on it
+            panel.addEventListener('click', function(e) {
+                if (!self.peekNode || !e.target || typeof e.target.closest !== 'function') return;
+                var btn = e.target.closest('#learn-btn, #unlock-btn');
+                if (btn && !btn.disabled) self.adopt();
+            }, true);
         }
 
         console.log('[DetailsPeek] Initialized');
@@ -94,6 +103,23 @@ var DetailsPeek = {
             self._dwellTimer = null;
             self._show(node);
         }, this.DWELL_MS);
+    },
+
+    /**
+     * Select the previewed spell as a click on it would (the tree's highlight, the
+     * card, locks revealed), so Learn/Unlock pressed on its preview act on it.
+     * @returns {boolean} whether a previewed spell was selected
+     */
+    adopt: function() {
+        var node = this.peekNode;
+        if (!node) return false;
+        if (typeof CanvasRenderer !== 'undefined' && typeof CanvasRenderer.selectNodeAndFocus === 'function' && CanvasRenderer.canvas) {
+            // Its nodeSelected event shows the card (showSpellDetails) right away
+            CanvasRenderer.selectNodeAndFocus(node);
+        }
+        // No canvas, or no listener took it: select directly
+        if (state.selectedNode !== node && typeof showSpellDetails === 'function') showSpellDetails(node);
+        return state.selectedNode === node;
     },
 
     /** A spell was selected (or the selection dropped): no preview is pending */

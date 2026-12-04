@@ -180,6 +180,7 @@ void UIManager::RegisterListeners()
 
     // Clipboard
     host.RegisterListener("GetClipboard", OnGetClipboard);
+    host.RegisterListener("SetClipboard", OnSetClipboard);
 
     // Panel log lines
     host.RegisterListener("LogMessage", OnLogMessage);

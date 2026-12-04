@@ -200,6 +200,14 @@ namespace
         Expect(!HomStyle::Build(std::string(R"({"showRootSpellNames":false})"), {}).showRootSpellNames, "showRootSpellNames false: off");
         Expect(HomStyle::Build(std::string(R"({"showRootSpellNames":true})"), {}).showRootSpellNames, "showRootSpellNames true: on");
 
+        // Reverse unlock (UIManagerConfig.cpp ReadReverseUnlockSettings, SafeJsonValue<bool>: only a bool counts)
+        const auto noKeys = HomStyle::Build(std::string(R"({})"), {});
+        Expect(noKeys.reverseUnlock && !noKeys.reverseUnlockToRoot, "reverseUnlock: no keys - on, reverseUnlockToRoot off (HoM defaults)");
+        const auto bothSet = HomStyle::Build(std::string(R"({"reverseUnlock":false,"reverseUnlockToRoot":true})"), {});
+        Expect(!bothSet.reverseUnlock && bothSet.reverseUnlockToRoot, "reverseUnlock false: off; reverseUnlockToRoot true: on");
+        const auto wrongTypes = HomStyle::Build(std::string(R"({"reverseUnlock":0,"reverseUnlockToRoot":1})"), {});
+        Expect(wrongTypes.reverseUnlock && !wrongTypes.reverseUnlockToRoot, "numbers are not bools: both keep HoM's defaults (on, off)");
+
         const auto badValues = HomStyle::Build(std::string(R"({"designPreset":"p","revealName":"10","heartRingColor":"gold",
                                                               "schoolColors":{"Destruction":5}})"),
             { { "p", R"({"tree":{"labelMaxChars":0,"focusStroke":"bright","schoolInk":2}})" } });

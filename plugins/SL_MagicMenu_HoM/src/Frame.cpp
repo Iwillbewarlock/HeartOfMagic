@@ -160,7 +160,8 @@ namespace HomAddon
             }
             const auto& node = Data().tree.nodes[menu.selected];
             const auto look = Spells::LookOf(a_snapshot, menu.selected);
-            if (look.state != State::kAvailable) {
+            // kLearning: known early, not the target now - picked again to go on mastering it
+            if (look.state != State::kAvailable && look.state != State::kLearning) {
                 logger::info("HoM block: set target - {} is {}, not learnable", Spells::NodeName(menu.selected), Spells::StateText(look.state));
                 return;
             }

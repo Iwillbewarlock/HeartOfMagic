@@ -318,8 +318,8 @@ namespace Librarian::SpellResearchMemory
         // Cheat mode (unlock, relock, XP edits) is not practice: nothing becomes memory while it is on
         if (!g_settings.practiceToMemory || g_settings.cheatMode) return;
         // Each boundary pays once per spell (SLSM): a progress reset (RelockSpell, SetSpellXP 0) practised
-        // again pays nothing. A boundary crossed by a non-cast source (a tome, passive, ISL study) pays
-        // nothing then and stays unpaid, so a later cast over it (after a reset) still pays it.
+        // again pays nothing. A boundary crossed by another non-practice source (passive, ISL study) pays
+        // nothing then and stays unpaid, so a later cast/tome over it (after a reset) still pays it.
         const int crossed = MM::BoundariesCrossed(progressBefore, progressAfter);
         if (crossed == 0) return;
         const auto* spell = RE::TESForm::LookupByID<RE::SpellItem>(spellId);

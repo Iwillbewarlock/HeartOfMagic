@@ -270,7 +270,7 @@ var SpellCardNeedsTest = {
         var view = this._file('spellCardView.js');
         this.check(/learnBtnEl\.disabled = node\.state === 'locked';/.test(view) && /SpellCardNeeds\.render\(node, \{ preview: preview, progressPercent: progressPercent, weakenedPower: isWeakened \? effectiveness : null \}\)/.test(view),
             'Sources: renderSpellCard keeps a locked Learn off and hands the 1.6 weakened power to the state line');
-        this.check(/SpellCardNeeds\.refresh\(node, preview\)/.test(progress) && /learnBtn\.disabled = preview;/.test(progress) &&
+        this.check(/SpellCardNeeds\.refresh\(node, preview\)/.test(progress) && /learnBtn\.disabled = false;/.test(progress) &&
             /EditMode\] Activated/.test(this._file('editMode.js')) && /undoStack = \[\];[\s\S]{0,300}showSpellDetails\(state\.selectedNode\)[\s\S]{0,80}\[EditMode\] Activated/.test(this._file('editMode.js')),
             'Sources: every progress-only redraw (updateDetailsProgression) redraws the lower part of the card and turns Learn back on; entering edit mode redraws the open card');
         var css = this._file('../panel-card.css');

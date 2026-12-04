@@ -22,6 +22,7 @@ var _findSpellFiltered = [];
 // Typing waits this long before the list is made again (a tree has ~1,500 spells)
 var FIND_SPELL_DEBOUNCE_MS = 80;
 var _findSpellTimer = null;
+var _findSpellShortcutBound = false;
 
 function initializeFindSpell() {
     var searchInput = document.getElementById('find-spell-search');
@@ -56,6 +57,26 @@ function initializeFindSpell() {
             confirmFindSpell();
         }
     });
+
+    if (!_findSpellShortcutBound) {
+        _findSpellShortcutBound = true;
+        document.addEventListener('keydown', onFindSpellShortcut);
+    }
+}
+
+/** Ctrl+F on the tree tab (no dialog open) opens Find Spell with the field focused */
+function onFindSpellShortcut(e) {
+    if (!e.ctrlKey || e.altKey || e.metaKey) return;
+    if (!(e.key === 'f' || e.key === 'F' || e.keyCode === 70)) return;
+    if (typeof state !== 'undefined' && state && state.currentTab && state.currentTab !== 'spellTree') return;
+    if (document.querySelector && document.querySelector('.modal:not(.hidden)')) return;
+    e.preventDefault();
+    if (isFindSpellOpen()) {
+        var searchInput = document.getElementById('find-spell-search');
+        if (searchInput) searchInput.focus();
+    } else {
+        openFindSpell();
+    }
 }
 
 /** Shown: not hidden, and on the tree tab (a dropdown out of sight is not open) */
@@ -258,7 +279,9 @@ function smoothPanToNode(targetNode) {
 
     // Preferred path: TreeCamera handles rotation-aware centering + selection
     if (typeof TreeCamera !== 'undefined' && CanvasRenderer.canvas) {
+        // A search result is a jump the player asked for: it moves even with focusOnClick off
         CanvasRenderer.selectNodeAndFocus(node, {
+            forceFocus: true,
             onComplete: function() { _findSpellFoundStatus(node); }
         });
         return;

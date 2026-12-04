@@ -1289,6 +1289,7 @@ window.onPanelHiding = function() {
     window._panelVisible = false;
     if (typeof dismissFindSpell === 'function') dismissFindSpell();   // closed by the hotkey too
     if (typeof ResetConfirm !== 'undefined') ResetConfirm.disarm();   // an armed Reset is not armed on reopening
+    if (typeof PanelOpenSetting !== 'undefined' && PanelOpenSetting.cancelListening) PanelOpenSetting.cancelListening();   // no hotkey capture left waiting
     if (document.body) document.body.classList.add('panel-hidden');   // CSS animations pause (patch-ui.css)
     // What the tree shows now: opening again repaints it only if that changed
     if (typeof OpenRefreshGate !== 'undefined') OpenRefreshGate.onHide();

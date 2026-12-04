@@ -387,9 +387,23 @@ var BlacklistByPlugin = {
             this._visibleLimit = this.PAGE_SIZE;
         }
 
+        // An exclude/restore redraws both lists: they stay where the player had scrolled
+        // (the spell list only while the same plugin is shown)
+        var leftEl = document.getElementById('blacklist-esp-list');
+        var rightEl = document.getElementById('blacklist-esp-spells');
+        var leftTop = leftEl ? leftEl.scrollTop : 0;
+        var rightTop = rightEl ? rightEl.scrollTop : 0;
+        var samePlugin = this._fold(this._selectedPlugin) === this._lastRenderedPlugin;
+
         this._renderLeftPane(filteredGroups, allGroups.length === 0);
         this._renderRightPane(allGroups);
+
+        if (leftEl && leftTop) leftEl.scrollTop = leftTop;
+        if (rightEl && rightTop && samePlugin) rightEl.scrollTop = rightTop;
     },
+
+    /** The plugin whose spells the right pane last showed (folded), for keeping its scroll */
+    _lastRenderedPlugin: null,
 
     _findGroup: function(groups, pluginName) {
         if (!pluginName) return null;
@@ -477,6 +491,7 @@ var BlacklistByPlugin = {
         var listEl = document.getElementById('blacklist-esp-spells');
         var spellInput = document.getElementById('blacklist-esp-spell-search');
         if (!headerEl || !listEl) return;
+        this._lastRenderedPlugin = this._fold(this._selectedPlugin);
 
         var group = this._findGroup(allGroups, this._selectedPlugin);
         if (!group) {

@@ -28,6 +28,7 @@ var SimilarSpellsFinder = {
     _cacheLen: -1,
     _cacheKey: '',
     _cachedResult: null,
+    _resetScroll: false,
 
     // Delegate pure helpers so existing callers/tests keep working
     findGroups: function (spells, opts) { return SimilarSpellsEngine.findGroups(spells, opts); },
@@ -63,6 +64,7 @@ var SimilarSpellsFinder = {
         this.clearTimers();
         this._visibleLimit = this.PAGE_SIZE;
         this._cacheKey = '';
+        this._resetScroll = true;
         this.render();
         var inp = document.getElementById('blacklist-similar-search');
         if (inp) inp.focus();
@@ -72,7 +74,7 @@ var SimilarSpellsFinder = {
         var modal = typeof document !== 'undefined' ? document.getElementById('blacklist-modal') : null;
         var pane = typeof document !== 'undefined' ? document.getElementById('blacklist-tab-similar') : null;
         if (!modal || modal.classList.contains('hidden') || !pane || pane.classList.contains('hidden')) return;
-        this._cacheKey = '';
+        // No cache reset: a blacklist change re-renders from the cached grouping (see render).
         this.render();
     },
 
@@ -86,6 +88,7 @@ var SimilarSpellsFinder = {
             modeBtns[i].addEventListener('click', function () {
                 self._mode = this.getAttribute('data-sim-mode') || 'all';
                 self._visibleLimit = self.PAGE_SIZE;
+                self._resetScroll = true;
                 self._cacheKey = '';
                 self.render();
             });
@@ -97,6 +100,7 @@ var SimilarSpellsFinder = {
             crossToggle.addEventListener('change', function () {
                 self._crossPluginOnly = this.checked;
                 self._visibleLimit = self.PAGE_SIZE;
+                self._resetScroll = true;
                 self._cacheKey = '';
                 self.render();
             });
@@ -107,6 +111,7 @@ var SimilarSpellsFinder = {
             schoolSel.addEventListener('change', function () {
                 self._schoolFilter = this.value || 'all';
                 self._visibleLimit = self.PAGE_SIZE;
+                self._resetScroll = true;
                 self.render();
             });
         }
@@ -119,6 +124,7 @@ var SimilarSpellsFinder = {
                 self._searchTimer = setTimeout(function () {
                     self._search = v;
                     self._visibleLimit = self.PAGE_SIZE;
+                    self._resetScroll = true;
                     self.render();
                 }, self.DEBOUNCE_MS);
             });
@@ -149,6 +155,8 @@ var SimilarSpellsFinder = {
         var listEl = typeof document !== 'undefined' ? document.getElementById('blacklist-similar-list') : null;
         var summaryEl = typeof document !== 'undefined' ? document.getElementById('blacklist-similar-summary') : null;
         if (!listEl) return;
+        var keepScroll = this._resetScroll ? 0 : (listEl.scrollTop || 0);
+        this._resetScroll = false;
 
         var modeBtns = document.querySelectorAll('#blacklist-similar-modes .hom-sim-mode-btn');
         for (var mi = 0; mi < modeBtns.length; mi++) {
@@ -167,25 +175,26 @@ var SimilarSpellsFinder = {
 
         var bl = (typeof settings !== 'undefined' && settings.spellBlacklist) || [];
         var wl = (typeof settings !== 'undefined' && settings.pluginWhitelist) || [];
-        var blSig = bl.map(function (e) {
-            return e ? ((e.plugin || '') + ':' + (e.localFormId || e.formId || '')) : '';
-        }).join(',');
-        var wlOffSig = wl.filter(function (e) { return e && e.enabled === false; })
-            .map(function (e) { return e.plugin || ''; }).join(',');
-        var cacheKey = this._mode + '|' + (this._crossPluginOnly ? '1' : '0') + '|' + blSig + '|' + wlOffSig;
+        // The pairwise grouping is cached by scan + mode + cross-plugin + the blacklisted spells it
+        // includes (inclusionKey); Exclude/Restore on a tome spell only re-runs applyBatchState.
+        var cacheKey = this._mode + '|' + (this._crossPluginOnly ? '1' : '0') + '|' +
+            SimilarSpellsEngine.inclusionKey(spells, bl);
         if (this._cacheRef !== spells || this._cacheLen !== spells.length || this._cacheKey !== cacheKey || !this._cachedResult) {
-            this._cachedResult = SimilarSpellsEngine.findGroups(spells, {
+            this._cachedResult = SimilarSpellsEngine.computeGroups(spells, {
                 mode: this._mode,
                 crossPluginOnly: this._crossPluginOnly,
-                blacklist: bl,
-                whitelist: wl
+                blacklist: bl
             });
             this._cacheRef = spells;
             this._cacheLen = spells.length;
             this._cacheKey = cacheKey;
         }
 
-        var res = this._cachedResult;
+        var res = SimilarSpellsEngine.applyBatchState(this._cachedResult, {
+            crossPluginOnly: this._crossPluginOnly,
+            blacklist: bl,
+            whitelist: wl
+        });
         var term = (this._search || '').trim().toLowerCase();
         var schoolFilter = this._schoolFilter;
         var filtered = res.groups.filter(function (g) {
@@ -238,6 +247,7 @@ var SimilarSpellsFinder = {
             frag.appendChild(moreRow);
         }
         listEl.appendChild(frag);
+        listEl.scrollTop = keepScroll;
     },
 
     _buildCard: function (group, bl) {
@@ -265,8 +275,11 @@ var SimilarSpellsFinder = {
             keepBtn.disabled = true;
             keepBtn.title = this._batchBlockTooltip(group.batchBlockReason);
         } else {
+            // Only members whose effects match the keeper's: a name-only neighbour in a mixed
+            // group may be a different spell and is left for the per-row Exclude.
             var remaining = [];
             for (var ri = 1; ri < group.members.length; ri++) {
+                if (group.members[ri].funcMatchWithKeeper !== true) continue;
                 var sp = group.members[ri].spell;
                 if (!(typeof BlacklistByPlugin !== 'undefined' && BlacklistByPlugin.isSpellBlacklisted(sp, bl))) {
                     remaining.push(sp);

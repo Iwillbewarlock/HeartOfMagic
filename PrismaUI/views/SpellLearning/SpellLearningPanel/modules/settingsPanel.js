@@ -123,6 +123,7 @@ function initializeSettings() {
         verboseToggle.checked = settings.verboseLogging;
         verboseToggle.addEventListener('change', function() {
             settings.verboseLogging = this.checked;
+            autoSaveSettings();
         });
     }
     
@@ -150,6 +151,7 @@ function initializeSettings() {
                 CanvasRenderer.showDebugGrid = this.checked;
                 CanvasRenderer._needsRender = true;
             }
+            autoSaveSettings();
         });
     }
     
@@ -164,6 +166,7 @@ function initializeSettings() {
             settings.developerMode = this.checked;
             console.log('[SpellLearning] Developer mode:', settings.developerMode);
             updateDeveloperModeVisibility(settings.developerMode);
+            autoSaveSettings();
         });
     }
     
@@ -205,6 +208,7 @@ function initializeSettings() {
         discoveryModeToggle.addEventListener('change', function() {
             settings.discoveryMode = this.checked;
             console.log('[SpellLearning] Discovery mode:', settings.discoveryMode);
+            autoSaveSettings();
             // Re-render tree to show/hide locked nodes
             if (state.treeData) {
                 WheelRenderer.render();
@@ -226,9 +230,12 @@ function initializeSettings() {
         showRootNamesToggle.addEventListener('change', function() {
             settings.showRootSpellNames = this.checked;
             console.log('[SpellLearning] Show root spell names:', settings.showRootSpellNames);
-            // Re-render tree
+            autoSaveSettings();
+            // Re-render the tree with the renderer in use (the canvas one in game)
             if (state.treeData) {
-                WheelRenderer.render();
+                if (typeof SmartRenderer !== 'undefined' && SmartRenderer.refresh) SmartRenderer.refresh();
+                else if (typeof CanvasRenderer !== 'undefined' && CanvasRenderer.refresh) CanvasRenderer.refresh();
+                else if (typeof WheelRenderer !== 'undefined') WheelRenderer.render();
             }
         });
     }
@@ -2778,7 +2785,25 @@ function setupBlacklistListeners() {
 
     if (closeBtn) closeBtn.onclick = function() { hideBlacklistModal(); };
     if (doneBtn) doneBtn.onclick = function() { hideBlacklistModal(); };
-    if (clearBtn) clearBtn.onclick = function() { clearBlacklist(); };
+    // A second click confirms (resetConfirm.js): one stray click does not wipe the list.
+    // ResetConfirm writes "Click again" into the button's .hom-label: the button's own
+    // text (and its data-i18n key) moves into one the first time
+    if (clearBtn && !clearBtn.querySelector('.hom-label')) {
+        var clearLabel = document.createElement('span');
+        clearLabel.className = 'hom-label';
+        var clearKey = clearBtn.getAttribute('data-i18n');
+        if (clearKey) {
+            clearLabel.setAttribute('data-i18n', clearKey);
+            clearBtn.removeAttribute('data-i18n');
+        }
+        clearLabel.textContent = clearBtn.textContent;
+        clearBtn.textContent = '';
+        clearBtn.appendChild(clearLabel);
+    }
+    if (clearBtn) clearBtn.onclick = function() {
+        if (typeof ResetConfirm !== 'undefined') ResetConfirm.click(clearBtn, clearBlacklist);
+        else clearBlacklist();
+    };
     if (backdrop) backdrop.onclick = function() { hideBlacklistModal(); };
 }
 

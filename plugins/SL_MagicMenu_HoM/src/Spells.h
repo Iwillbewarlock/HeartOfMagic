@@ -29,6 +29,9 @@ namespace Spells
         TreeData::Tree tree;
         std::vector<RE::FormID> gameIds;                             // per node: the runtime FormID, 0 = unresolved
         std::unordered_map<RE::FormID, std::vector<int>> byGameId;  // runtime FormID -> node indexes
+        // runtime FormID -> the runtime FormIDs of the spells listing it as a hard or soft prerequisite, each once (HoM's
+        // m_requiredBy, ProgressionManagerTargets.cpp): reverse unlock walks it (UnlockRules.h)
+        std::unordered_map<RE::FormID, std::vector<RE::FormID>> requiredBy;
     };
 
     /// Reads spell_tree.json and resolves its FormIDs (kDataLoaded). False when there is no tree.
@@ -67,6 +70,8 @@ namespace Spells
         std::unordered_map<std::string, SchoolState> schools;
         std::unordered_map<RE::FormID, SpellState> spells;
         std::size_t contentHash{};  // order-free hash of schools and spells (a refresh with the same content keeps the epoch)
+        // HoM's reverse unlock settings when it was read (config.json through the style read at each menu open), in the hash
+        bool reverseUnlock = true, reverseUnlockToRoot = false;
 
         [[nodiscard]] const SpellState* Spell(RE::FormID a_id) const;
         [[nodiscard]] RE::FormID Target(const std::string& a_school) const;
@@ -118,7 +123,8 @@ namespace Spells
 
     bool PrereqMastered(const Snapshot& a_snapshot, std::uint32_t a_saved, const std::string& a_school);
 
-    /// The school's non-dup nodes in the "available" state, ordered by tier, name, FormID (R key)
+    /// The school's non-dup nodes that can be made the target: "available", and "learning" (known early, not the target now,
+    /// picked again to go on mastering it), ordered by tier, name, FormID (R key)
     std::vector<int> Learnable(const Snapshot& a_snapshot, const std::string& a_school);
 
     const char* StateText(State a_state);

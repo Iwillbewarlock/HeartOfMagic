@@ -423,6 +423,7 @@ var TreeShapePanel = {
                 return;
             }
             var resetKey = t.getAttribute('data-reset');
+            if (resetKey && t.disabled) return;
             if (resetKey) {
                 var rrow = self._rowByKey(resetKey), pv = rrow ? self._presetValue(rrow) : undefined;
                 if (rrow && pv !== undefined) self._set(rrow, JSON.parse(JSON.stringify(pv)));
@@ -436,6 +437,13 @@ var TreeShapePanel = {
             if (key === null || idx === null || t.disabled) return;
             var row = self._rowByKey(key);
             if (row && row.options && row.options[Number(idx)]) self._set(row, row.options[Number(idx)][0]);
+        });
+        // Enter in the share code field applies the pasted code, as its Apply button does
+        el.addEventListener('keydown', function (e) {
+            var t = e.target;
+            if (!t || t.id !== 'ts_shareInput' || e.key !== 'Enter') return;
+            e.preventDefault();
+            if (typeof TreeShapeExtras !== 'undefined') TreeShapeExtras.applyShareCode();
         });
         var pickHelp = function (e) {
             var t = e.target;
@@ -484,8 +492,12 @@ var TreeShapePanel = {
                 }
             }
             var pv = self._presetValue(row);
+            var diverged = pv !== undefined && !self._sameValue(pv, v);
             var changed = document.getElementById(id + '_changed');
-            if (changed) changed.style.display = (pv !== undefined && !self._sameValue(pv, v)) ? '' : 'none';
+            if (changed) changed.style.display = diverged ? '' : 'none';
+            // Its reset only does something while the value differs from the preset's
+            var resetBtn = rowEl.querySelector('button[data-reset]');
+            if (resetBtn) resetBtn.disabled = !diverged;
             var rb = rowEl.querySelector('.tree-shape-rebuild');
             if (rb) rb.style.display = built ? '' : 'none';
         });

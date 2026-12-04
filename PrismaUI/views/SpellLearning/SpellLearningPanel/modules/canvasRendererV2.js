@@ -540,6 +540,11 @@ var CanvasRenderer = {
         this._activeDpr = 0;
         this.selectedNode = null;
         this.hoveredNode = null;
+        // Path highlights belong to the old tree's spells
+        this._selectedPathEdges = null;
+        this._selectedPathNodes = null;
+        this._hoverPathEdges = null;
+        this._hoverPathNodes = null;
 
         if (this.ctx && this.canvas) {
             this.ctx.setTransform(1, 0, 0, 1, 0, 0);

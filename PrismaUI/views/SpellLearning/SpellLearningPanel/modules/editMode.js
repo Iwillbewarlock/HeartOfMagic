@@ -383,11 +383,28 @@ var EditMode = {
         var self = this;
         this._keydownHandler = function(e) {
             if (e.ctrlKey && e.key === 'z' && self.isActive) {
+                if (!self._undoKeyAllowed()) return;
                 e.preventDefault();
                 self.undo();
             }
         };
         document.addEventListener('keydown', this._keydownHandler);
+    },
+
+    /**
+     * Ctrl+Z undoes a tree edit only while the tree has the keyboard: not in a text field
+     * (the field's own undo), not behind an open modal, not on another tab.
+     * @returns {boolean}
+     */
+    _undoKeyAllowed: function() {
+        var ae = document.activeElement;
+        if (ae) {
+            var tag = ae.tagName;
+            if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || ae.isContentEditable) return false;
+        }
+        if (document.querySelector && document.querySelector('.modal:not(.hidden)')) return false;
+        if (typeof state !== 'undefined' && state && state.currentTab && state.currentTab !== 'spellTree') return false;
+        return true;
     },
 
     /**
@@ -619,11 +636,42 @@ var EditMode = {
      * Handle click
      */
     handleClick: function(e) {
+        // The click that ends a real drag is not a selection
+        if (this._suppressNextClick) {
+            this._suppressNextClick = false;
+            return;
+        }
         // Prevent default click during active tool operations
         if (this.isDragging || this.isPenDrawing || this.isErasing) {
             return;
         }
         this._originalOnClick(e);
+    },
+
+    /** Screen pixels the pointer must travel before a press on a spell or globe becomes a drag. */
+    DRAG_THRESHOLD_PX: 3,
+
+    _beginDragTracking: function(e) {
+        this._dragStartClientX = e.clientX;
+        this._dragStartClientY = e.clientY;
+        this._dragMoved = false;
+    },
+
+    /** @returns {boolean} true once the pointer has left the click radius since the press */
+    _trackDragMove: function(e) {
+        if (!this._dragMoved) {
+            var dx = e.clientX - this._dragStartClientX;
+            var dy = e.clientY - this._dragStartClientY;
+            if (dx * dx + dy * dy > this.DRAG_THRESHOLD_PX * this.DRAG_THRESHOLD_PX) this._dragMoved = true;
+        }
+        return this._dragMoved;
+    },
+
+    /** The click event follows mouseup; swallow it, and clear the flag if no click comes. */
+    _suppressClickAfterDrag: function() {
+        var self = this;
+        this._suppressNextClick = true;
+        setTimeout(function() { self._suppressNextClick = false; }, 0);
     },
 
     // =========================================================================
@@ -641,6 +689,7 @@ var EditMode = {
             this.dragStartY = world.y;
             this.originalGlobeX = globe.x;
             this.originalGlobeY = globe.y;
+            this._beginDragTracking(e);
             CanvasRenderer.canvas.style.cursor = 'grabbing';
             console.log('[EditMode] Started dragging globe');
             return;
@@ -656,6 +705,7 @@ var EditMode = {
             this.dragStartY = world.y;
             this.originalNodeX = node.x;
             this.originalNodeY = node.y;
+            this._beginDragTracking(e);
             CanvasRenderer.canvas.style.cursor = 'grabbing';
             console.log('[EditMode] Started dragging:', node.name || node.id);
         } else {
@@ -665,12 +715,14 @@ var EditMode = {
 
     handleMoveMouseMove: function(e, world) {
         if (this.isDragging && this.draggedGlobe) {
+            if (!this._trackDragMove(e)) return;
             this.draggedGlobe.x = this.originalGlobeX + (world.x - this.dragStartX);
             this.draggedGlobe.y = this.originalGlobeY + (world.y - this.dragStartY);
             CanvasRenderer._needsRender = true;
             return;
         }
         if (this.isDragging && this.draggedNode) {
+            if (!this._trackDragMove(e)) return;
             this.draggedNode.x = this.originalNodeX + (world.x - this.dragStartX);
             this.draggedNode.y = this.originalNodeY + (world.y - this.dragStartY);
             CanvasRenderer._needsRender = true;
@@ -680,6 +732,20 @@ var EditMode = {
     },
 
     handleMoveMouseUp: function(e, world) {
+        var moved = this.isDragging && !!this._dragMoved;
+        this._dragMoved = false;
+        if (moved) this._suppressClickAfterDrag();
+
+        if (this.isDragging && this.draggedGlobe && !moved && !e.shiftKey) {
+            // A press without a drag: nothing moved, nothing to undo or save
+            this.draggedGlobe.x = this.originalGlobeX;
+            this.draggedGlobe.y = this.originalGlobeY;
+            this.isDragging = false;
+            this.draggedGlobe = null;
+            CanvasRenderer.canvas.style.cursor = 'grab';
+            return;
+        }
+
         if (this.isDragging && this.draggedGlobe) {
             // Snap globe to grid if Shift is held
             if (e.shiftKey) {
@@ -699,25 +765,37 @@ var EditMode = {
             this.draggedGlobe.x = Math.round(this.draggedGlobe.x * 100) / 100;
             this.draggedGlobe.y = Math.round(this.draggedGlobe.y * 100) / 100;
 
-            console.log('[EditMode] Placed globe at:', this.draggedGlobe.x, this.draggedGlobe.y);
+            if (this.draggedGlobe.x !== this.originalGlobeX || this.draggedGlobe.y !== this.originalGlobeY) {
+                console.log('[EditMode] Placed globe at:', this.draggedGlobe.x, this.draggedGlobe.y);
 
-            // Push to undo stack
-            this.pushUndo({
-                type: 'moveGlobe',
-                data: {
-                    oldX: this.originalGlobeX,
-                    oldY: this.originalGlobeY
-                }
-            });
+                // Push to undo stack
+                this.pushUndo({
+                    type: 'moveGlobe',
+                    data: {
+                        oldX: this.originalGlobeX,
+                        oldY: this.originalGlobeY
+                    }
+                });
 
-            // Sync to rawData and save
-            this.syncGlobePositionToRawData();
-            this.saveTree();
+                // Sync to rawData and save
+                this.syncGlobePositionToRawData();
+                this.saveTree();
+            }
 
             this.isDragging = false;
             this.draggedGlobe = null;
             CanvasRenderer.canvas.style.cursor = 'grab';
             CanvasRenderer._needsRender = true;
+            return;
+        }
+
+        if (this.isDragging && this.draggedNode && !moved && !e.shiftKey) {
+            // A press without a drag: the click that follows selects the spell as usual
+            this.draggedNode.x = this.originalNodeX;
+            this.draggedNode.y = this.originalNodeY;
+            this.isDragging = false;
+            this.draggedNode = null;
+            CanvasRenderer.canvas.style.cursor = 'grab';
             return;
         }
 
@@ -743,19 +821,19 @@ var EditMode = {
                     'at:', Math.round(this.draggedNode.x), Math.round(this.draggedNode.y));
             }
 
-            // Push to undo stack before saving
-            this.pushUndo({
-                type: 'move',
-                data: {
-                    nodeId: this.draggedNode.formId || this.draggedNode.id,
-                    oldX: this.originalNodeX,
-                    oldY: this.originalNodeY
-                }
-            });
-
-            // Always save the new position
-            this.syncNodePositionToRawData(this.draggedNode);
-            this.saveTree();
+            // Undo entry and save only when the spell really changed place
+            if (this.draggedNode.x !== this.originalNodeX || this.draggedNode.y !== this.originalNodeY) {
+                this.pushUndo({
+                    type: 'move',
+                    data: {
+                        nodeId: this.draggedNode.formId || this.draggedNode.id,
+                        oldX: this.originalNodeX,
+                        oldY: this.originalNodeY
+                    }
+                });
+                this.syncNodePositionToRawData(this.draggedNode);
+                this.saveTree();
+            }
 
             this.isDragging = false;
             this.draggedNode = null;
@@ -1451,11 +1529,7 @@ var EditMode = {
         modal.classList.remove('hidden');
         console.log('[EditMode] Modal shown');
 
-        // Focus search input
-        if (searchInput) {
-            searchInput.value = '';
-            searchInput.focus();
-        }
+        if (searchInput) searchInput.value = '';
 
         // Load spells if not loaded
         if (!this.spellsLoaded) {
@@ -1464,8 +1538,11 @@ var EditMode = {
             this.renderSpellList('');
         }
 
-        // Set up event listeners
+        // Set up event listeners first: they replace #spawn-search with a clone, so focusing
+        // before would leave the focus on a detached element and typing would go nowhere
         this.setupSpawnMenuListeners();
+        var liveSearch = document.getElementById('spawn-search');
+        if (liveSearch) liveSearch.focus();
     },
 
     /**

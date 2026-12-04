@@ -363,6 +363,7 @@
 }
 .tree-shape-reset:hover,
 .tree-shape-rebuild:hover { color: var(--accent-gold-hover); border-color: var(--accent-gold); }
+.tree-shape-reset:disabled { opacity: 0.3; cursor: default; pointer-events: none; }
 .tree-shape-off .setting-label,
 .tree-shape-off .tree-shape-control { opacity: 0.45; }
 .tree-shape-more { margin-top: 0.8em; }

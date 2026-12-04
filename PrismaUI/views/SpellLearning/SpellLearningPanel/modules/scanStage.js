@@ -70,7 +70,8 @@ var ScanStage = {
         if (s.scanning) return 'scanning';
         if (!s.hasSpells) return 'scan';
         if (s.building) return 'building';
-        if (!s.built) return 'build';
+        // rebuild: another Easy preset was picked over the built draft (easyMode.js)
+        if (!s.built || s.rebuild) return 'build';
         return s.applied ? 'applied' : 'apply';
     },
 
@@ -206,7 +207,9 @@ var ScanStage = {
             hasSpells: !!(data && data.spells && data.spells.length > 0),
             building: !!(growth && growth._building),
             built: !!(growth && growth._treeBuilt),
-            applied: this._applied
+            applied: this._applied,
+            // Easy only: its Build clears the draft and builds with the picked preset
+            rebuild: !this._isComplex() && typeof _easyRebuildReady === 'function' && _easyRebuildReady()
         };
     },
 
@@ -229,6 +232,7 @@ var ScanStage = {
     /** A new draft, a cleared one, its locks changed, or an Import replaced the tree: what is shown is not applied */
     onDraftChanged: function() {
         this._applied = false;
+        if (typeof easyOnDraftChanged === 'function') easyOnDraftChanged();
         this.refresh();
     },
 
@@ -299,7 +303,8 @@ var ScanStage = {
         setI18n(mainLabel || mainBtn, main[0], null, main[1]);
         // Its state from the Complex buttons, which Easy's mirror (_syncEasyButtonStates, a MutationObserver
         // that runs after this): Easy's copy may not have caught up yet
-        var target = main[2] === 'scan' ? 'scanBtn' : main[2] === 'build' ? 'tgBuildBtn' : main[2] === 'apply' ? 'tgApplyBtn' : null;
+        var buildTarget = inputs.rebuild ? 'easyBuildBtn' : 'tgBuildBtn';   // a rebuild goes through Easy's Build
+        var target = main[2] === 'scan' ? 'scanBtn' : main[2] === 'build' ? buildTarget : main[2] === 'apply' ? 'tgApplyBtn' : null;
         var targetBtn = target ? this._el(target) : null;
         mainBtn.disabled = !targetBtn || !!targetBtn.disabled || stage === 'building';
         mainBtn.setAttribute('data-stage', stage);

@@ -264,13 +264,20 @@ var TreeShapeExtras = {
     copyShareCode: function () {
         var outInput = typeof document !== 'undefined' ? document.getElementById('ts_shareOutput') : null;
         if (!outInput || typeof TreeShapeShare === 'undefined') return;
-        outInput.value = TreeShapeShare.encode();
+        var code = TreeShapeShare.encode();
+        outInput.value = code;
         outInput.focus();
         outInput.select();
         var copied = false;
+        // In game the plugin's SetClipboard writes it (raw text, UIManager::OnSetClipboard); the
+        // view's own copy is still tried, for a browser (the dev harness mocks callCpp)
+        if (typeof window !== 'undefined' && typeof window.callCpp === 'function') {
+            window.callCpp('SetClipboard', code);
+            copied = true;
+        }
         try {
-            if (typeof document.execCommand === 'function') copied = !!document.execCommand('copy');
-        } catch (e) { copied = false; }
+            if (typeof document.execCommand === 'function' && document.execCommand('copy')) copied = true;
+        } catch (e) { /* no copy command in this view: SetClipboard above, or Ctrl+C */ }
         this._shareStatus = copied
             ? this._t('treeShape.shareCopied', 'Share code copied.')
             : this._t('treeShape.shareSelected', 'Code selected - press Ctrl+C to copy.');

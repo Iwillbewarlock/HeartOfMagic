@@ -4,6 +4,7 @@
 #include <atomic>
 #include <cstdint>
 #include <mutex>
+#include <string>
 #include <unordered_map>
 #include <unordered_set>
 
@@ -109,6 +110,18 @@ private:
     // Check prereqs + skill level — returns true if player can learn, false if blocked
     // Shows notification if blocked. Used by both ISL and non-ISL paths.
     static bool CheckLearningRequirements(RE::SpellItem* a_spell, RE::FormID spellFormId);
+
+    // The player holds the spell weakened: early-learned and not mastered (a known copy counts as mastered).
+    // Its tome is read again (XP once, the learning target), never answered "already known"
+    static bool IsWeakenedOwned(RE::SpellItem* a_spell, RE::FormID spellFormId);
+
+    // SetLearningTargetFromTome when autoSetLearningTarget is on; true when the spell's school
+    // target was another spell (or none) before and is this one after
+    static bool RetargetFromTome(const std::string& a_formIdStr, RE::SpellItem* a_spell);
+
+    // A re-read that gave no XP: "now set as your learning target" when it switched the target,
+    // else "no additional insight"
+    static void ShowReview(RE::SpellItem* a_spell, bool a_targetSwitched);
 
     // Get the container the book is in (if reading from container)
     static RE::TESObjectREFR* GetBookContainer();

@@ -49,8 +49,8 @@ namespace Librarian::SpellResearchMemory
     // Clears the per-spell SR list lookup cache (called on save load and after SR Import/Reconcile).
     void InvalidateCache();
 
-    // A, from ProgressionManager::OnSpellCast: the target's progress before and after
-    // the cast's XP. Pays one payment per boundary crossed.
+    // A, from ProgressionManager::OnSpellCast and SpellTomeHook first-read XP: the target's
+    // progress before and after the XP grant. Pays one payment per 15% boundary crossed.
     void OnPracticeProgress(RE::FormID spellId, float progressBefore, float progressAfter);
 
     // B, from ProgressionManager::OnSpellCast: the factor for the target's casting XP (1.0 when skipped).

@@ -166,7 +166,7 @@ namespace HomAddon
             auto button = Draw::Clip(a_content, "button");
             if (!button.IsDisplayObject()) return;
             button.SetMember("_y", a_y);
-            const bool enabled = a_canSet && a_look.state == State::kAvailable;
+            const bool enabled = a_canSet && (a_look.state == State::kAvailable || a_look.state == State::kLearning);
             // one look for both states, the panels' own (UI polish 2026-10-29): the label's brightness tells them apart
             Draw::LineStyle(button, kEdgeWidth, kPanelEdge);
             Draw::Rect(button, 0, 0, a_w, kButtonH, kPanelFill, Draw::kAlphaFull);

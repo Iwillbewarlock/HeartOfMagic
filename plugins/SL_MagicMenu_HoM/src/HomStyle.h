@@ -219,6 +219,9 @@ namespace HomStyle
         bool discoveryMode = true, showSelectionPath = true, showNodeNames = true, showBaseConnections = true, cheatMode = false,
              focusDimOthers = true;
         bool showRootSpellNames = true;  // a school's root spell is named whatever its share (tooltip, card, next-spell rows)
+        // HoM's reverse unlock (UIManagerConfig.cpp ReadReverseUnlockSettings: a bool, else the default): a mastered spell opens
+        // the spells it lists as prerequisites, with reverseUnlockToRoot every spell down its chains (UnlockRules.h)
+        bool reverseUnlock = true, reverseUnlockToRoot = false;
         double revealName = 0.0;
         Color learning{ 0x00FFFF, 1.0 };  // _learningColor (canvasRendererColors.js:49)
         Color hubRing{ 0xB8A878, 1.0 };   // _heartRing (:53)

@@ -175,7 +175,8 @@
             var showBaseConnections = settings.showBaseConnections !== false;
             var lodSimple = this._lodTier === 'simple';
             // Only dim when selection path highlighting is enabled
-            var dimAll = hasSelectedPath && settings.showSelectionPath !== false;
+            var selPathOn = settings.showSelectionPath !== false;
+            var dimAll = hasSelectedPath && selPathOn;
             var showFrontier = S.frontierEdgeAlpha > 0;
 
             // Edges that look alike are stroked together, one path per look, instead
@@ -188,7 +189,8 @@
                 var ei = vis[v];
                 var fromNode = fromOf[ei];
                 var toNode = toOf[ei];
-                var isOnSelectedPath = this._selectedPathEdges && this._selectedPathEdges.has(keyOf[ei]);
+                // Pass 2 draws the selected path only with the setting on; off, its lines stay here
+                var isOnSelectedPath = selPathOn && this._selectedPathEdges && this._selectedPathEdges.has(keyOf[ei]);
                 var fromOnPath = hasLearningPaths && this._learningPathNodes.has(fromNode.id);
                 var toOnPath = hasLearningPaths && this._learningPathNodes.has(toNode.id);
                 var isLearningEdge = fromOnPath && toOnPath;
@@ -415,10 +417,20 @@
                     var spr = this._chainSprite;
                     var sprHW = spr.width / 2, sprHH = spr.height / 2;
 
+                    // Only the links inside the view (a zoomed-in chain can run far off screen):
+                    // clip the segment to the padded view box (Liang-Barsky) and draw that t range
+                    var clipPad = Math.max(sprHW, sprHH) * 1.5;
+                    var tr = this._clipSegmentT(fromNode.x, fromNode.y, dx, dy,
+                        viewLeft - clipPad, viewRight + clipPad, viewTop - clipPad, viewBottom + clipPad);
+                    if (!tr) continue;
+                    var clStart = Math.max(0, Math.ceil(tr[0] * numLinks - 0.5));
+                    var clEnd = Math.min(numLinks - 1, Math.floor(tr[1] * numLinks - 0.5));
+                    if (clStart > clEnd) continue;
+
                     ctx.globalAlpha = 0.8;
 
                     // Draw chain links using pre-rendered sprite
-                    for (var cl = 0; cl < numLinks; cl++) {
+                    for (var cl = clStart; cl <= clEnd; cl++) {
                         var t = (cl + 0.5) / numLinks;
                         var cx = fromNode.x + dx * t;
                         var cy = fromNode.y + dy * t;
@@ -434,6 +446,29 @@
             }
 
             ctx.globalAlpha = 1.0;
+        },
+
+        /**
+         * The part of the segment (x0,y0) + t*(dx,dy), t in [0,1], inside the box
+         * [left,right] x [top,bottom] (Liang-Barsky).
+         * @returns {Array|null} [tMin, tMax], or null when the segment misses the box
+         */
+        _clipSegmentT: function(x0, y0, dx, dy, left, right, top, bottom) {
+            var tMin = 0, tMax = 1;
+            var ps = [-dx, dx, -dy, dy];
+            var qs = [x0 - left, right - x0, y0 - top, bottom - y0];
+            for (var k = 0; k < 4; k++) {
+                var p = ps[k], q = qs[k];
+                if (p === 0) {
+                    if (q < 0) return null;
+                    continue;
+                }
+                var r = q / p;
+                if (p < 0) { if (r > tMin) tMin = r; }
+                else if (r < tMax) tMax = r;
+                if (tMin > tMax) return null;
+            }
+            return [tMin, tMax];
         }
     };
 
