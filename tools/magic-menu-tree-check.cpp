@@ -714,9 +714,54 @@ namespace
         Expect(r.verdict == Verdict::kSelect && r.source == Source::kOther, "an unknown keyboardOrMouse value (7) is passed on, not swallowed");
         r = press(Event::kPress, -1, kSelectMouse, 3);
         Expect(r.verdict == Verdict::kKeep, "a press of -1 (BasicList.as:298 never sends it) changes nothing");
-        Expect(std::string_view(Name(Source::kClick)) == "click" && std::string_view(Name(Source::kKey)) == "key" &&
-                   std::string_view(Name(Source::kTree)) == "tree" && std::string_view(Name(Source::kOpen)) == "open",
-            "the S4 log names: click, key, tree, open");
+        Expect(std::string_view(Name(Source::kClick)) == "click" && std::string_view(Name(Source::kHover)) == "hover" &&
+                   std::string_view(Name(Source::kKey)) == "key" && std::string_view(Name(Source::kTree)) == "tree" &&
+                   std::string_view(Name(Source::kOpen)) == "open",
+            "the S4 log names: click, hover, key, tree, open");
+
+        // 1.2.1: [General] bSelectOnHover=1 (hover opens/updates the view, roll-out -1 keeps the last hovered spell)
+        const auto hoverChange = [&](int a_index, std::optional<int> a_flag, int a_committed = 3, bool a_elsewhere = false) {
+            Input in;
+            in.index = a_index;
+            in.keyboardOrMouse = a_flag;
+            in.sameEntry = SameEntry(id(a_index), a_index, id(a_committed), a_committed);
+            in.cardElsewhere = a_elsewhere;
+            in.selectOnHover = true;
+            return Decide(in);
+        };
+        r = hoverChange(5, kSelectMouse);
+        Expect(r.verdict == Verdict::kSelect && r.source == Source::kHover,
+            "selectOnHover: mouse roll-over onto another row selects by hover");
+        r = hoverChange(0, kSelectMouse, -1);
+        Expect(r.verdict == Verdict::kSelect && r.source == Source::kHover,
+            "selectOnHover: first mouse roll-over with nothing committed (-1) selects row 0 by hover");
+        r = hoverChange(-1, kSelectMouse, 3);
+        Expect(r.verdict == Verdict::kKeep,
+            "selectOnHover: roll-out (-1) keeps the last hovered spell so moving to right panels does not close them");
+        r = hoverChange(3, kSelectMouse, 3, false);
+        Expect(r.verdict == Verdict::kKeep,
+            "selectOnHover: mouse onto the already-committed row (no tree card) keeps without reloading");
+        r = hoverChange(3, kSelectMouse, 3, true);
+        Expect(r.verdict == Verdict::kSelect && r.source == Source::kHover,
+            "selectOnHover: hovering back onto the committed row while a tree card shows selects by hover to drop the tree card");
+        Input nestedHover;
+        nestedHover.index = 9;
+        nestedHover.keyboardOrMouse = kSelectMouse;
+        nestedHover.ours = Mark{ Source::kAddon, 7 };
+        nestedHover.selectOnHover = true;
+        Expect(Decide(nestedHover).verdict == Verdict::kHover,
+            "selectOnHover: nested mouse change of another row during our SelectInList scroll is still swallowed");
+        nestedHover.index = 7;
+        r = Decide(nestedHover);
+        Expect(r.verdict == Verdict::kSelect && r.source == Source::kAddon,
+            "selectOnHover: our own marked index during SelectInList still selects with our source");
+
+        // 1.2.1: [General] bSelectOnHover parser
+        Expect(ParseSelectOnHover("") == true && ParseSelectOnHover(" \t ") == true, "ParseSelectOnHover: empty/whitespace -> default (true)");
+        Expect(ParseSelectOnHover("1") == true && ParseSelectOnHover(" 1\t") == true, "ParseSelectOnHover: '1' -> true");
+        Expect(ParseSelectOnHover("0") == false && ParseSelectOnHover("\t0 ") == false, "ParseSelectOnHover: '0' -> false");
+        Expect(!ParseSelectOnHover("2") && !ParseSelectOnHover("true") && !ParseSelectOnHover("-1"),
+            "ParseSelectOnHover: invalid non-0/1 values -> nullopt");
 
         // review v12 #S2: Commit's change test
         Expect(!CommitChanges(true, true, false, false), "the same row and form again, nothing else shown: no change");

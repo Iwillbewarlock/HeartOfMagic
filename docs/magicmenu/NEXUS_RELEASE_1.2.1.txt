@@ -1,0 +1,4 @@
+Magic Menu Rewrite 1.2.1 - Changelogs tab lines for the Nexus upload.
+
+Added: Mouse hover selection ([General] bSelectOnHover=1 by default) — hovering over a spell in SkyUI's list now opens and updates the 3D preview, spell card, and add-on blocks immediately without clicking/equipping, while moving the mouse off the list onto the right-side blocks keeps the last hovered spell visible.
+Added: "Show view on mouse hover" toggle in the optional SKSE Menu Framework settings tab (Magic Menu Rewrite -> Settings), written to MagicMenuRewrite_User.ini so it persists across updates and applies the next time the magic menu opens. Set bSelectOnHover=0 (or untick the box) to keep the previous click/keyboard-only behavior.

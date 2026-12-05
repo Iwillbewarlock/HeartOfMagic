@@ -379,6 +379,9 @@ namespace
     void DistIni()
     {
         std::printf("the shipped MagicMenuRewrite.ini\n");
+        const auto selectOnHover = DistValue("[General]", "bSelectOnHover");
+        Expect(selectOnHover == "1", Text("[General] bSelectOnHover=1 (found %s, value '%s')", selectOnHover ? "yes" : "no",
+                                         selectOnHover.value_or("").c_str()));
         const auto language = DistValue("[Display]", "sLanguage");
         Expect(language == kAuto, Text("[Display] sLanguage=auto (found %s, value '%s')", language ? "yes" : "no", language.value_or("").c_str()));
         const auto hidden = DistValue("[Blocks]", "sHidden");

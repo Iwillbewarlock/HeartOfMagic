@@ -2,12 +2,15 @@
 
 #include <cstdint>
 #include <optional>
+#include <string_view>
 
 // =============================================================================
-// SELECTION RULE - spec v12 S1 / G1: which list event of SkyUI's magic menu is a
-// selection (our windows and the game's card/3D follow it), which is a mouse
-// hover (swallowed: nothing follows it) and which changes nothing. No game
-// types; tools/magic-menu-tree-check --selftest runs it.
+// SELECTION RULE - spec v12 S1 / G1 + 1.2.1 bSelectOnHover: which list event of
+// SkyUI's magic menu is a selection (our windows and the game's card/3D follow
+// it), which is a mouse hover (swallowed when bSelectOnHover=0; selected when
+// bSelectOnHover=1) and which changes nothing (roll-out -1 always keeps the last
+// selection so moving the mouse to the right-side blocks does not close them).
+// No game types; tools/magic-menu-tree-check --selftest runs it.
 //
 // SkyUI (schlangster/skyui master, fetched 2026-10-26; the installed
 // SkyUI-Community build may differ by a few lines):
@@ -26,6 +29,23 @@ namespace SelectionRule
     inline constexpr int kSelectMouse = 0;     // BasicList.as:23
     inline constexpr int kSelectKeyboard = 1;  // BasicList.as:24
 
+    // 1.2.1: [General] bSelectOnHover (MagicMenuRewrite_User.ini over MagicMenuRewrite.ini, re-read at each magic menu open)
+    inline constexpr const char* kSelectOnHoverSection = "General";
+    inline constexpr const char* kSelectOnHoverKey = "bSelectOnHover";
+    inline constexpr bool kSelectOnHoverDefault = true;
+
+    // Parses the layered ini string for [General] bSelectOnHover: empty/whitespace -> default (true), "1" -> true,
+    // "0" -> false, anything else -> nullopt (caller warns and falls back to kSelectOnHoverDefault).
+    inline std::optional<bool> ParseSelectOnHover(std::string_view a_raw)
+    {
+        while (!a_raw.empty() && (a_raw.front() == ' ' || a_raw.front() == '\t')) a_raw.remove_prefix(1);
+        while (!a_raw.empty() && (a_raw.back() == ' ' || a_raw.back() == '\t')) a_raw.remove_suffix(1);
+        if (a_raw.empty()) return kSelectOnHoverDefault;
+        if (a_raw == "1") return true;
+        if (a_raw == "0") return false;
+        return std::nullopt;
+    }
+
     enum class Event
     {
         kSelectionChange,  // the list's selectionChange, as InventoryLists.onItemsListSelectionChange receives it
@@ -37,6 +57,7 @@ namespace SelectionRule
     {
         kOpen,       // the list's highlight when the menu opened (S3)
         kClick,      // a mouse press on a row
+        kHover,      // a mouse roll-over when [General] bSelectOnHover=1
         kKey,        // a keyboard/gamepad move or press
         kTree,       // a tree node click selected it in the list (marked by us before the setter)
         kAddon,      // Block API v3: an add-on block's kMessageShowSpell selected it in the list (marked by us before the setter)
@@ -68,6 +89,7 @@ namespace SelectionRule
         std::optional<Mark> ours;              // our own programmatic change in progress (marked before the setter)
         bool sameEntry = false;                // the event's row is the committed entry (same FormID; same index when neither has one)
         bool cardElsewhere = false;            // our windows show something else than the committed entry (a tree card)
+        bool selectOnHover = false;            // 1.2.1: [General] bSelectOnHover=1 (and not in layout mode)
     };
 
     struct Result
@@ -81,6 +103,7 @@ namespace SelectionRule
         switch (a_source) {
         case Source::kOpen: return "open";
         case Source::kClick: return "click";
+        case Source::kHover: return "hover";
         case Source::kKey: return "key";
         case Source::kTree: return "tree";
         case Source::kAddon: return "addon";
@@ -149,6 +172,14 @@ namespace SelectionRule
         if (!a_in.keyboardOrMouse) return { Verdict::kSelect, Source::kOther };  // not SkyUI's: build 11 behaviour
         if (*a_in.keyboardOrMouse == kSelectKeyboard) return { Verdict::kSelect, Source::kKey };
         if (*a_in.keyboardOrMouse == kSelectMouse) {
+            // Nested SELECT_MOUSE for another row during our own selectedIndex set (ScrollingList.as:190-193 scroll
+            // re-hit-testing under the cursor): not a user hover, swallowed even with selectOnHover on
+            if (a_in.ours) return { a_in.sameEntry ? Verdict::kKeep : Verdict::kHover };
+            if (a_in.selectOnHover) {
+                // Already showing this committed entry (e.g. InvalidateData's restore after an equip) and no tree card: keep
+                if (a_in.sameEntry && !a_in.cardElsewhere) return { Verdict::kKeep };
+                return { Verdict::kSelect, Source::kHover };
+            }
             // the mouse onto the committed entry (InvalidateData's restore after an equip, ScrollingList.as:229-235): no hover
             return { a_in.sameEntry ? Verdict::kKeep : Verdict::kHover };
         }

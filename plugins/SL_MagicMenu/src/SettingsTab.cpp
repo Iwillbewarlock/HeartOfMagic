@@ -6,6 +6,8 @@
 #include "HiddenBlocks.h"
 #include "LangFiles.h"
 #include "LangGame.h"
+#include "SelectionRule.h"
+#include "Settings.h"
 #include "Widget.h"
 #include "WidgetStrings.h"
 
@@ -68,6 +70,7 @@ namespace SettingsTab
             std::wstring iniPath;              // MagicMenuRewrite_User.ini (fix round 1 I2: the tab writes only the player's file)
             std::string autoCode;
             std::string language;              // [Display] sLanguage as last read (LangGame::IniLanguage)
+            bool selectOnHover = SelectionRule::kSelectOnHoverDefault;  // [General] bSelectOnHover as last read (Settings::SelectOnHover)
             std::vector<std::string> hidden;   // [Blocks] sHidden as last read (BlockHiding::Setting)
         };
         std::mutex g_setupLock;
@@ -159,6 +162,18 @@ namespace SettingsTab
             return !a_id.empty() && std::ranges::find(a_ids, a_id) != a_ids.end();
         }
 
+        void SelectionRow()
+        {
+            ImGui::SeparatorText(Text(Str::kSetSelection));
+            bool selectOnHover = g_page.values.selectOnHover;
+            if (ImGui::Checkbox(Text(Str::kSetSelectOnHover), &selectOnHover)) {
+                if (WriteIni(SelectionRule::kSelectOnHoverSection, SelectionRule::kSelectOnHoverKey, selectOnHover ? "1" : "0")) {
+                    g_page.values.selectOnHover = selectOnHover;
+                }
+            }
+            Note(Text(Str::kSetSelectOnHoverNote));
+        }
+
         void BlockRows()
         {
             ImGui::SeparatorText(Text(Str::kSetBlocks));
@@ -181,6 +196,7 @@ namespace SettingsTab
         {
             EnsurePage();
             LanguageRow();
+            SelectionRow();
             BlockRows();
         }
 
@@ -210,14 +226,15 @@ namespace SettingsTab
         }
         {
             const std::scoped_lock lock(g_setupLock);
-            g_setup = { LangGame::GamePath(LangGame::kUserIniRelative).wstring(), a_autoCode, LangGame::IniLanguage(), BlockHiding::Setting() };
+            g_setup = { LangGame::GamePath(LangGame::kUserIniRelative).wstring(), a_autoCode, LangGame::IniLanguage(), Settings::SelectOnHover(),
+                BlockHiding::Setting() };
         }
         g_added = true;
         // the names are fixed once added: the item's name is the language of this start (the page's texts follow later changes)
         const std::string item = Text(Str::kSetItem);
         SKSEMenuFramework::SetSection(kSection);
         SKSEMenuFramework::AddSectionItem(item, RenderSettings);
-        logger::info("Settings tab: \"{}/{}\" added to SKSE Menu Framework (language and blocks, written to MagicMenuRewrite_User.ini; auto is '{}' on "
+        logger::info("Settings tab: \"{}/{}\" added to SKSE Menu Framework (language, selection and blocks, written to MagicMenuRewrite_User.ini; auto is '{}' on "
                      "this game)",
             kSection, item, a_autoCode);
     }
@@ -226,12 +243,14 @@ namespace SettingsTab
     {
         if (!g_added) return;
         auto language = LangGame::IniLanguage();
+        const bool selectOnHover = Settings::SelectOnHover();
         auto hidden = BlockHiding::Setting();
         const std::scoped_lock lock(g_setupLock);
-        if (language == g_setup.language && hidden == g_setup.hidden) return;
+        if (language == g_setup.language && selectOnHover == g_setup.selectOnHover && hidden == g_setup.hidden) return;
         g_setup.language = std::move(language);
+        g_setup.selectOnHover = selectOnHover;
         g_setup.hidden = std::move(hidden);
         g_setupGeneration.fetch_add(1, std::memory_order_release);
-        logger::info("Settings tab: the ini's language or hidden blocks changed outside the page - the page shows them from now on");
+        logger::info("Settings tab: the ini's language, selection or hidden blocks changed outside the page - the page shows them from now on");
     }
 }

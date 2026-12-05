@@ -2,9 +2,12 @@
 
 #include "Settings.h"
 
+#include "LangGame.h"
 #include "Layout.h"
+#include "SelectionRule.h"
 
 #include <array>
+#include <atomic>
 #include <charconv>
 #include <cmath>
 #include <filesystem>
@@ -34,6 +37,8 @@ namespace Settings
         constexpr double kMaxPanelGap = 110.0;
 
         Values g_values;
+        std::atomic<bool> g_selectOnHover{ SelectionRule::kSelectOnHoverDefault };
+        std::atomic<bool> g_selectOnHoverRead{ false };
         Layout::State g_layout;
         Layout::State g_defaultLayout;              // Layout::Default with the add-on blocks (AddBlocks)
         std::vector<Layout::BlockId> g_addonIds;   // the add-on blocks, in registration order
@@ -439,11 +444,36 @@ namespace Settings
         g_defaultLayout = Layout::Default(v);
         logger::info("Settings:   layout columns {} border {:.0f}{} (the rects above are the blocks' default sizes and places)", Columns(g_layout),
             g_layout.border, g_layout == Layout::Default(v) ? " - the default layout" : "");
+        ReadSelectOnHover("plugin load");
     }
 
     const Values& Get()
     {
         return g_values;
+    }
+
+    void ReadSelectOnHover(const char* a_when)
+    {
+        const auto raw = LangGame::IniString(SelectionRule::kSelectOnHoverSection, SelectionRule::kSelectOnHoverKey);
+        const auto parsed = SelectionRule::ParseSelectOnHover(raw);
+        const bool value = parsed.value_or(SelectionRule::kSelectOnHoverDefault);
+        if (!parsed) {
+            logger::warn("Settings: [{}] {} = '{}' is not 0 or 1 - keeping {}",
+                SelectionRule::kSelectOnHoverSection, SelectionRule::kSelectOnHoverKey, raw, SelectionRule::kSelectOnHoverDefault ? 1 : 0);
+        }
+        const bool first = !g_selectOnHoverRead.exchange(true, std::memory_order_acq_rel);
+        const bool prev = g_selectOnHover.exchange(value, std::memory_order_release);
+        if (first || prev != value) {
+            logger::info("Settings: [{}] {} at {} = {} ({})",
+                SelectionRule::kSelectOnHoverSection, SelectionRule::kSelectOnHoverKey, a_when, value ? 1 : 0,
+                value ? "mouse hover selects spells (applied at a magic menu open)"
+                      : "click or keyboard/gamepad only (applied at a magic menu open)");
+        }
+    }
+
+    bool SelectOnHover()
+    {
+        return g_selectOnHover.load(std::memory_order_acquire);
     }
 
     const Layout::State& SavedLayout()

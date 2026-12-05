@@ -126,6 +126,13 @@ namespace Settings
     /// The values read by Load() (defaults before it).
     const Values& Get();
 
+    /// 1.2.1: [General] bSelectOnHover from MagicMenuRewrite_User.ini over MagicMenuRewrite.ini, read at plugin load and again
+    /// at each magic menu open (game thread); logs on first read and when the value changes.
+    void ReadSelectOnHover(const char* a_when);
+
+    /// Thread-safe getter for the latest [General] bSelectOnHover value (default true).
+    bool SelectOnHover();
+
     /// The block layout read by Load() from Data/SKSE/Plugins/MagicMenuRewrite_Layout.json (blocks plan Task 2): repaired
     /// (Layout::Repair), Layout::Default(Get()) when the file is missing, broken or from a newer build; since Task 4 the layout
     /// last saved by the layout mode (SaveLayout, or SetSavedLayout when the file may not be written).

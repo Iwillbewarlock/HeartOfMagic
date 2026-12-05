@@ -284,6 +284,7 @@ namespace Widget
             std::optional<SelectionRule::Mark> selMark;  // our own selectedIndex set is running (marked BEFORE the setter, G1)
             bool selInCall = false;          // inside the saved original (re-entry guard, G4)
             bool selWrapped = false;         // the wrap is on this movie; false = build 11's follow-the-highlight (G3)
+            bool selectOnHover = SelectionRule::kSelectOnHoverDefault;  // 1.2.1: [General] bSelectOnHover snapshotted at AttachWidget
             bool selInstallDone = false;
             int selInstallLeft = kSelectionInstallFrames;
             int selectionLogs = 0;
@@ -698,6 +699,8 @@ namespace Widget
                 a_params.thisPtr->GetMember("itemList", &itemList);
                 const auto entry = EntryAt(itemList, index);
                 in.sameEntry = SelectionRule::SameEntry(entry.id, index, g_menu.sel.id, g_menu.sel.index);
+                in.cardElsewhere = g_menu.cardFromTree != 0;
+                in.selectOnHover = g_menu.selectOnHover && !g_menu.layout.active;
                 const auto result = SelectionRule::Decide(in);
                 // review v12 #S5: during our own set the list sent another row (the setter scrolled and UpdateList re-selected
                 // the row under the cursor, ScrollingList.as:190-193); judged as any other change
@@ -898,8 +901,9 @@ namespace Widget
                     return;
                 }
                 g_menu.selWrapped = true;
-                logger::info("Widget: selection wrap installed - {}.{} wrapped ({}), itemList itemPress/itemPressAux observed (spec v12 G1/G4)",
-                    kListsPath, kSelectionChangeName, skyuis ? "SkyUI's own" : "not SkyUI's own: another handler, wrapped as it is");
+                logger::info("Widget: selection wrap installed - {}.{} wrapped ({}), itemList itemPress/itemPressAux observed, select on hover {} (spec v12 G1/G4)",
+                    kListsPath, kSelectionChangeName, skyuis ? "SkyUI's own" : "not SkyUI's own: another handler, wrapped as it is",
+                    g_menu.selectOnHover ? "ON" : "off");
             }
             InstallHighlightWrap(a_movie);
             // S3: the list's highlight when the menu opens is the selection
@@ -6258,6 +6262,7 @@ namespace Widget
             if (root.GetMember(kRootName, &existing) && existing.IsDisplayObject()) return;  // already on this movie
 
             g_menu = MenuState{};
+            g_menu.selectOnHover = Settings::SelectOnHover();  // 1.2.1: [General] bSelectOnHover as the menu sink read it
             SeedOpeningHeights();           // 2026-11-03: before anything is arranged in this menu
             PlaceColumnsArea(movie, root);  // Nexus report 2026-11-01: before anything is arranged in this menu
             ApplyHiddenSetting();  // 2026-10-31: [Blocks] sHidden as the menu sink read it, before anything is arranged
@@ -6492,6 +6497,7 @@ namespace Widget
                     // here, before the UI task that builds the widget
                     LangGame::Refresh(WidgetText::g_catalog, WidgetText::kLangDir);
                     BlockHiding::Read("menu open");
+                    Settings::ReadSelectOnHover("menu open");
                     SettingsTab::OnMenuOpen();  // fix round 1 M2: the page follows a hand edit
                     CloseRegistry();  // blocks plan Task 6: the first open ends add-on registration (before the widget is made)
                     SKSE::GetTaskInterface()->AddUITask([] { AttachWidget(); });

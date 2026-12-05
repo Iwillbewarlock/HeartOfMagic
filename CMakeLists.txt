@@ -73,7 +73,7 @@ set(DIST_VERSION_DIR "${DIST_DIR}/${DIST_NAME}_${PROJECT_VERSION}")
 #     until that release is numbered). Its notices name the source tag spell-research-block-v<version>,
 #     made at release on the commit the package was built from (docs/magicmenu/BLOCKS_MOVE.md,
 #     "Releasing the Spell Research block")
-set(MAGIC_MENU_VERSION "1.2.0")
+set(MAGIC_MENU_VERSION "1.2.1")
 set(MAGIC_MENU_DIST_VERSION_DIR "${DIST_DIR}/MagicMenuRewrite_${MAGIC_MENU_VERSION}")
 set(HOM_VERSION "${PROJECT_VERSION}")
 set(SPELL_RESEARCH_BLOCK_VERSION "2.0.0")
