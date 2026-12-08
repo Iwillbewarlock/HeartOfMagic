@@ -1000,6 +1000,31 @@ function markKnownCopies(known) {
     }
 }
 
+/**
+ * Keep the school skills C++ sends with the known spells (schoolSkills:
+ * { Alteration: 15, ... }); only finite numbers are kept. Anything else
+ * (an older DLL sends none) leaves state.playerSkills as it was.
+ * @param {*} skills
+ * @returns {boolean} whether state.playerSkills changed
+ */
+function takePlayerSkills(skills) {
+    if (!skills || typeof skills !== 'object' || Array.isArray(skills)) return false;
+    var next = {}, any = false;
+    for (var school in skills) {
+        if (!skills.hasOwnProperty(school)) continue;
+        var v = skills[school];
+        if (typeof v === 'number' && isFinite(v)) { next[school] = v; any = true; }
+    }
+    if (!any) return false;
+    var prev = state.playerSkills, changed = !prev;
+    if (prev) {
+        for (var k in next) if (next.hasOwnProperty(k) && prev[k] !== next[k]) changed = true;
+        for (var p in prev) if (prev.hasOwnProperty(p) && !next.hasOwnProperty(p)) changed = true;
+    }
+    state.playerSkills = next;
+    return changed;
+}
+
 window.onPlayerKnownSpells = function(dataStr) {
     console.log('[SpellLearning] Received player known spells');
     try {
@@ -1018,7 +1043,10 @@ window.onPlayerKnownSpells = function(dataStr) {
         // copies were merged is that spell, as C++ counts it (ProgressionManagerCopies.cpp)
         markKnownCopies(state.playerKnownSpells);
         state.weakenedSpells = new Set(weakenedSpells);  // Track which are weakened
-        
+        // The player's school skills, for the skill tier filter (isNodeAbovePlayerSkillTier);
+        // a change redraws the tree below even when no spell's state changed
+        var tierSkillsChanged = takePlayerSkills(data.schoolSkills) && !!settings.hideAboveSkillTier;
+
         // Update tree node states if tree is loaded
         if (state.treeData && state.treeData.nodes) {
             var masteredCount = 0;
@@ -1143,7 +1171,9 @@ window.onPlayerKnownSpells = function(dataStr) {
             // Re-render tree and update counts - on an opening, only if the
             // states differ from what the tree showed (OpenRefreshGate)
             // Use SmartRenderer which delegates to active renderer (SVG or Canvas)
-            if (typeof OpenRefreshGate === 'undefined' || OpenRefreshGate.reply()) {
+            // The gate is asked first in any case: it counts the replies of an opening
+            var statesChanged = typeof OpenRefreshGate === 'undefined' || OpenRefreshGate.reply();
+            if (statesChanged || tierSkillsChanged) {
                 if (typeof SmartRenderer !== 'undefined' && SmartRenderer.refresh) {
                     SmartRenderer.refresh();
                 } else {

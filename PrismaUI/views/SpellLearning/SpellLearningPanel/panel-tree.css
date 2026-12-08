@@ -53,8 +53,18 @@
 #contentSpellTree .tree-top-tools .zoom-controls {
     background: transparent;
     border: 0;
-    padding: 0;
+    padding: 0 12px 0 0;
     gap: 3px;
+}
+
+#contentSpellTree .tree-top-tools .tool-sep {
+    display: inline-block;
+    width: 1px;
+    height: 15px;
+    margin: 0 4px;
+    background: var(--divider, rgba(200, 190, 170, 0.24));
+    align-self: center;
+    flex: none;
 }
 
 #contentSpellTree .tree-top-tools .zoom-btn,
@@ -66,6 +76,48 @@
     background: var(--btn-bg-hover, rgba(255, 255, 255, 0.12));
 }
 
+/* Pressed tools: solid border-bottom (Ultralight-proven, unlike inset box-shadow; patch-ui.css).
+   View filters use the theme's accent gold, Edit Mode uses ready green, and edit tools sit in a quiet capsule. */
+#contentSpellTree .tree-top-tools .zoom-btn.active {
+    background: var(--btn-bg-hover, rgba(255, 255, 255, 0.12));
+    border-bottom: 2px solid currentColor;
+}
+
+#contentSpellTree .tree-top-tools #discovery-mode-quick-btn.active,
+#contentSpellTree .tree-top-tools #skill-tier-filter-quick-btn.active {
+    color: var(--accent-gold, #c9a227);
+}
+
+#contentSpellTree .tree-top-tools #edit-tree-btn.active {
+    color: var(--status-ready, #88a878);
+}
+
+/* Clear All Links waiting for its second click (ResetConfirm): expands inline with short label */
+#contentSpellTree .tree-top-tools .clear-armed-label {
+    display: none;
+    margin-left: 4px;
+    font-size: 0.78em;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+}
+
+#contentSpellTree .tree-top-tools .zoom-btn.armed {
+    width: auto;
+    padding: 0 8px;
+    color: var(--accent-red, #b5523b);
+    border: 1px solid currentColor;
+}
+
+#contentSpellTree .tree-top-tools .zoom-btn.armed .clear-armed-label {
+    display: inline;
+}
+
+#contentSpellTree .tree-top-tools .tree-tools-grip {
+    right: 2px;
+    bottom: 2px;
+    opacity: 0.45;
+}
+
 #contentSpellTree .tree-top-tools #zoom-level {
     min-width: 0;
     padding: 2px 6px;
@@ -73,24 +125,29 @@
 }
 
 #contentSpellTree .edit-tools {
-    border-left: 0;
-    padding-left: 0;
+    padding: 2px 5px;
+    margin-left: 2px;
+    background: var(--panel-bg, rgba(0, 0, 0, 0.6));
+    border: 1px solid var(--divider, rgba(200, 190, 170, 0.22));
+    gap: 2px;
 }
 
-/* ---- School jumps: small labels in their colour (treeNav.js colours them), the chosen one underlined ---- */
+/* ---- School jumps: small labels in their colour, separated below the toolbar ---- */
 #contentSpellTree .tree-top-tools #tree-school-tabs {
     background: transparent;
     border: 0;
     padding: 0;
-    gap: 3px;
+    margin-top: 6px;
+    gap: 6px;
 }
 
 #contentSpellTree #tree-school-tabs .school-tab {
-    padding: 2px 7px;
+    padding: 3px 8px;
     font-size: 0.75em;
-    letter-spacing: 0.12em;
+    letter-spacing: 0.08em;
     background: var(--panel-bg, rgba(0, 0, 0, 0.6));
-    border-bottom-style: none;
+    border: 1px solid var(--divider, rgba(200, 190, 170, 0.16));
+    border-bottom: 2px solid currentColor;
 }
 
 #contentSpellTree #tree-school-tabs .school-tab:hover {
@@ -98,8 +155,14 @@
 }
 
 #contentSpellTree #tree-school-tabs .school-tab.active {
-    border-bottom-style: solid;
-    background: var(--panel-bg, rgba(0, 0, 0, 0.6));
+    border-color: currentColor;
+    background: var(--btn-bg-hover, rgba(255, 255, 255, 0.12));
+}
+
+/* Card close icon: quieter than the main window close button */
+#contentSpellTree #close-details .hom-icon {
+    opacity: 0.65;
+    transform: scale(0.8);
 }
 
 /* ---- The footer: one line under the frame, no band ---- */

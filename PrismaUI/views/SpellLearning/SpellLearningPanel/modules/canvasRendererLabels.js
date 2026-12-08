@@ -64,8 +64,10 @@
             var count = this._nodesInBox(box.l, box.r, box.t, box.b);
             var pick = count < 0 ? null : this._cull.nodePick;
             if (count < 0) count = nodes.length;
+            var hasVisibilityFilter = !isEditActive && this._discoveryVisibleIds;
             for (var i = 0; i < count; i++) {
                 var node = nodes[pick ? pick[i] : i];
+                if (hasVisibilityFilter && !this._discoveryVisibleIds.has(node.id) && !this._discoveryVisibleIds.has(node.formId)) continue;
                 var labelText = this._labelTextOf(node, isEditActive);
                 if (labelText === null) continue;
 

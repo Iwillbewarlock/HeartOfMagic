@@ -218,6 +218,7 @@ var BridgeView = {
     },
 
     _renderBridgesOf: function (ctx, renderer, node, alpha) {
+        if (!node || this.isHidden(renderer, node)) return;
         var list = this.forNode(node);
         if (list.length === 0) return;
         ctx.save();

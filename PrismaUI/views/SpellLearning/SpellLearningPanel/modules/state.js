@@ -154,6 +154,9 @@ var settings = {
     // Discovery mode
     discoveryMode: true,
     showRootSpellNames: true,  // Show root spell names even in discovery mode (helps players know what to look for)
+    // Hide spells above the player's skill in their school (isNodeAbovePlayerSkillTier); a view filter,
+    // not in the settings presets
+    hideAboveSkillTier: false,
     // Early spell learning
     earlySpellLearning: {
         enabled: true,
@@ -272,8 +275,44 @@ var state = {
     masteryInfo: null,    // {enabled, ranks} from C++'s progress reply; null until it sends one (an older DLL never does)
     selectedNode: null,
     playerKnownSpells: new Set(),
-    weakenedSpells: new Set()  // Spells the player has in weakened/early-learned state (not fully mastered)
+    weakenedSpells: new Set(),  // Spells the player has in weakened/early-learned state (not fully mastered)
+    playerSkills: null          // { Alteration: 15, ... } from C++'s known spells reply (schoolSkills); null until sent
 };
+
+// =============================================================================
+// SKILL TIER FILTER
+// =============================================================================
+
+// The school skill a spell's level asks for: vanilla's minimum skill per tier
+var SKILL_TIER_MIN_LEVEL = { novice: 0, apprentice: 25, adept: 50, expert: 75, master: 100 };
+
+/**
+ * Whether the skill tier filter hides this spell: on (settings.hideAboveSkillTier),
+ * no cheat mode, the player's skills known, the spell not learned or being learned,
+ * its state, level and school known, and the player's skill in its school below
+ * the level's minimum. Anything unknown shows the spell.
+ * Reads settings and state from the page's globals at call time.
+ * @param {Object} node - a tree node (state, level or skillLevel, school)
+ * @returns {boolean}
+ */
+function isNodeAbovePlayerSkillTier(node) {
+    var g = (typeof window !== 'undefined') ? window : {};
+    var s = g.settings, st = g.state;
+    if (!node || !s || !s.hideAboveSkillTier || s.cheatMode) return false;
+    if (!st || !st.playerSkills) return false;
+    if (!node.state || node.state === 'unlocked' || node.state === 'learning') return false;
+    var level = String(node.level || node.skillLevel || '').toLowerCase();
+    var req = SKILL_TIER_MIN_LEVEL.hasOwnProperty(level) ? SKILL_TIER_MIN_LEVEL[level] : undefined;
+    if (req === undefined) return false;
+    var schoolVal = st.playerSkills[node.school];
+    if (typeof schoolVal !== 'number' || !isFinite(schoolVal)) return false;
+    return schoolVal < req;
+}
+
+if (typeof window !== 'undefined') {
+    window.SKILL_TIER_MIN_LEVEL = SKILL_TIER_MIN_LEVEL;
+    window.isNodeAbovePlayerSkillTier = isNodeAbovePlayerSkillTier;
+}
 
 // =============================================================================
 // HELPER FUNCTIONS

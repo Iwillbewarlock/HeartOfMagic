@@ -1,5 +1,21 @@
 # Changelog
 
+## Heart of Magic Librarian 1.11.1
+
+### Added
+
+- **Clear All Links in Edit Mode.** Added a **Clear All Links** button to the Edit Mode toolbar (separated beside the Eraser tool) with two-click confirmation (`ResetConfirm`, expanding an inline `Clear all?` label across all 13 languages). Removes all spell prerequisites and branch edges across the tree while keeping every spell node, school root, and node position intact, saves with `trustPrereqs` (backfilling any missing node coordinates first) so reloads do not auto-reconnect cleared branches, and supports single-step `Ctrl+Z` undo (safely skipping any node deleted after the clear and clamping `softNeeded`). (`editMode.js`, `clearAllLinksTest.js`)
+- **Hide Spells Above My Skill filter and quick tree toolbar toggles.** `OnGetPlayerKnownSpells` now sends the player's five magic school skill levels (`schoolSkills`) to the panel (`UIManagerProgression.cpp`), and Settings > Learning adds a **Hide Spells Above My Skill** option (`hideAboveSkillTier`, off by default in `config.json`). When enabled, unlearned spells above your current school skill tier (Novice 0 / Apprentice 25 / Adept 50 / Expert 75 / Master 100) are hidden from the tree, labels, hover, bridge lines, hard-prereq chains, and Find Spell search, while already learned (`unlocked`) and actively learning (`learning`) spells—plus unknown tiers and custom schools—stay visible. Works alone (keeping in-tier locked spells in their normal appearance rather than Discovery mystery look) or combined with Discovery Mode (so 1-step-ahead previews also respect your skill tier). Added quick toggle buttons for both **Discovery Mode** and **Hide Spells Above My Skill** to the main tree toolbar, synced with Settings, presets, and Reset to Defaults. (`UIManagerProgression.cpp`, `UIManagerConfig.cpp`, `state.js`, `cppCallbacks.js`, `canvasRendererData.js`, `canvasRendererNodes.js`, `canvasRendererLabels.js`, `canvasRendererEdges.js`, `hoverOverlay.js`, `bridgeView.js`, `spellSearch.js`, `wheelRenderer.js`, `settingsPanel.js`, `skillTierVisibilityTest.js`)
+
+### Changed
+
+- **Tree toolbar, chrome, and UI polish across all 13 languages.** Grouped the tree toolbar with subtle dividers (zoom | search | view filters | Edit Mode | Clear All Links), separated view filter active accents (theme gold) from Edit Mode (ready green) and grouped edit tools in a quiet frame using Ultralight-safe solid borders, added school-colored bottom underlines to school jump tabs (dropping trailing dots on English short names), toned down the active top header tabs to match the active theme tokens, renamed Edit Mode prerequisite toggle badges from `H`/`S` to `Req`/`Opt` (`필수`/`선택` in Korean), unified `Scan` mode toggle/Import/filter row framing and `Settings` Presets width / slider spacing / `Overall XP Multiplier` format (`1x`), removed `transition: all` and `hover:scale(1.1)` rules, and synced all new UI labels across all 13 preloaded panel languages.
+
+### Fixed
+
+- **How to Learn vertical tab overlap and Settings bottom clipping.** Separated `writing-mode` axes on the left `How to Learn` tab so the `?` icon sits cleanly above the vertical label without overlapping and removed its diagonal gradient, and added bottom scroll clearance on Settings pages so the bottom `XP Caps` sliders are no longer clipped behind the sticky Save/Reset bar.
+- **Preset apply and Reset to Defaults canvas visibility sync.** Applying a settings preset or resetting settings to defaults now refreshes Canvas tree visibility and syncs the toolbar quick toggle buttons immediately.
+
 ## Heart of Magic Librarian 1.11.0
 
 ### Added

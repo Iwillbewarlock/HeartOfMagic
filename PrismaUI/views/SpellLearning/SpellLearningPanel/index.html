@@ -487,15 +487,23 @@
                         <span id="zoom-level">100%</span>
                         <button id="zoom-out" class="zoom-btn" title="Zoom Out" data-i18n-title="buttons.zoomOut">−</button>
                         <button id="home-view-btn" class="zoom-btn" title="Home view" data-i18n-title="buttons.homeView"><svg viewBox="0 0 24 24"><path d="M3 11 12 3l9 8"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg></button>
+                        <span class="tool-sep" aria-hidden="true"></span>
                         <button id="find-spell-btn" class="zoom-btn" title="Search spells" data-i18n-title="buttons.findSpell"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4.8-4.8"/></svg></button>
+                        <span class="tool-sep" aria-hidden="true"></span>
+                        <!-- Discovery mode and the skill tier filter, the same settings as the Learning page's switches (settingsPanel.js setDiscoveryMode / setHideAboveSkillTier) -->
+                        <button id="discovery-mode-quick-btn" class="zoom-btn" title="Toggle Discovery Mode" data-i18n-title="buttons.toggleDiscoveryMode" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="2.5"/></svg></button>
+                        <button id="skill-tier-filter-quick-btn" class="zoom-btn" title="Show only up to my skill tier" data-i18n-title="buttons.toggleSkillTierFilter" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 20h5v-5h5v-5h5V5h3"/><path d="M3 4h7"/></svg></button>
                         <!-- Which renderer draws the tree: a developer's read-out (Developer Mode) -->
                         <span id="renderer-badge" class="renderer-badge canvas dev-only hidden" title="Renderer: CANVAS (Canvas 2D)" data-i18n-title="buttons.activeRenderer" data-i18n="tree.rendererCanvas">Canvas</span>
                         <button id="heart-settings-btn" class="zoom-btn" title="Heart Animation Settings" data-i18n-title="buttons.heartSettings"><svg viewBox="0 0 24 24"><path d="M4 7h3M11 7h9M4 12h9M17 12h3M4 17h1M9 17h11"/><circle cx="9" cy="7" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="7" cy="17" r="2"/></svg></button>
+                        <span class="tool-sep" aria-hidden="true"></span>
                         <button id="edit-tree-btn" class="zoom-btn" title="Edit Tree" data-i18n-title="buttons.editTree"><svg class="edit-icon-pen" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13 7 4 4"/></svg><svg class="edit-icon-done" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></button>
                         <span id="edit-tools" class="edit-tools" style="display: none;">
                             <button id="edit-tool-move" class="zoom-btn edit-tool active" title="Move Tool" data-i18n-title="buttons.moveTool"><svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18"/><path d="m9 6 3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/></svg></button>
                             <button id="edit-tool-pen" class="zoom-btn edit-tool" title="Pen Tool - Draw Prerequisites" data-i18n-title="buttons.penTool"><svg viewBox="0 0 24 24"><path d="M12 21 6.5 12 9 4h6l2.5 8z"/><path d="M12 21v-7"/><circle cx="12" cy="12" r="1.5"/></svg></button>
                             <button id="edit-tool-eraser" class="zoom-btn edit-tool" title="Eraser Tool - Remove Links" data-i18n-title="buttons.eraserTool"><svg viewBox="0 0 24 24"><path d="M8 20 3 15 14 4l6 6-10 10z"/><path d="M11 20h9"/><path d="m8.5 9.5 6 6"/></svg></button>
+                            <span class="tool-sep" aria-hidden="true"></span>
+                            <button id="edit-tool-clear-links" class="zoom-btn edit-tool edit-tool-danger" title="Clear All Links" data-i18n-title="buttons.clearAllLinks"><svg viewBox="0 0 24 24"><path d="M4 12h5M15 12h5M9.5 9.5l5 5M14.5 9.5l-5 5"/></svg><span class="clear-armed-label" data-i18n="buttons.clearAllLinksShort">Clear all?</span></button>
                         </span>
                         <!-- Drag to size the bar 1x - 3x, double-click for 1x (modules/treeToolsScale.js) -->
                         <span id="tree-tools-grip" class="tree-tools-grip" title="Drag to resize these buttons, double-click to reset" data-i18n-title="tree.toolsResize"></span>
@@ -1065,15 +1073,28 @@
                                     </label>
                                 </div>
                             </div>
-                            <div class="setting-row" id="showRootNamesRow">
-                                <div class="setting-info">
-                                    <span class="setting-label" data-i18n="settings.progression.showRootSpellNames">Show Root Spell Names</span>
-                                    <span class="setting-desc" data-i18n="settings.progression.showRootSpellNamesDesc">Reveal starting spell names even in discovery mode</span>
+                            <!-- Skill Tier Filter + Show Root Spell Names (paired 2+2) -->
+                            <div class="setting-pair">
+                                <div class="setting-row">
+                                    <div class="setting-info">
+                                        <span class="setting-label" data-i18n="settings.progression.hideAboveSkillTier">Hide Spells Above My Skill</span>
+                                        <span class="setting-desc" data-i18n="settings.progression.hideAboveSkillTierDesc">Hide spells whose tier is above your skill in their school; learned spells stay</span>
+                                    </div>
+                                    <label class="toggle-switch">
+                                        <input type="checkbox" id="hideAboveSkillTierToggle">
+                                        <span class="toggle-slider"></span>
+                                    </label>
                                 </div>
-                                <label class="toggle-switch">
-                                    <input type="checkbox" id="showRootSpellNamesToggle" checked>
-                                    <span class="toggle-slider"></span>
-                                </label>
+                                <div class="setting-row" id="showRootNamesRow">
+                                    <div class="setting-info">
+                                        <span class="setting-label" data-i18n="settings.progression.showRootSpellNames">Show Root Spell Names</span>
+                                        <span class="setting-desc" data-i18n="settings.progression.showRootSpellNamesDesc">Reveal starting spell names even in discovery mode</span>
+                                    </div>
+                                    <label class="toggle-switch">
+                                        <input type="checkbox" id="showRootSpellNamesToggle" checked>
+                                        <span class="toggle-slider"></span>
+                                    </label>
+                                </div>
                             </div>
 
                             <!-- Auto-Advance Learning Target -->
@@ -1101,7 +1122,7 @@
                                 </div>
                                 <div class="slider-container">
                                     <input type="range" id="xpGlobalMultiplierSlider" min="1" max="1000" value="1" class="setting-slider">
-                                    <span id="xpGlobalMultiplierValue" class="slider-value">x1</span>
+                                    <span id="xpGlobalMultiplierValue" class="slider-value">1x</span>
                                 </div>
                             </div>
                         

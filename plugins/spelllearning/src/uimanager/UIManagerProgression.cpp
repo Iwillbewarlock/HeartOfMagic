@@ -7,6 +7,9 @@
 #include "ProgressionMath.h"
 #include "SpellEffectivenessHook.h"
 #include "ThreadUtils.h"
+#include <algorithm>
+#include <cmath>
+#include <utility>
 
 // =============================================================================
 // PROGRESSION SYSTEM CALLBACKS
@@ -287,6 +290,22 @@ void UIManager::OnGetPlayerKnownSpells([[maybe_unused]] const char* argument)
         result["knownSpells"] = knownSpells;
         result["weakenedSpells"] = weakenedSpells;  // Include list of early-learned spells
         result["count"] = knownSpells.size();
+        result["schoolSkills"] = json::object();
+        if (auto* owner = player->AsActorValueOwner()) {
+            const std::pair<const char*, RE::ActorValue> schools[] = {
+                {"Alteration", RE::ActorValue::kAlteration},
+                {"Conjuration", RE::ActorValue::kConjuration},
+                {"Destruction", RE::ActorValue::kDestruction},
+                {"Illusion", RE::ActorValue::kIllusion},
+                {"Restoration", RE::ActorValue::kRestoration}
+            };
+            for (const auto& [school, av] : schools) {
+                const float rawSkill = owner->GetActorValue(av);
+                result["schoolSkills"][school] = std::isfinite(rawSkill)
+                    ? static_cast<int>(std::clamp(std::floor(rawSkill), 0.0f, 1000000.0f))
+                    : 0;
+            }
+        }
 
         logger::info("UIManager: Found {} valid combat spells", knownSpells.size());
         instance->CallView("onPlayerKnownSpells", JsonText::Dump(result).c_str());

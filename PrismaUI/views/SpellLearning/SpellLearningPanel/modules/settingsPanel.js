@@ -201,27 +201,33 @@ function initializeSettings() {
         });
     }
     
-    // Discovery mode toggle
+    // Discovery mode and the skill tier filter: the Learning page's switches and the
+    // tree tool bar's quick buttons set the same settings (setDiscoveryMode, setHideAboveSkillTier)
     var discoveryModeToggle = document.getElementById('discoveryModeToggle');
     if (discoveryModeToggle) {
-        discoveryModeToggle.checked = settings.discoveryMode;
         discoveryModeToggle.addEventListener('change', function() {
-            settings.discoveryMode = this.checked;
-            console.log('[SpellLearning] Discovery mode:', settings.discoveryMode);
-            autoSaveSettings();
-            // Re-render tree to show/hide locked nodes
-            if (state.treeData) {
-                WheelRenderer.render();
-                // Also refresh canvas renderer (rebuilds discovery visibility)
-                if (typeof CanvasRenderer !== 'undefined') {
-                    CanvasRenderer.refresh();
-                }
-                if (typeof SmartRenderer !== 'undefined') {
-                    SmartRenderer.refresh();
-                }
-            }
+            setDiscoveryMode(this.checked);
         });
     }
+    var hideAboveSkillTierToggle = document.getElementById('hideAboveSkillTierToggle');
+    if (hideAboveSkillTierToggle) {
+        hideAboveSkillTierToggle.addEventListener('change', function() {
+            setHideAboveSkillTier(this.checked);
+        });
+    }
+    var discoveryQuickBtn = document.getElementById('discovery-mode-quick-btn');
+    if (discoveryQuickBtn) {
+        discoveryQuickBtn.addEventListener('click', function() {
+            setDiscoveryMode(!settings.discoveryMode);
+        });
+    }
+    var skillTierQuickBtn = document.getElementById('skill-tier-filter-quick-btn');
+    if (skillTierQuickBtn) {
+        skillTierQuickBtn.addEventListener('click', function() {
+            setHideAboveSkillTier(!settings.hideAboveSkillTier);
+        });
+    }
+    updateQuickFilterButtons();
     
     // Show root spell names toggle (for discovery mode)
     var showRootNamesToggle = document.getElementById('showRootSpellNamesToggle');
@@ -571,12 +577,12 @@ function initializeSettings() {
     var globalMultValue = document.getElementById('xpGlobalMultiplierValue');
     if (globalMultSlider && globalMultValue) {
         globalMultSlider.value = settings.xpGlobalMultiplier;
-        globalMultValue.textContent = 'x' + settings.xpGlobalMultiplier;
+        globalMultValue.textContent = settings.xpGlobalMultiplier + 'x';
         updateSliderFill(globalMultSlider);
         
         globalMultSlider.addEventListener('input', function() {
             settings.xpGlobalMultiplier = parseInt(this.value);
-            globalMultValue.textContent = 'x' + this.value;
+            globalMultValue.textContent = this.value + 'x';
             updateSliderFill(this);
         });
         
@@ -795,7 +801,8 @@ function saveUnifiedConfig() {
         // Discovery mode
         discoveryMode: settings.discoveryMode,
         showRootSpellNames: settings.showRootSpellNames,
-        
+        hideAboveSkillTier: settings.hideAboveSkillTier === true,
+
         // Early spell learning
         earlySpellLearning: settings.earlySpellLearning,
 
@@ -904,9 +911,72 @@ function saveUnifiedConfig() {
     window.callCpp('SaveUnifiedConfig', configText);
 }
 
+/**
+ * Show discovery mode and the skill tier filter as they are set: the Learning
+ * page's switches (checked) and the tree tool bar's quick buttons (.active,
+ * aria-pressed).
+ */
+function updateQuickFilterButtons() {
+    var pairs = [
+        ['discoveryModeToggle', 'discovery-mode-quick-btn', !!settings.discoveryMode],
+        ['hideAboveSkillTierToggle', 'skill-tier-filter-quick-btn', !!settings.hideAboveSkillTier]
+    ];
+    for (var i = 0; i < pairs.length; i++) {
+        var on = pairs[i][2];
+        var toggle = document.getElementById(pairs[i][0]);
+        if (toggle) toggle.checked = on;
+        var btn = document.getElementById(pairs[i][1]);
+        if (btn) {
+            btn.classList.toggle('active', on);
+            btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+        }
+    }
+}
+
+/** Draw the tree again after a change to what it shows (discovery mode, skill tier filter). */
+function refreshTreeVisibility() {
+    if (!state.treeData) return;
+    WheelRenderer.render();
+    // SmartRenderer refreshes the canvas when it draws the tree (rebuilds the visibility set)
+    if (typeof SmartRenderer !== 'undefined' && SmartRenderer.refresh) {
+        SmartRenderer.refresh();
+    } else if (typeof CanvasRenderer !== 'undefined') {
+        CanvasRenderer.refresh();
+    }
+}
+
+/**
+ * Discovery mode on or off, from the Learning page's switch or the tool bar.
+ * @param {boolean} enabled
+ * @param {boolean} [skipSave] - true: only set and show it (a config load, a reset)
+ */
+function setDiscoveryMode(enabled, skipSave) {
+    settings.discoveryMode = !!enabled;
+    console.log('[SpellLearning] Discovery mode:', settings.discoveryMode);
+    updateQuickFilterButtons();
+    if (skipSave) return;
+    autoSaveSettings();
+    refreshTreeVisibility();
+}
+
+/**
+ * The skill tier filter on or off (isNodeAbovePlayerSkillTier, state.js).
+ * @param {boolean} enabled
+ * @param {boolean} [skipSave] - true: only set and show it (a config load, a reset)
+ */
+function setHideAboveSkillTier(enabled, skipSave) {
+    settings.hideAboveSkillTier = !!enabled;
+    console.log('[SpellLearning] Hide above skill tier:', settings.hideAboveSkillTier);
+    updateQuickFilterButtons();
+    if (skipSave) return;
+    autoSaveSettings();
+    refreshTreeVisibility();
+}
+
 function resetSettings() {
     settings.developerMode = false;
     settings.cheatMode = false;
+    setHideAboveSkillTier(false, true);
     settings.nodeSizeScaling = true;
     settings.showNodeNames = true;
     settings.showSchoolDividers = true;
@@ -994,7 +1064,7 @@ function resetSettings() {
         globalMultSlider.value = 1;
         updateSliderFillReset(globalMultSlider);
         var globalMultValue = document.getElementById('xpGlobalMultiplierValue');
-        if (globalMultValue) globalMultValue.textContent = 'x1';
+        if (globalMultValue) globalMultValue.textContent = '1x';
     }
     
     if (xpDirectSlider) {
@@ -1066,10 +1136,8 @@ function resetSettings() {
     }
     if (typeof CanvasRenderer !== 'undefined') CanvasRenderer._needsRender = true;
 
-    // Re-render tree
-    if (state.treeData) {
-        WheelRenderer.render();
-    }
+    // Re-render tree and rebuild visibility sets (including hideAboveSkillTier reset)
+    refreshTreeVisibility();
 
     // Persist reset to C++
     saveSettings();
@@ -1220,9 +1288,9 @@ window.onUnifiedConfigLoaded = function(dataStr) {
         // to avoid overwriting user's customized preset files on every load.
         
         // Discovery mode
-        settings.discoveryMode = data.discoveryMode !== undefined ? data.discoveryMode : true;
-        var discoveryModeToggle = document.getElementById('discoveryModeToggle');
-        if (discoveryModeToggle) discoveryModeToggle.checked = settings.discoveryMode;
+        setDiscoveryMode(data.discoveryMode !== undefined ? data.discoveryMode : true, true);
+        // Skill tier filter: off unless saved on (a config from before it has none)
+        setHideAboveSkillTier(data.hideAboveSkillTier === true, true);
         
         // Show root spell names in discovery mode
         settings.showRootSpellNames = data.showRootSpellNames !== undefined ? data.showRootSpellNames : true;
@@ -1365,7 +1433,7 @@ window.onUnifiedConfigLoaded = function(dataStr) {
         if (globalMultSlider) {
             globalMultSlider.value = settings.xpGlobalMultiplier;
             updateSliderFillVisual(globalMultSlider);
-            if (globalMultValue) globalMultValue.textContent = 'x' + settings.xpGlobalMultiplier;
+            if (globalMultValue) globalMultValue.textContent = settings.xpGlobalMultiplier + 'x';
         }
         
         if (xpDirectSlider) {

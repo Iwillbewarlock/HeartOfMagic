@@ -5,7 +5,7 @@ A rebuild of [url=https://www.nexusmods.com/skyrimspecialedition/mods/171146]Hea
 released with the original author's permission to improve and re-release it.[/center]
 [center][color=#ffff00][size=6]PLZ read change log. [/size][/color]
 [/center]
-[center]Source code: [url=https://github.com/Iwillbewarlock/HeartOfMagic/tree/v1.11.0]https://github.com/Iwillbewarlock/HeartOfMagic/tree/v1.11.0[/url][/center]
+[center]Source code: [url=https://github.com/Iwillbewarlock/HeartOfMagic/tree/v1.11.1]https://github.com/Iwillbewarlock/HeartOfMagic/tree/v1.11.1[/url][/center]
 [center][youtube]fyMM1G6eWow[/youtube]
 
 [img][img]https://staticdelivery.nexusmods.com/mods/1704/images/193381/193381-1790651548-1806132487.png[/img][/img][/center]
@@ -21,6 +21,14 @@ No spell lists to maintain and no patches per spell mod: the tree is built from 
 [center][img][img]https://staticdelivery.nexusmods.com/mods/1704/images/193381/193381-1790651595-1004967725.gif[/img][/img][/center]
 
 [line]
+
+[size=5][b]New in 1.11.1[/b][/size]
+[list]
+[*][b]Clear All Links in Edit Mode:[/b] Added a [b]Clear All Links[/b] button to the Edit Mode toolbar (beside the Eraser tool) with two-click confirmation and an inline [i]Clear all?[/i] prompt. Removes every branch and prerequisite link across the tree while keeping all spell nodes, school roots and positions intact, saves with [i]trustPrereqs[/i] so reloads do not auto-reconnect them, and supports one-step [b]Ctrl+Z[/b] undo.[/*]
+[*][b]Hide Spells Above My Skill & quick tree toolbar toggles:[/b] New [b]Hide Spells Above My Skill[/b] option under Settings > Learning (off by default) hides unlearned spells above your current school skill tier (Novice 0 / Apprentice 25 / Adept 50 / Expert 75 / Master 100) from the tree, labels, bridges and Find Spell search, while keeping spells you already learned or are actively learning visible. Combines cleanly with Discovery Mode for a compact early-game tree, and both Discovery Mode and the Skill Tier filter now have quick toggle buttons right on the main tree toolbar.[/*]
+[*][b]UI polish and layout fixes:[/b] Grouped the tree toolbar with dividers, an Edit Mode tool capsule, and Ultralight-safe active borders; toned down active header tabs to follow theme tokens; clarified Edit Mode prerequisite toggles ([i]Req[/i]/[i]Opt[/i]); aligned the Scan mode switch and filter rows; fixed the vertical [i]How to Learn[/i] tab text overlap, Settings bottom slider clipping behind the Save/Reset bar, and Canvas visibility refresh on preset apply / Reset to Defaults. Synced across all 13 panel languages.[/*]
+[/list]
+[b]After updating:[/b] Install 1.11.1 over 1.11.0. Your saves and existing tree keep working. Design add-ons (1.11.0 / Classic 1.7.0) and Magic Menu Rewrite (1.2.1) are unchanged.
 
 [size=5][b]New in 1.11.0[/b][/size]
 [list]
@@ -398,7 +406,7 @@ The next goal is to connect magic mods to each other. Today every spell mod is i
 
 [size=5][b]Source code[/b][/size]
 
-The full source (C++ plugin, PrismaUI panel, Papyrus scripts, tagging rule files, build scripts) is public at [url=https://github.com/Iwillbewarlock/HeartOfMagic]github.com/Iwillbewarlock/HeartOfMagic[/url]; the tag [i]v1.11.0[/i] is the complete source of this release (each release has its own tag). The project's own source is MIT. The released DLLs are GPL-3.0-or-later, as a combined work with CommonLibSSE-NG (see License below). Build it with [i]BuildRelease.ps1[/i] (see the README); CommonLibSSE-NG comes in as a git submodule (tag v10.0.0).
+The full source (C++ plugin, PrismaUI panel, Papyrus scripts, tagging rule files, build scripts) is public at [url=https://github.com/Iwillbewarlock/HeartOfMagic]github.com/Iwillbewarlock/HeartOfMagic[/url]; the tag [i]v1.11.1[/i] is the complete source of this release (each release has its own tag). The project's own source is MIT. The released DLLs are GPL-3.0-or-later, as a combined work with CommonLibSSE-NG (see License below). Build it with [i]BuildRelease.ps1[/i] (see the README); CommonLibSSE-NG comes in as a git submodule (tag v10.0.0).
 
 [line]
 

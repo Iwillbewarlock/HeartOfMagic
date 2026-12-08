@@ -9,11 +9,12 @@
    Easy or Complex page. No vertical rules between columns.
    ============================================================================= */
 
-/* ---- Easy / Complex: a small switch, still one click to the Complex page ---- */
+/* ---- Easy / Complex: compact right-aligned segmented switch ---- */
 #contentSpellScan .scanner-mode-bar {
-    justify-content: flex-end;
-    padding: 6px 16px 0;
-    border-bottom: 0;
+    width: fit-content;
+    margin: 6px 16px 0 auto;
+    padding: 2px;
+    border: 1px solid var(--divider, rgba(200, 190, 170, 0.22));
     background: transparent;
     gap: 2px;
 }
@@ -22,6 +23,13 @@
     flex: 0 0 auto;
     padding: 4px 12px;
     font-size: 0.8em;
+    border: 0;
+}
+
+#contentSpellScan .scanner-mode-btn.active {
+    background: var(--btn-bg-hover, rgba(184, 168, 120, 0.12));
+    color: var(--text-bright, var(--text-primary));
+    border-bottom: 2px solid var(--accent-gold, #B8A878);
 }
 
 /* ---- The summary ---- */
@@ -113,6 +121,11 @@
     border-bottom-color: currentColor;
 }
 
+#contentSpellScan .scan-import-btn {
+    padding: 6px 12px;
+    border: 1px solid var(--divider, rgba(255, 255, 255, 0.22));
+}
+
 #contentSpellScan .scan-text-btn .hom-icon { display: none; }
 #contentSpellScan .scan-text-btn.hidden { display: none; }
 
@@ -146,18 +159,20 @@
 }
 
 #contentSpellScan .btn.scan-row-link {
-    justify-content: flex-start;
-    border-bottom: 0;
-    padding: 2px 0;
-    font-size: 1em;
+    width: 100%;
+    justify-content: space-between;
+    align-items: center;
+    padding: 6px 10px;
+    border: 1px solid var(--divider, rgba(255, 255, 255, 0.16));
+    font-size: 0.95em;
 }
 
-.scan-row-link:hover:not(:disabled) { color: var(--accent-gold-hover, #C8B888); }
+.scan-row-link:hover:not(:disabled) { color: var(--accent-gold-hover, #C8B888); border-color: var(--accent-gold, #B8A878); }
 .scan-row-link:disabled { color: var(--text-muted, #6A6A5A); cursor: default; }
 
 .scan-row-arrow { color: var(--text-muted, #6A6A5A); }
 
-#contentSpellScan .scan-filter-controls { gap: 10px; align-items: flex-start; }
+#contentSpellScan .scan-filter-controls { width: 100%; max-width: 340px; gap: 6px; align-items: stretch; }
 
 .scan-results-body {
     padding: 8px 0 4px 16px;

@@ -210,7 +210,7 @@ var PanelLayoutTest = {
             display: ['hotkeyInput', 'pauseGameOnFocusToggle', 'autoBuildToggle', 'focus-on-click', 'focus-zoom-on-click', 'tree-focus-zoom',
                 'focus-rotate', 'focus-dim-others', 'show-selection-path', 'edge-style-toggle', 'tree-node-font-size', 'uiLanguageSelect',
                 'designPresetSelect', 'learningColorPicker', 'fontSizeSlider', 'sideDetailsToggle', 'hoverDetailsToggle'],
-            learning: ['settingsPresetsRow', 'learningModeToggle', 'discoveryModeToggle', 'showRootSpellNamesToggle', 'autoAdvanceLearningToggle',
+            learning: ['settingsPresetsRow', 'learningModeToggle', 'discoveryModeToggle', 'hideAboveSkillTierToggle', 'showRootSpellNamesToggle', 'autoAdvanceLearningToggle',
                 'autoAdvanceModeToggle', 'xpGlobalMultiplierSlider', 'xpDirectSlider', 'xpSchoolSlider', 'xpAnySlider', 'xpCapAnySlider',
                 'xpCapSchoolSlider', 'xpCapDirectSlider', 'xpNoviceInput', 'xpMasterInput', 'reverseUnlockToggle', 'reverseUnlockToRootToggle',
                 'reverseUnlockXpNoviceSlider', 'reverseXpSeparateToggle', 'reverseXpGlobalMultiplierSlider', 'passiveLearningToggle',

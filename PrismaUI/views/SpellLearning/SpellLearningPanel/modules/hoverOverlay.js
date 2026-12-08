@@ -323,7 +323,8 @@ var HoverOverlay = {
 
     /** Discovery mode shows undiscovered (locked) spells as mystery nodes, except in edit mode (renderNodes). */
     _mysteryShown: function(r) {
-        return !!r._discoveryVisibleIds && !(typeof EditMode !== 'undefined' && EditMode.isActive);
+        return !!(typeof settings !== 'undefined' && settings && settings.discoveryMode && !settings.cheatMode) &&
+            !(typeof EditMode !== 'undefined' && EditMode.isActive);
     },
 
     _renderFull: function(ctx, r, node, mystery) {

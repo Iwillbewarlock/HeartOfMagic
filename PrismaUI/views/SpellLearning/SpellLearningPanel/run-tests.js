@@ -178,6 +178,8 @@ loadModule('spellCardMasteryTest', './modules/spellCardMasteryTest.js');
 loadModule('panelAuditTest', './modules/panelAuditTest.js');
 loadModule('scanModalsTest', './modules/scanModalsTest.js');
 loadModule('nexusHandoffTest', './modules/nexusHandoffTest.js');
+loadModule('clearAllLinksTest', './modules/clearAllLinksTest.js');
+loadModule('skillTierVisibilityTest', './modules/skillTierVisibilityTest.js');
 loadModule('unificationTest', './modules/unificationTest.js');
 
 console.log('');

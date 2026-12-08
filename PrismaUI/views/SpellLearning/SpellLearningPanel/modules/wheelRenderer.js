@@ -1371,8 +1371,10 @@ var WheelRenderer = {
         }
         
         if (settings.cheatMode) return true;
+        // The skill tier filter (state.js): above the player's skill, not learned or learning
+        if (typeof isNodeAbovePlayerSkillTier === 'function' && isNodeAbovePlayerSkillTier(node)) return false;
         if (!settings.discoveryMode) return true;
-        
+
         if (node.state === 'unlocked' || node.state === 'available' || node.state === 'learning') {
             return true;
         }
@@ -1431,10 +1433,11 @@ var WheelRenderer = {
     
     isPreviewNode: function(node) {
         if (!settings.discoveryMode || settings.cheatMode) return false;
-        
+
         if (node.state === 'unlocked' || node.state === 'available' || node.state === 'learning') {
             return false;
         }
+        if (typeof isNodeAbovePlayerSkillTier === 'function' && isNodeAbovePlayerSkillTier(node)) return false;
         
         if (!this.nodes) return false;
         
@@ -1443,6 +1446,8 @@ var WheelRenderer = {
             if (parent.state !== 'unlocked' && parent.state !== 'available' && parent.state !== 'learning') {
                 continue;
             }
+            // A parent the skill tier filter hides does not reveal its children (as on the canvas)
+            if (typeof isNodeAbovePlayerSkillTier === 'function' && isNodeAbovePlayerSkillTier(parent)) continue;
             if (parent.children && parent.children.indexOf(node.id) !== -1) {
                 var parentProgress = this.getNodeXPProgress(parent);
                 if (parentProgress >= 20) {

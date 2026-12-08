@@ -94,6 +94,26 @@ var EditMode = {
             });
         }
 
+        var clearLinksBtn = document.getElementById('edit-tool-clear-links');
+        if (clearLinksBtn) {
+            clearLinksBtn.addEventListener('click', function(e) {
+                e.stopPropagation();
+                var linkCount = self._countAllLinks();
+                if (linkCount === 0) {
+                    if (typeof ResetConfirm !== 'undefined') ResetConfirm.disarm(clearLinksBtn);
+                    setTreeStatusKey('editMode.noLinksToClear', null, 'No links to clear');
+                    return;
+                }
+                if (typeof ResetConfirm !== 'undefined') {
+                    if (!ResetConfirm.click(clearLinksBtn, function() { self.clearAllLinks(); }) && ResetConfirm.isArmed(clearLinksBtn)) {
+                        setTreeStatusKey('editMode.confirmClearLinks', { count: linkCount }, 'Click again to remove all {{count}} links (Ctrl+Z to undo)');
+                    }
+                } else {
+                    self.clearAllLinks();
+                }
+            });
+        }
+
         console.log('[EditMode] Initialized');
     },
 
@@ -101,6 +121,8 @@ var EditMode = {
      * Select a tool
      */
     selectTool: function(tool) {
+        var clearLinksBtn = document.getElementById('edit-tool-clear-links');
+        if (typeof ResetConfirm !== 'undefined' && ResetConfirm.isArmed(clearLinksBtn)) ResetConfirm.disarm(clearLinksBtn);
         this.currentTool = tool;
 
         // Update button states
@@ -195,6 +217,8 @@ var EditMode = {
      * Deactivate edit mode
      */
     deactivate: function() {
+        var clearLinksBtn = document.getElementById('edit-tool-clear-links');
+        if (typeof ResetConfirm !== 'undefined' && ResetConfirm.isArmed(clearLinksBtn)) ResetConfirm.disarm(clearLinksBtn);
         if (!this.isActive) return;
         this.isActive = false;
 
@@ -460,6 +484,9 @@ var EditMode = {
             case 'togglePrereqType':
                 this._undoTogglePrereqType(action.data);
                 break;
+            case 'clearAllLinks':
+                this._undoClearAllLinks(action.data);
+                break;
             case 'updateSoftNeeded':
                 this._undoUpdateSoftNeeded(action.data);
                 break;
@@ -468,6 +495,121 @@ var EditMode = {
         if (typeof setTreeStatus === 'function') {
             setTreeStatusKey('editMode.undoAction', {action: action.type});
         }
+    },
+
+    /** Count directed links once, including requirements without a drawn edge. */
+    _countAllLinks: function() {
+        if (typeof CanvasRenderer === 'undefined' || !CanvasRenderer.nodes || !CanvasRenderer.edges) return 0;
+        var links = Object.create(null);
+        function add(from, to) { links[JSON.stringify([from, to])] = true; }
+        CanvasRenderer.edges.forEach(function(edge) { add(edge.from, edge.to); });
+        if (state.treeData && state.treeData.edges && state.treeData.edges !== CanvasRenderer.edges) {
+            state.treeData.edges.forEach(function(edge) { add(edge.from, edge.to); });
+        }
+        CanvasRenderer.nodes.forEach(function(node) {
+            var id = node.formId || node.id;
+            ['prerequisites', 'hardPrereqs', 'softPrereqs'].forEach(function(key) {
+                (node[key] || []).forEach(function(from) { add(from, id); });
+            });
+            (node.children || []).forEach(function(to) { add(id, to); });
+        });
+        return Object.keys(links).length;
+    },
+
+    clearAllLinks: function() {
+        var removedCount = this._countAllLinks();
+        if (removedCount === 0) {
+            setTreeStatusKey('editMode.noLinksToClear', null, 'No links to clear');
+            return 0;
+        }
+        var rawData = state.treeData && state.treeData.rawData;
+        var savedNodes = Object.create(null);
+        var liveNodes = Object.create(null);
+        CanvasRenderer.nodes.forEach(function(node) {
+            var id = node.formId || node.id;
+            liveNodes[id] = node;
+            savedNodes[id] = {
+                prerequisites: (node.prerequisites || []).slice(),
+                hardPrereqs: (node.hardPrereqs || []).slice(),
+                softPrereqs: (node.softPrereqs || []).slice(),
+                softNeeded: node.softNeeded || 0,
+                children: (node.children || []).slice()
+            };
+        });
+        this.pushUndo({ type: 'clearAllLinks', data: {
+            nodes: savedNodes,
+            edges: CanvasRenderer.edges.map(function(edge) { return { from: edge.from, to: edge.to }; }),
+            hadTrustPrereqs: !!rawData && Object.prototype.hasOwnProperty.call(rawData, 'trustPrereqs'),
+            prevTrustPrereqs: rawData && rawData.trustPrereqs
+        } });
+
+        // Trusting saved prerequisites also enables saved positions on reload.
+        if (rawData && rawData.schools) {
+            Object.keys(rawData.schools).forEach(function(schoolName) {
+                (rawData.schools[schoolName].nodes || []).forEach(function(rawNode) {
+                    var node = liveNodes[rawNode.formId || rawNode.id || rawNode.spellId];
+                    if (node && (rawNode.x === undefined || rawNode.x === null || rawNode.y === undefined || rawNode.y === null)) {
+                        rawNode.x = node.x;
+                        rawNode.y = node.y;
+                    }
+                });
+            });
+        }
+        CanvasRenderer.nodes.forEach(function(node) {
+            node.prerequisites = [];
+            node.hardPrereqs = [];
+            node.softPrereqs = [];
+            node.softNeeded = 0;
+            node.children = [];
+        });
+        CanvasRenderer.edges.length = 0;
+        if (state.treeData && state.treeData.edges && state.treeData.edges !== CanvasRenderer.edges) {
+            state.treeData.edges.length = 0;
+        }
+        if (rawData) rawData.trustPrereqs = true;
+        this.syncPrerequisitesToRawData();
+        this._prereqsChanged = true;
+        this.saveTree();
+        CanvasRenderer._cullDirty = true;
+        CanvasRenderer._needsRender = true;
+        if (state.selectedNode && typeof showSpellDetails === 'function') showSpellDetails(state.selectedNode);
+        setTreeStatusKey('editMode.clearedAllLinks', { count: removedCount }, 'Removed {{count}} links (Ctrl+Z to undo)');
+        return removedCount;
+    },
+
+    _undoClearAllLinks: function(data) {
+        var map = CanvasRenderer._nodeMap;
+        if (!map) return;
+        function alive(id) { return !!map.get(id); }
+        Object.keys(data.nodes).forEach(function(id) {
+            var node = map.get(id);
+            if (!node) return;
+            var saved = data.nodes[id];
+            node.prerequisites = saved.prerequisites.filter(alive);
+            node.hardPrereqs = saved.hardPrereqs.filter(alive);
+            node.softPrereqs = saved.softPrereqs.filter(alive);
+            node.children = saved.children.filter(alive);
+            node.softNeeded = Math.min(saved.softNeeded || 0, node.softPrereqs.length);
+        });
+        CanvasRenderer.edges.length = 0;
+        data.edges.forEach(function(edge) {
+            if (alive(edge.from) && alive(edge.to)) CanvasRenderer.edges.push({ from: edge.from, to: edge.to });
+        });
+        if (state.treeData && state.treeData.edges && state.treeData.edges !== CanvasRenderer.edges) {
+            state.treeData.edges.length = 0;
+            CanvasRenderer.edges.forEach(function(edge) { state.treeData.edges.push({ from: edge.from, to: edge.to }); });
+        }
+        var rawData = state.treeData && state.treeData.rawData;
+        if (rawData) {
+            if (data.hadTrustPrereqs) rawData.trustPrereqs = data.prevTrustPrereqs;
+            else delete rawData.trustPrereqs;
+        }
+        this.syncPrerequisitesToRawData();
+        this._prereqsChanged = true;
+        this.saveTree();
+        CanvasRenderer._cullDirty = true;
+        CanvasRenderer._needsRender = true;
+        if (state.selectedNode && typeof showSpellDetails === 'function') showSpellDetails(state.selectedNode);
     },
 
     _undoMove: function(data) {

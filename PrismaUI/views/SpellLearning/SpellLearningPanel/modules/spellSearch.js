@@ -17,9 +17,11 @@
  * before anything is matched, so a search cannot give one away. Cheat mode
  * lists them all. The raw tree data (used before the renderer has its nodes)
  * has no spell states, so in that mode it lists nothing rather than guess.
+ * Spells the skill tier filter hides (isNodeAbovePlayerSkillTier) are left out
+ * too; a spell without a state (the raw tree data) is not one of them.
  *
- * Depends on (read when called, all optional): state, settings (state.js),
- * CanvasRenderer (the tree's nodes), t (i18n.js).
+ * Depends on (read when called, all optional): state, settings,
+ * isNodeAbovePlayerSkillTier (state.js), CanvasRenderer (the tree's nodes), t (i18n.js).
  *
  * Exports (global): SpellSearch
  */
@@ -137,6 +139,8 @@ var SpellSearch = {
      */
     search: function(nodes, text, limit) {
         var hideLocked = this.hidesLocked();
+        // The skill tier filter (state.js) leaves out what the tree does not show
+        var aboveTier = (typeof isNodeAbovePlayerSkillTier === 'function') ? isNodeAbovePlayerSkillTier : null;
         if (!nodes) {
             // The raw tree data has no states: a locked spell could not be told apart
             if (hideLocked && !this._rendererNodes()) return [];
@@ -149,6 +153,7 @@ var SpellSearch = {
             var node = nodes[i];
             if (!node) continue;
             if (hideLocked && node.state === 'locked') continue;
+            if (aboveTier && aboveTier(node)) continue;
             var name = String(node.name || node.formId || '');
             var rank = this.RANK_OTHER;
             if (q) {

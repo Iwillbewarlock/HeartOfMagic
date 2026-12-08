@@ -351,6 +351,7 @@ json GenerateDefaultConfig() {
         {"revealEffects", 25},
         {"revealDescription", 50},
         {"discoveryMode", false},
+        {"hideAboveSkillTier", false},
         {"nodeSizeScaling", true},
         {"earlySpellLearning", {
             {"enabled", true},

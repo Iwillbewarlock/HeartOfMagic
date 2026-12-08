@@ -290,22 +290,46 @@
         },
 
         /**
-         * Build discovery mode visibility set
-         * Shows: unlocked, available, and locked nodes ONE STEP from available/unlocked
+         * Build the visibility set (null = every spell shows).
+         * Discovery mode shows unlocked, learning and available spells and the
+         * locked ones ONE STEP from them. The skill tier filter
+         * (isNodeAbovePlayerSkillTier, state.js) takes out spells above the
+         * player's skill in their school - learned and learning ones stay - on
+         * its own or on top of discovery mode, in both passes, so a spell it
+         * took out does not come back as the step past a visible one.
          */
         _buildDiscoveryVisibility: function() {
-            if (!settings.discoveryMode || settings.cheatMode) {
+            var useDiscovery = !!settings.discoveryMode;
+            var useSkillTier = !!(settings.hideAboveSkillTier && typeof state !== 'undefined' && state && state.playerSkills &&
+                typeof isNodeAbovePlayerSkillTier === 'function');
+            if ((!useDiscovery && !useSkillTier) || settings.cheatMode) {
                 this._discoveryVisibleIds = null;
                 return;
             }
+            var above = useSkillTier ? isNodeAbovePlayerSkillTier : function() { return false; };
 
             var visible = new Set();
+            var i, node;
+
+            if (!useDiscovery) {
+                // Skill tier filter alone: every spell within the player's skill
+                for (i = 0; i < this.nodes.length; i++) {
+                    node = this.nodes[i];
+                    if (above(node)) continue;
+                    visible.add(node.id);
+                    if (node.formId) visible.add(node.formId);
+                }
+                this._discoveryVisibleIds = visible;
+                return;
+            }
+
             var availableOrUnlockedIds = new Set();
 
             // First pass: collect unlocked, learning, and available nodes
-            for (var i = 0; i < this.nodes.length; i++) {
-                var node = this.nodes[i];
-                if (node.state === 'unlocked' || node.state === 'learning' || node.state === 'available') {
+            for (i = 0; i < this.nodes.length; i++) {
+                node = this.nodes[i];
+                if (node.state === 'unlocked' || node.state === 'learning' ||
+                    (node.state === 'available' && !above(node))) {
                     visible.add(node.id);
                     if (node.formId) visible.add(node.formId);
                     availableOrUnlockedIds.add(node.id);
@@ -314,15 +338,16 @@
             }
 
             // Second pass: find locked nodes ONE STEP away from visible
-            for (var i = 0; i < this.edges.length; i++) {
+            var map = this._nodeMap;
+            for (i = 0; i < this.edges.length; i++) {
                 var edge = this.edges[i];
                 var fromVisible = availableOrUnlockedIds.has(edge.from);
                 var toVisible = availableOrUnlockedIds.has(edge.to);
 
-                if (fromVisible && !toVisible) {
+                if (fromVisible && !toVisible && !above(map ? map.get(edge.to) : null)) {
                     visible.add(edge.to);
                 }
-                if (toVisible && !fromVisible) {
+                if (toVisible && !fromVisible && !above(map ? map.get(edge.from) : null)) {
                     visible.add(edge.from);
                 }
             }

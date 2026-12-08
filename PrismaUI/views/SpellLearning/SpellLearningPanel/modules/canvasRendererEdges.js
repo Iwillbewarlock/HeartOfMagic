@@ -355,13 +355,16 @@
 
             // === PASS 4: Chain edges for hardPrereqs on selected node ===
             // LOD: Skip in MINIMAL and SIMPLE tiers (chains are expensive + low visibility)
-            if (this._lodTier === 'full' && this.selectedNode && this.selectedNode.hardPrereqs && this.selectedNode.hardPrereqs.length > 0) {
+            var pass4Disc = (this._discoveryVisibleIds && !(typeof EditMode !== 'undefined' && EditMode.isActive)) ? this._discoveryVisibleIds : null;
+            if (this._lodTier === 'full' && this.selectedNode && this.selectedNode.hardPrereqs && this.selectedNode.hardPrereqs.length > 0 &&
+                !(pass4Disc && !pass4Disc.has(this.selectedNode.id) && !pass4Disc.has(this.selectedNode.formId))) {
                 var selNode = this.selectedNode;
 
                 for (var li = 0; li < selNode.hardPrereqs.length; li++) {
                     var hpId = selNode.hardPrereqs[li];
                     var hpNode = this._nodeMap ? this._nodeMap.get(hpId) : null;
                     if (!hpNode) continue;
+                    if (pass4Disc && !pass4Disc.has(hpNode.id) && !pass4Disc.has(hpNode.formId)) continue;
 
                     // Chain goes FROM hardPrereq TO selected node
                     var fromNode = hpNode;

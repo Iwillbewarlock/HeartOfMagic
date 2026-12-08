@@ -1,0 +1,27 @@
+Heart of Magic Librarian 1.11.1 - text for the Nexus upload
+(The page: docs/NEXUS_PAGE.bbcode, "New in 1.11.1". Full list: CHANGELOG.md.
+SpellLearning.dll and the panel changed; all 5 Design add-ons (1.11.0 / Classic 1.7.0)
+and Magic Menu Rewrite (1.2.1) are unchanged.)
+
+=====================================================================
+1. Files tab - main file
+=====================================================================
+
+Name: HeartOfMagic Librarian 1.11.1
+Version: 1.11.1
+
+Description:
+Adds Clear All Links in Edit Mode (2-click inline prompt, preserves nodes/positions, Ctrl+Z undo), Hide Spells Above My Skill filter + quick toolbar toggles, and UI polish across all 13 languages. Install over 1.11.0; Design add-ons unchanged.
+
+Debug Symbols file description (same version):
+Optional. Puts function names into Crash Logger reports. Install it only if you want to send a crash log.
+
+=====================================================================
+2. Changelogs tab - version 1.11.1 (one line per entry)
+=====================================================================
+
+Added: Clear All Links button in Edit Mode with two-click inline confirmation (Clear all?), preserving all spell nodes, school roots and coordinates, saving with trustPrereqs so reloads do not auto-reconnect branches, and supporting one-step Ctrl+Z undo.
+Added: Hide Spells Above My Skill option under Settings > Learning (off by default) using your live five-school skill levels to hide unlearned higher-tier spells from the tree, labels, bridges and Find Spell search while keeping learned and learning spells visible.
+Added: Quick toggle buttons for Discovery Mode and Hide Spells Above My Skill right on the main tree toolbar, synced with Settings, presets and Reset to Defaults.
+Changed: UI polish across all 13 languages — tree toolbar group dividers, Edit Mode tool capsule, Ultralight-safe active borders, school-colored tab underlines, calmer theme-matched active header tabs, clearer Req/Opt prerequisite badges, unified Scan mode/filter alignment, compact Settings Presets bar, consistent 1x XP multiplier formatting, and removal of transition: all and hover scale rules.
+Fixed: Vertical How to Learn tab "?" overlap, Settings bottom XP Caps clipping behind the sticky Save/Reset bar, and Canvas visibility / toolbar button sync on preset apply and Reset to Defaults.

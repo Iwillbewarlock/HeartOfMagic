@@ -401,14 +401,20 @@ function applySettingsPreset(name) {
         updateSpellTomeLearningUI();
     }
 
-    // Discovery mode toggle
+    // Discovery mode toggle (and quick filter toolbar buttons)
     var discoveryModeToggle = document.getElementById('discoveryModeToggle');
     if (discoveryModeToggle) discoveryModeToggle.checked = settings.discoveryMode;
     var showRootNamesToggle = document.getElementById('showRootSpellNamesToggle');
     if (showRootNamesToggle) showRootNamesToggle.checked = settings.showRootSpellNames;
+    if (typeof updateQuickFilterButtons === 'function') updateQuickFilterButtons();
 
     // Re-render tree if discovery mode changed
     if (typeof state !== 'undefined' && state.treeData) {
+        if (typeof SmartRenderer !== 'undefined' && SmartRenderer.refresh) {
+            SmartRenderer.refresh();
+        } else if (typeof CanvasRenderer !== 'undefined' && CanvasRenderer.refresh) {
+            CanvasRenderer.refresh();
+        }
         if (typeof WheelRenderer !== 'undefined' && WheelRenderer.render) {
             WheelRenderer.render();
         }
@@ -722,7 +728,7 @@ function updateProgressionSettingsUI() {
     if (globalMultSlider) {
         globalMultSlider.value = settings.xpGlobalMultiplier;
         updateSliderFill(globalMultSlider);
-        if (globalMultValue) globalMultValue.textContent = 'x' + settings.xpGlobalMultiplier;
+        if (globalMultValue) globalMultValue.textContent = settings.xpGlobalMultiplier + 'x';
     }
 
     // XP multipliers

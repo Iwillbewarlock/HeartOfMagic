@@ -191,7 +191,11 @@
 /* Slider grids: columns that may shrink, and a label that wraps instead of ending in "..." (its end
    could not be read anywhere) */
 #contentSettings .slider-grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-#contentSettings .slider-grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+#contentSettings .slider-grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px 20px; }
+
+/* Keep bottom settings clear of the sticky Save/Reset bar and avoid an 85% empty presets box */
+#contentSettings .settings-cat-page { padding-bottom: 84px; }
+#contentSettings #settingsPresetsRow { width: fit-content; min-width: 260px; }
 
 #contentSettings .slider-compact-label {
     white-space: normal;

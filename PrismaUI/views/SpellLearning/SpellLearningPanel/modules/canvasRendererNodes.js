@@ -152,7 +152,7 @@
 
             // Render selected/hovered node as larger highlighted dot on top
             var highlight = this.selectedNode || this.hoveredNode;
-            if (highlight) {
+            if (highlight && !(hasDiscovery && !this._discoveryVisibleIds.has(highlight.id) && !this._discoveryVisibleIds.has(highlight.formId))) {
                 var hColor = highlight._cachedSchoolColor || this._getSchoolColor(highlight.school);
                 ctx.fillStyle = '#ffffff';
                 ctx.globalAlpha = 1.0;
@@ -170,7 +170,8 @@
          */
         renderNodesSimple: function(ctx, viewLeft, viewRight, viewTop, viewBottom) {
             var isEditActive = typeof EditMode !== 'undefined' && EditMode.isActive;
-            var hasDiscovery = this._discoveryVisibleIds && !isEditActive;
+            var hasVisibilityFilter = this._discoveryVisibleIds && !isEditActive;
+            var mysteryMode = !!(settings.discoveryMode && !settings.cheatMode) && !isEditActive;
             var learningPathColor = this._learningColor();
 
             // Every spell but the selected and hovered one into NodeBatch, unturned
@@ -190,17 +191,15 @@
                 // Skip hidden schools
                 if (settings.schoolVisibility && settings.schoolVisibility[node.school] === false) continue;
 
-                // Discovery mode visibility
-                if (hasDiscovery) {
-                    if (!this._discoveryVisibleIds.has(node.id) && !this._discoveryVisibleIds.has(node.formId)) continue;
-                    if (node.state === 'locked') {
-                        // Simplified mystery node - just a dim dot
-                        var dimColor = node._cachedSchoolColor || this._getSchoolColor(node.school);
-                        ctx.globalAlpha = 0.3;
-                        ctx.fillStyle = dimColor;
-                        ctx.fillRect(node.x - 3, node.y - 3, 6, 6);
-                        continue;
-                    }
+                // Discovery / skill tier visibility
+                if (hasVisibilityFilter && !this._discoveryVisibleIds.has(node.id) && !this._discoveryVisibleIds.has(node.formId)) continue;
+                if (mysteryMode && node.state === 'locked') {
+                    // Simplified mystery node - just a dim dot (Discovery Mode only)
+                    var dimColor = node._cachedSchoolColor || this._getSchoolColor(node.school);
+                    ctx.globalAlpha = 0.3;
+                    ctx.fillStyle = dimColor;
+                    ctx.fillRect(node.x - 3, node.y - 3, 6, 6);
+                    continue;
                 }
 
                 if ((this.selectedNode && this.selectedNode.id === node.id) ||
@@ -282,7 +281,9 @@
 
             // Locked, known (lock look too) and undiscovered spells go into NodeBatch
             // (a few paint calls for all of them); the rest are drawn one by one on top
-            var discovery = this._discoveryVisibleIds && !(typeof EditMode !== 'undefined' && EditMode.isActive);
+            var isEditActive = typeof EditMode !== 'undefined' && EditMode.isActive;
+            var hasVisibilityFilter = this._discoveryVisibleIds && !isEditActive;
+            var mysteryMode = !!(settings.discoveryMode && !settings.cheatMode) && !isEditActive;
             var special = [];
             NodeBatch.begin();
             // The spells near the box only (_nodesInBox), in node order; the box test below stays
@@ -304,13 +305,13 @@
                     continue;
                 }
 
-                // Discovery mode visibility (disabled in edit mode - show everything)
-                if (discovery && !this._discoveryVisibleIds.has(node.id) && !this._discoveryVisibleIds.has(node.formId)) {
+                // Discovery / skill tier visibility (disabled in edit mode - show everything)
+                if (hasVisibilityFilter && !this._discoveryVisibleIds.has(node.id) && !this._discoveryVisibleIds.has(node.formId)) {
                     continue;
                 }
                 if (turns) NodeBatch.useTurn(node, turns.turn[2 * idx], turns.turn[2 * idx + 1], turns.variant[idx]);
-                if (discovery) {
-                    // Show locked nodes as mystery
+                if (mysteryMode) {
+                    // Show locked nodes as mystery only when Discovery Mode itself is enabled
                     if (node.state === 'locked') {
                         this._batchMysteryNode(node);
                         continue;
